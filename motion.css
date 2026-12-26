@@ -60,9 +60,9 @@ header>.pill{background:linear-gradient(135deg,#7f5cff,#6d4aff);box-shadow:0 8px
 /* pack showcase and opening */
 .show3d{position:relative;height:340px;margin:8px 0 16px;border-radius:20px;overflow:hidden;background:radial-gradient(60% 70% at 50% 42%,#3b156e,#0b0718 78%);touch-action:pan-y}
 .show3d::after{content:"";position:absolute;left:50%;bottom:20px;width:190px;height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#000c,transparent 70%);pointer-events:none}
-.show3d canvas,.gl canvas{display:block;width:100%!important;height:100%!important;max-width:none!important;border-radius:0;touch-action:pan-y}.show3d canvas{position:relative;z-index:1;cursor:grab}.show3d small{position:absolute;right:14px;bottom:10px;z-index:2;opacity:.6;color:#fff}
-#cine{animation:none}
-#cine .gl{position:absolute;inset:0;z-index:1;pointer-events:none}#cine .cstage{z-index:2}#cine .cbar{z-index:3}
+.show3d canvas{display:block;width:100%!important;height:100%!important;max-width:none!important;border-radius:0;touch-action:pan-y}.show3d canvas{position:relative;z-index:1;cursor:grab}.show3d small{position:absolute;right:14px;bottom:10px;z-index:2;opacity:.6;color:#fff}
+#cine{animation:none}.cine-on body{overflow:hidden}.cine-on #notes{visibility:hidden}
+#cine .cstage{z-index:2}#cine .cbar{z-index:3}
 #cine .white{position:absolute;inset:0;z-index:4;background:radial-gradient(circle at 50% 42%,#fff,var(--c) 55%,transparent);opacity:0;pointer-events:none}
 #cine .wave{position:absolute;left:50%;top:45%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid var(--c);opacity:0;z-index:1;pointer-events:none}
 #cine .rc{perspective:1000px}#cine .flip{transition:none}#cine .pk .top,#cine .pk .seam{transition:none}

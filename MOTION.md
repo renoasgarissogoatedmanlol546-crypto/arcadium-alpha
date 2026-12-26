@@ -6,14 +6,15 @@ All interface animation goes through these files. Add new animation here, not in
 |---|---|
 | `motion.js` | Timing, springs, particles, page changes, tabs, dialogs, notices, cleanup |
 | `motion.css` | The look of the pieces that move (highlight, light sweeps, 3D frames) |
-| `motion3d.js` | The 3D pack and the Blender model viewer. Loaded only when first needed |
+| `motion3d.js` | 3D stage, drag-to-turn and the Blender model viewer. Loaded only when first needed |
+| `cinematic/` | The 3D pack opening, one file per job (see below). Loaded when the Packs page opens |
 
 When you change one of these files, raise its `?v=` number (`motion.css` and `motion.js` in `index.html`, `motion3d.js` in `motion.js`) so browsers fetch the new copy.
 
 ## Tools
 
 - **GSAP 3.15.1** runs timelines. The built-in **spring solver** runs hover, press, tilt and drag, because springs keep their speed when interrupted.
-- **Three.js r128** (already used by the racing game) draws the pack.
+- **Three.js r128** (already used by the racing game) draws the packs and cards.
 - **Not used:** React Three Fiber needs React. Motion would repeat what GSAP does. Rive and Lottie need artwork files that don't exist yet. Howler plays sound files, while ARCADIUM's sounds are generated in code; the pack opening triggers them from the same timeline as the picture.
 
 ## Common calls
@@ -59,3 +60,21 @@ await Motion.model?.(element, 'models/trophy.glb');  // null or undefined when 3
 ```
 
 The element needs a height. The model is centred, scaled to fit, lit, and can be dragged to spin; its animations play. Only one interface 3D scene runs at a time, and a new one replaces the old.
+
+## Pack opening
+
+The server picks and records the reward first (`open_pack` in `supabase/migrations/20261226210000_server_packs.sql`). Only then does `cinematic/` show it. Nothing in that folder can choose, change or save a reward, and Skip only jumps to the last picture.
+
+| File | Job |
+|---|---|
+| `rarities.js` | Colours, foil, lights and particle amounts of the six rarities |
+| `choreography.js` | One timeline per rarity: movement, camera, light, particles and sound cues |
+| `packs.js`, `art.js` | Models from `models/`, their materials and the painted artwork |
+| `audio.js` | All sounds, generated in code, behind one volume control |
+| `camera.js`, `lighting.js`, `environment.js`, `particles.js`, `post.js` | Camera, lights, background, particles, glow |
+| `index.js` | Starts and frees the scene, buttons, skip, slower devices |
+| `showcase.js` | The turning pack on the Packs page |
+
+- **New pack item:** add it to `WEAR` in `index.html` and to `pack_items` in the database. The two lists must match.
+- **Models:** edit `models/source/build_packs.py`, then run it with `blender --background --factory-startup --python models/source/build_packs.py`.
+- **Low graphics, reduced motion or no 3D:** `cinemaFlat` in `index.html` shows the same reward in 2D.
