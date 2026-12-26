@@ -27,8 +27,21 @@ globalThis.Cosmetics = (() => {
   /* Fabric: draws s only inside the shape d, so a moving pattern follows the garment. */
   const Q = (d, s) => { const i = uid(); def(`<clipPath id="${i}"><path d="${d}"/></clipPath>`); return `<g clip-path="url(#${i})">${s}</g>`; };
 
+  /* The item being drawn. Worn items below Epic, and any item marked still, are drawn without motion. */
+  let cur = {};
+  const WEARABLE = ['hair', 'hc', 'top', 'hat', 'eyes', 'pants', 'shoes', 'back'], frozen = i => !!i.still || (i.r < 3 && WEARABLE.includes(i.slot));
+
   /* Motion. Kinds: m scroll, w swing, s turn, p fade, g grow, d dash flow, b sway, r drift away, h hue, k blink, f flicker, o step frames. */
-  const A = (kind, s, o = {}) => { const v = []; if (o.t) v.push('--t:' + Math.abs(o.t) + 's'); if (o.d) v.push('--d:-' + (+o.d).toFixed(2) + 's'); if (o.x != null) v.push('--x:' + o.x + 'px'); if (o.y != null) v.push('--y:' + o.y + 'px'); if (o.a != null) v.push('--a:' + o.a + 'deg'); if (o.s != null) v.push('--s:' + o.s); if (o.o) { const [x, y] = o.o.split(' '); v.push('transform-origin:' + x + 'px ' + y + 'px'); } if (o.t < 0) v.push('animation-direction:reverse'); if (kind == 'r' && o.d) { const k = o.d / (o.t || 4) % 1; v.push(`transform:translate(${((o.x || 0) * k).toFixed(1)}px,${((o.y || 0) * k).toFixed(1)}px)`); /* where it rests when motion is off */ } return `<g class="ca ca-${kind}" style="${v.join(';')}">${s}</g>`; };
+  const A = (kind, s, o = {}) => { if (cur.slot && frozen(cur)) { const k = kind == 'r' && o.d ? o.d / (o.t || 4) % 1 : 0; return `<g${k ? ` transform="translate(${((o.x || 0) * k).toFixed(1)} ${((o.y || 0) * k).toFixed(1)})"` : ''}>${s}</g>`; } const v = []; if (o.t) v.push('--t:' + Math.abs(o.t) + 's'); if (o.d) v.push('--d:-' + (+o.d).toFixed(2) + 's'); if (o.x != null) v.push('--x:' + o.x + 'px'); if (o.y != null) v.push('--y:' + o.y + 'px'); if (o.a != null) v.push('--a:' + o.a + 'deg'); if (o.s != null) v.push('--s:' + o.s); if (o.o) { const [x, y] = o.o.split(' '); v.push('transform-origin:' + x + 'px ' + y + 'px'); } if (o.t < 0) v.push('animation-direction:reverse'); if (kind == 'r' && o.d) { const k = o.d / (o.t || 4) % 1; v.push(`transform:translate(${((o.x || 0) * k).toFixed(1)}px,${((o.y || 0) * k).toFixed(1)}px)`); /* where it rests when motion is off */ } return `<g class="ca ca-${kind}" style="${v.join(';')}">${s}</g>`; };
+
+  /* Cloth finish, laid over the artwork and clipped to the garment: creases and shade bend the picture with the cloth.
+     Epic gets creases. Legendary adds satin light and a bevelled edge. ARCADIUM adds a gilded edge and a slow sheen that crosses the cloth. */
+  const finish = (d, folds = '') => { const r = cur.r || 0; if (r < 3) return '';
+    const crease = folds && `<g transform="translate(1.6 .8)">${L(folds, '#fff', 1.5, 'opacity=".2"')}</g>` + L(folds, '#0a0618', 2.4, 'opacity=".26"');
+    return Q(d, crease + (r > 3 ? P('M40 120H84Q78 180 70 260H40Z', '#ffffff', 'opacity=".05"') + P('M122 120H170V260H128Q132 180 122 120Z', '#0a0618', 'opacity=".15"') : '')
+      + (r == 5 ? A('m', P('M-30 270L30 110H46L-14 270Z', '#fff6d8', 'opacity=".17"') + P('M-8 270L52 110H57L-3 270Z', '#fff', 'opacity=".3"'), { x: 210, t: 5.5 }) : '')
+      + (r > 3 ? P(d, 'none', `stroke="${r == 5 ? '#ffe9a6' : '#ffffff'}" stroke-width="${r == 5 ? 4.6 : 4.4}" opacity="${r == 5 ? .62 : .2}"`) : '')); };
+  const FOLDS = { torso: 'M71 158Q83 165 80 184M130 156Q117 164 121 186M86 198Q92 186 88 174M114 198Q108 188 113 176M75 150Q86 153 92 149M126 149Q115 153 109 149', arm: 'M52 164Q60 169 70 163M50 172Q60 178 71 171M54 186Q62 189 69 185', leg: 'M76 204Q86 209 97 203M75 212Q85 217 96 211M80 228Q88 225 96 228M90 190Q86 197 88 204' };
 
   /* Colour maths, for shading made from an item's own colour. */
   const mix = (a, b, t) => { const h = c => { c = c.slice(1); if (c.length < 5) c = [...c].map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); }, p = h(a), q = h(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
@@ -56,24 +69,24 @@ globalThis.Cosmetics = (() => {
   const lock = (s, p) => { const [d, m, k] = Array.isArray(s) ? s : [s], o = K(d, p.fill) + (p.use ? Q(d, p.use) : '') + K(d, 'none'); return m ? A(k || 'w', o, m) : o; };
 
   /* The character stands a little smaller than the frame, so tall hair, hats and wings fit. */
-  const FIT = 'translate(11 29) scale(.89)', VIEW = { hair: '10 -30 180 234', hc: '10 -14 180 234', hat: '10 -30 180 234', eyes: '44 40 112 145.6', top: '38 108 124 161.2', pants: '53 140 94 122.2', shoes: '61 162 78 101.4', pet: '72 80 132 171.6' };
+  const FIT = 'translate(11 29) scale(.89)', VIEW = { hair: '10 -30 180 234', hc: '10 -14 180 234', hat: '10 -30 180 234', eyes: '44 40 112 145.6', top: '38 96 124 161.2', pants: '53 136 94 122.2', shoes: '61 158 78 101.4', pet: '72 80 132 171.6' };
   for (const k in VIEW) { const [x, y, a, b] = VIEW[k].split(' ').map(Number); VIEW[k] = [x * .89 + 11, y * .89 + 29, a * .89, b * .89].map(v => +v.toFixed(1)).join(' '); }
   /* Parts from back to front. depth is used by the 3D preview. */
   function parts(w) {
-    const g = k => worn(w, k), draw = (i, ...a) => { const o = i.draw ? i.draw(...a) : ''; return typeof o == 'string' ? { f: o } : o; };
-    const sk = g('skin').color, hatItem = g('hat'), cover = hatItem.cover || 0, hp = hairPaint(g('hc')), h = g('hair').draw(hp), ctx = { sk, hp, w };
+    const g = k => worn(w, k), draw = (i, ...a) => { cur = i; const o = i.draw ? i.draw(...a) : ''; cur = {}; return typeof o == 'string' ? { f: o } : o; }, as = (i, f) => { cur = i; const o = f(); cur = {}; return o; };
+    const sk = g('skin').color, hatItem = g('hat'), cover = hatItem.cover || 0, hp = as(g('hc'), () => hairPaint(g('hc'))), h = as(g('hair'), () => g('hair').draw(hp)), ctx = { sk, hp, w };
     const bg = draw(g('bg'), ctx), aura = draw(g('aura'), ctx), back = draw(g('back'), ctx), pants = draw(g('pants'), ctx), shoes = draw(g('shoes'), ctx), top = draw(g('top'), ctx), eyes = draw(g('eyes'), ctx), hat = draw(hatItem, ctx), pet = draw(g('pet'), ctx);
     const hide = s => cover == 1 && s ? Q('M-20 ' + (hatItem.y || 62) + 'Q100 ' + ((hatItem.y || 62) - 26) + ' 220 ' + (hatItem.y || 62) + 'V280H-20Z', s) : s;
-    const hb = cover > 2 ? '' : hide((h.b || []).map(s => lock(s, hp)).join('') + (h.xb || '')), hf = cover > 1 ? '' : hide((h.f || []).map(s => lock(s, hp)).join('') + (h.s || []).map(d => L(d, hp.dark, 1.8, 'opacity=".55"')).join('') + (h.l || []).map(d => L(d, hp.light, 2.2, 'opacity=".6"')).join('') + (h.x || ''));
+    const hb = as(g('hair'), () => cover > 2 ? '' : hide((h.b || []).map(s => lock(s, hp)).join('') + (h.xb || ''))), hf = as(g('hair'), () => cover > 1 ? '' : hide((h.f || []).map(s => lock(s, hp)).join('') + (h.s || []).map(d => L(d, hp.dark, 1.8, 'opacity=".55"')).join('') + (h.l || []).map(d => L(d, hp.light, 2.2, 'opacity=".6"')).join('') + (h.x || '')));
     const bob = s => s && `<g transform="${FIT}"><g class="bob">${s}</g></g>`;
     return [
       { k: 'bg', z: -60, s: Q('M18 0H182Q200 0 200 18V242Q200 260 182 260H18Q0 260 0 242V18Q0 0 18 0Z', bg.f + (bg.x || '')) },
       { k: 'aura', z: -34, s: (aura.b || '') + E(100, 243, 46, 6, '#00000070') },
       { k: 'back', z: -22, s: bob((back.b ?? back.f)) },
-      { k: 'hairb', z: -10, s: bob((hat.b || '') + (h.far || '')) },
-      { k: 'legs', z: 0, s: bob(`<g transform="translate(0 -33.8) scale(1 1.16)">${pants.f}</g><g transform="translate(0 4)">${shoes.f}</g>`) },
+      { k: 'hairb', z: -2, s: bob((hat.b || '') + `<g transform="translate(10 13.4) scale(.9)">${top.b || ''}</g>` + hb) }, // long hair hangs behind the body, in front of wings and capes
+      { k: 'legs', z: 0, s: bob(`<g transform="translate(0 -33.8) scale(1 1.16)">${top.legs ?? pants.f}</g><g transform="translate(0 4)">${top.feet ?? shoes.f}</g>`) },
       { k: 'body', z: 8, s: bob(`<g transform="translate(10 13.4) scale(.9)">${top.f}${back.b === undefined ? '' : back.f || ''}</g>`) },
-      { k: 'head', z: 16, s: bob(hb + face(sk) + (eyes.u || '') + brows(hp.dark)) },
+      { k: 'head', z: 16, s: bob(face(sk) + (eyes.u || '') + brows(hp.dark)) },
       { k: 'hair', z: 24, s: bob(hatItem.under ? hat.f + hf : hf) },
       { k: 'eyes', z: 32, s: bob(eyes.f) },
       { k: 'hat', z: 34, s: bob(hatItem.under ? '' : hat.f) },
@@ -87,5 +100,8 @@ globalThis.Cosmetics = (() => {
   /* The character as real layers at different depths, for the 3D preview. Every layer stays animated. */
   function layers(w, view) { start(); const p = parts(w), d = defs.join(''); defs = []; const list = p.filter(x => x.s); return `<div class="doll3d">${list.map((x, i) => `<div class="d3 d3-${x.k}" style="--z:${x.z}px">${tag(view)}${i ? '' : `<defs>${d}</defs>`}${x.s}</svg></div>`).join('')}</div>`; }
 
-  return { kit: { INK, LINE, P, K, L, C, KC, E, KE, R, KR, T, I, mir, both, at, star, spark, gear, bolt, G, GU, RG, Q, A, mix, dk, lt, uid, TORSO, ARM, SHORT, flip, HEAD, def }, add, items, index, worn, hero, layers };
+  /* Does the item itself move? Used by the market, the build check and the tests. */
+  function moving(i) { start(); const sk = '#e8ae7e', hp = i.slot == 'hair' ? { fill: '#000', use: '' } : null; cur = i; let o = i.draw ? i.draw(hp || { sk, hp, w: {} }) : ''; if (o && (o.b || o.f) && i.slot == 'hair') o = [...(o.b || []), ...(o.f || [])].map(s => lock(s, hp)).join('') + (o.x || '') + (o.xb || ''); cur = {}; const d = defs.join(''); defs = []; return /class="ca/.test((typeof o == 'string' ? o : JSON.stringify(o)).replace(/\\"/g, '"') + d); }
+
+  return { moving, frozen, kit: { finish, FOLDS, INK, LINE, P, K, L, C, KC, E, KE, R, KR, T, I, mir, both, at, star, spark, gear, bolt, G, GU, RG, Q, A, mix, dk, lt, uid, TORSO, ARM, SHORT, flip, HEAD, def }, add, items, index, worn, hero, layers };
 })();

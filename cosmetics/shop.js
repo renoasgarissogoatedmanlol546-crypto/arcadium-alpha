@@ -7,14 +7,17 @@ const { PACK, PREMIUM, SELL, PCATS } = Cosmetics, WEAR = Cosmetics.items, isNone
 // What to wear in the picture of one item: nothing that hides it or distracts from it.
 function tileLook(i) {
   const w = { ...S.wear }; for (const k of ['aura', 'pet', 'back']) if (k != i.slot) delete w[k];
+  if (i.slot != 'top' && worn(w, 'top').full) delete w.top;
   if (['hair', 'hc', 'eyes'].includes(i.slot)) delete w.hat; if (i.slot == 'hc') w.hair = 'long'; if (i.slot == 'hat') delete w.eyes; w[i.slot] = i.id; return w;
 }
-const wearing = i => { const w = { ...S.wear, [i.slot]: i.id }; if (i.slot == 'hair' || i.slot == 'hc') delete w.hat; return w; };
+// Putting something on. A full outfit has its own legs and shoes, so other pants or shoes take it off.
+const wearItem = (w, i) => { w = { ...w, [i.slot]: i.id }; if ((i.slot == 'pants' || i.slot == 'shoes') && worn(w, 'top').full) delete w.top; return w; };
+const wearing = i => { const w = wearItem(S.wear, i); if (i.slot == 'hair' || i.slot == 'hc') delete w.hat; return w; };
 // Pictures are drawn when they come near the screen and dropped when they are far away.
 const picWatch = new IntersectionObserver(list => { for (const e of list) { const b = e.target; if (!b.isConnected) picWatch.unobserve(b); else if (e.isIntersecting) { if (!b.firstChild) b.innerHTML = b.draw(); } else b.replaceChildren(); } }, { rootMargin: '500px' });
 function picture(to, look, view, now) { const b = el('span', to); b.className = 'pic'; b.draw = () => Cosmetics.hero(look, view); if (now) b.innerHTML = b.draw(); picWatch.observe(b); return b; }
 function plaque(i) { return i.kind == 'av' ? `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="84" fill="#1b1440" stroke="${RCOL[i.r]}" stroke-width="9"/><circle cx="100" cy="100" r="70" fill="none" stroke="#ffffff40" stroke-width="3" stroke-dasharray="8 7"/><text x="100" y="132" font-size="88" text-anchor="middle">${i.id}</text></svg>` : `<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M8 72H40V146H8L22 109ZM192 72H160V146H192L178 109Z" fill="${RCOL[i.r]}" stroke="#120c28" stroke-width="4"/><rect x="24" y="60" width="152" height="74" rx="10" fill="#1b1440" stroke="${RCOL[i.r]}" stroke-width="6"/><text x="100" y="104" font-size="${Math.min(24, 230 / i.id.length)}" font-weight="700" font-family="Sora,sans-serif" fill="#fff" text-anchor="middle">${i.id}</text></svg>`; }
-function itemArt(to, i, now) { const d = el('div', to); d.className = 'art'; if (i.slot) picture(d, tileLook(i), i.slot, now); else { const p = el('span', d); p.className = 'pic flat'; p.innerHTML = plaque(i); } return d; }
+function itemArt(to, i, now) { const d = el('div', to); d.className = 'art'; if (i.slot) picture(d, tileLook(i), i.full ? 'full' : i.slot, now); else { const p = el('span', d); p.className = 'pic flat'; p.innerHTML = plaque(i); } return d; }
 // The character as layers at real depths. It turns by itself; drag it or use the arrow keys to turn it.
 function stage3d(to, look) {
   const s = el('div', to); s.className = 'stand' + (Motion.still() ? ' still' : ''); s.tabIndex = 0; s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Your character in 3D. Drag or use the arrow keys to turn it.'); s.innerHTML = Cosmetics.layers(look);
@@ -25,16 +28,16 @@ function stage3d(to, look) {
 
 /* ---------- where an item comes from ---------- */
 const costOf = i => i.cost ?? i.price, hasIt = i => i.price === 0 || ownsIt(i), isOn = i => i.slot ? worn(S.wear, i.slot).id == i.id : S[i.kind] == i.id;
-const howTo = i => i.bp ? 'Free pass, level ' + i.bp : i.prem ? 'Premium pass, level ' + i.prem : i.pack ? 'ARCADIUM Packs' : i.lim || i.kind ? 'Daily market, ' + costOf(i).toLocaleString() + ' ARC' : i.price ? costOf(i).toLocaleString() + ' ARC' : 'Free';
-const onSale = i => i.slot && i.price > 0 ? i : limited().find(x => x.id == i.id && x.slot == i.slot);
+const howTo = i => i.bp ? 'Free pass, level ' + i.bp : i.prem ? 'Premium pass, level ' + i.prem : i.price > 0 ? i.price.toLocaleString() + ' ARC' : i.price === 0 ? 'Free' : (i.pack ? 'ARCADIUM Packs or the ARC Market' : 'ARC Market, ' + i.cost.toLocaleString() + ' ARC') + (i.gems ? ', or ' + i.gems + ' Gems' : '');
+const onSale = i => i.price > 0 || limited().includes(i) ? i : null;
 // The button that gets you an item: equip, buy, or go to the page where it can be won.
 function getButton(to, i, again) {
-  const sale = !hasIt(i) && onSale(i), b = el('button', to, isOn(i) ? 'Equipped' : hasIt(i) ? 'Equip' : sale ? 'Buy for ' + costOf(sale).toLocaleString() + ' ARC' : i.bp || i.prem ? 'See it in the Battle Pass' : i.pack ? 'Go to packs' : 'Not in today’s market');
-  b.className = sale && sale != i ? 'rainbow' : 'go'; b.disabled = isOn(i) || !(hasIt(i) || sale || i.bp || i.prem || i.pack);
+  const sale = !hasIt(i) && onSale(i), b = el('button', to, isOn(i) ? 'Equipped' : hasIt(i) ? 'Equip' : i.bp || i.prem ? 'See it in the Battle Pass' : i.pack ? 'Go to packs' : 'Not in the market right now');
+  if (sale) buyButton(b, i.r == 5 ? 'exclusive' : 'arc', 'Buy', costOf(i)); else b.className = 'go'; b.disabled = isOn(i) || !(hasIt(i) || sale || i.bp || i.prem || i.pack);
   b.onclick = () => {
     if (hasIt(i)) return equip(i, again); if (!sale) return i.pack ? (packTab = Cosmetics.packCat(i), visit(packs, 'packs')) : visit(() => pass(0, i.bp ? 'free' : 'premium', i.bp || i.prem), 'pass');
-    if (!free() && S.arc < costOf(sale)) return broke({ name: i.name, price: costOf(sale) }); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm purchase'; return; } buy(i, costOf(sale), again, b);
-  }; return b;
+    if (!free() && S.arc < costOf(sale)) return broke({ name: i.name, price: costOf(sale) }); if (sure(b)) buy(i, costOf(sale), again, b);
+  }; if (i.gems && !hasIt(i)) gemButton(to, i, again); return b;
 }
 
 /* ---------- character page ---------- */
@@ -46,7 +49,7 @@ function character(slot = 'top', tryId) {
   if (i) { el('p', left, 'Trying on: ' + i.name); getButton(left, i, () => character(slot)); }
   const tabs = el('p', right); Object.entries(SLOTS).forEach(([k, n]) => { const b = el('button', tabs, n); if (k == slot) b.className = 'go'; b.onclick = () => { Motion.fresh(); character(k); }; }); Motion.tabs(tabs, tabs.querySelector('.go'), 'character');
   const grid = el('div', right); grid.className = 'closet'; WEAR.filter(i => i.slot == slot).forEach((i, n) => {
-    const on = worn(S.wear, slot).id == i.id, b = el('button', grid); b.className = tryId == i.id || (!tryId && on) ? 'sel' : ''; picture(b, tileLook(i), slot, n < 18); el('strong', b, i.name); if (!isNone(i)) tag(b, i); el('small', b, on ? 'Wearing' : hasIt(i) ? 'Owned' : '🔒 ' + howTo(i));
+    const on = worn(S.wear, slot).id == i.id, b = el('button', grid); b.className = tryId == i.id || (!tryId && on) ? 'sel' : ''; picture(b, tileLook(i), i.full ? 'full' : slot, n < 18); el('strong', b, i.name); if (!isNone(i)) tag(b, i); el('small', b, on ? 'Wearing' : hasIt(i) ? 'Owned' : '🔒 ' + howTo(i));
     b.onclick = () => hasIt(i) ? equip(i, () => character(slot)) : character(slot, i.id);
   });
 }
@@ -57,14 +60,14 @@ const setItems = k => WEAR.filter(i => i.set == k), setLook = k => { const w = {
 function cosmetics(sel) {
   const app = $('#app'); app.replaceChildren(); el('h2', app, 'Cosmetics collection'); const all = [...WEAR.filter(i => !isNone(i)), ...Cosmetics.extras], cat = i => i.slot || i.kind, key = i => cat(i) + ':' + i.id, { SETS } = Cosmetics, toPreview = () => $('.preview')?.scrollIntoView?.({ block: 'nearest' });
   el('p', app, all.filter(hasIt).length + ' of ' + all.length + ' owned. ' + S.arc.toLocaleString() + ' ARC');
-  const day = marketDay(Date.now()), today = Cosmetics.daily[day % 3], pieces = WEAR.filter(i => i.col == today); el('h3', app, 'Today’s collection: ' + SETS[today][0] + ', ' + pieces.length + ' pieces for ' + pieces[0].cost.toLocaleString() + ' ARC each until 10 PM'); const tm = el('div', app); tm.className = 'timer'; tm.dataset.day = day; tm.textContent = clockText();
+  const mk = el('p', app); mk.className = 'sub'; live(mk, () => { const top = [...limited()].sort((a, b) => b.r - a.r); mk.textContent = top.length ? 'In the ARC Market now: ' + top.map(i => i.name).join(', ') + '.' : ''; });
   el('h3', app, 'Collections'); el('p', app, 'Pieces that were designed together. Each one can also be worn on its own.').className = 'sub'; const sets = el('div', app); sets.className = 'closet sets';
   Object.entries(SETS).forEach(([k, [name]]) => { const list = setItems(k), c = el('button', sets), top = Math.max(...list.map(i => i.r)); c.className = 'item' + (cf.set == k ? ' sel' : ''); c.style.setProperty('--c', RCOL[top]); picture(c, setLook(k)); el('strong', c, name); el('small', c, list.filter(hasIt).length + ' of ' + list.length + ' owned'); c.onclick = () => { cf = { cat: 'all', rar: 'all', sort: 'cat', set: cf.set == k ? 'all' : k }; cosmetics(); toPreview(); }; });
   const bar = el('p', app), i = sel && all.find(x => key(x) == sel); [['cat', [['all', 'All categories'], ...Object.entries(CATS)]], ['rar', [['all', 'All rarities'], ...RAR.map((r, i) => [i, r])]], ['set', [['all', 'All collections'], ...Object.entries(SETS).map(([k, s]) => [k, s[0]])]], ['sort', [['cat', 'Sort by category'], ['rar', 'Sort by rarity']]]].forEach(([k, opts]) => { const m = el('select', bar); m.setAttribute('aria-label', opts[0][1]); opts.forEach(([v, t]) => el('option', m, t).value = v); m.value = cf[k]; m.onchange = () => { cf[k] = m.value; Motion.fresh(); cosmetics(); }; });
   if (i || cf.set != 'all') {
     const p = el('div', app); p.className = 'panel banner preview'; stage3d(p, i ? (i.slot ? wearing(i) : S.wear) : setLook(cf.set)); if (sel != lastSel) Motion.pop(p); const info = el('div', p);
-    if (i) { el('h3', info, i.name); tag(info, i); el('p', info, CATS[cat(i)] + (i.set ? ', ' + SETS[i.set][0] + ' collection' : '') + '. ' + (isOn(i) ? 'Equipped' : hasIt(i) ? 'Owned' : howTo(i)) + '.'); getButton(info, i, () => cosmetics(sel)); el('button', info, 'Close preview').onclick = () => cosmetics(); }
-    else { const mine = setItems(cf.set).filter(hasIt), b = el('button', info, 'Wear the ' + mine.length + ' I own'); info.prepend(b); const [name, text] = SETS[cf.set]; b.before(Object.assign(document.createElement('h3'), { textContent: name }), Object.assign(document.createElement('p'), { textContent: text })); b.className = 'go'; b.disabled = !mine.length; b.onclick = () => { const w = { ...S.wear }; mine.forEach(i => w[i.slot] = i.id); S.wear = w; save(); publish(); beep(600); cosmetics(); }; el('button', info, 'Show everything').onclick = () => { cf.set = 'all'; cosmetics(); }; }
+    if (i) { el('h3', info, i.name); tag(info, i); el('p', info, CATS[cat(i)] + (i.set ? ', ' + SETS[i.set][0] + ' collection' : '') + (i.full ? '. Full outfit: it includes its own legs and shoes' : '') + (Cosmetics.EXCLUSIVE.includes(i.set) ? '. Premium Battle Pass exclusive' : '') + '. ' + (isOn(i) ? 'Equipped' : hasIt(i) ? 'Owned' : howTo(i)) + '.'); getButton(info, i, () => cosmetics(sel)); el('button', info, 'Close preview').onclick = () => cosmetics(); }
+    else { const mine = setItems(cf.set).filter(hasIt), b = el('button', info, 'Wear the ' + mine.length + ' I own'); info.prepend(b); const [name, text] = SETS[cf.set]; b.before(Object.assign(document.createElement('h3'), { textContent: name }), Object.assign(document.createElement('p'), { textContent: text })); b.className = 'go'; b.disabled = !mine.length; b.onclick = () => { let w = S.wear; mine.forEach(i => w = wearItem(w, i)); S.wear = w; save(); publish(); beep(600); cosmetics(); }; el('button', info, 'Show everything').onclick = () => { cf.set = 'all'; cosmetics(); }; }
   }
   lastSel = sel; const list = all.filter(x => (cf.cat == 'all' || cat(x) == cf.cat) && (cf.rar == 'all' || x.r == cf.rar) && (cf.set == 'all' || x.set == cf.set)), order = Object.keys(CATS); list.sort((a, b) => cf.sort == 'rar' ? b.r - a.r : order.indexOf(cat(a)) - order.indexOf(cat(b)));
   const grid = el('div', app); grid.className = 'closet'; let last; list.forEach(x => { if (cf.sort == 'cat' && last != cat(x)) el('h3', grid, CATS[last = cat(x)]).className = 'cat'; const c = el('button', grid); c.className = 'item r' + x.r + (hasIt(x) ? ' have' : ' locked') + (isOn(x) ? ' sel' : ''); c.style.setProperty('--c', RCOL[x.r]); itemArt(c, x); el('strong', c, x.name); tag(c, x); el('small', c, isOn(x) ? '★ Equipped' : hasIt(x) ? '✓ Owned' : '🔒 ' + howTo(x)); c.onclick = () => { cosmetics(key(x)); toPreview(); }; }); if (!list.length) el('p', app, 'Nothing matches those filters.');
@@ -76,9 +79,9 @@ function cosmetics(sel) {
    so a lost connection can never charge twice or lose a reward. */
 let packHold = false, asking = false; const ASK = 'arcadium.ask', OFF = 'You were not charged.';
 const openAsk = () => { try { const a = JSON.parse(localStorage.getItem(ASK)); return a && a.uid == S.uid ? a : null; } catch (e) { return null; } }, askDone = () => localStorage.removeItem(ASK);
-const SAY = { 'not enough ARC': 'You do not have enough ARC for this.', 'nothing left': 'You already own every item in this pack.', 'pack waiting': 'A pack you opened on another device is waiting. Reload the page to see it.', 'already owned': 'You already own this item. Reload the page to see it.', 'already premium': 'You already own the Premium Battle Pass. Reload the page to see it.', 'not in the market today': 'That item has just left the market.', 'nothing to claim': 'There is nothing to claim here yet.', 'level not reached': 'You have not reached that level yet.', 'premium needed': 'That reward needs the Premium Battle Pass.', 'nothing to sell': 'That item was already kept or sold.' };
+const SAY = { 'not enough ARC': 'You do not have enough ARC for this.', 'nothing left': 'You already own every item in this pack.', 'pack waiting': 'A pack you opened on another device is waiting. Reload the page to see it.', 'already owned': 'You already own this item. Reload the page to see it.', 'already premium': 'You already own the Premium Battle Pass. Reload the page to see it.', 'not in the market now': 'That item has just left the market.', 'not enough gems': 'You do not have enough Gems for this.', 'already claimed': 'You already claimed this reward.', 'not finished': 'This challenge is not finished yet.', 'not this week': 'This challenge belongs to another week.', 'nothing to claim': 'There is nothing to claim here yet.', 'level not reached': 'You have not reached that level yet.', 'premium needed': 'That reward needs the Premium Battle Pass.', 'nothing to sell': 'That item was already kept or sold.' };
 async function rpc(name, args) { const { data, error } = await Promise.race([sb.rpc(name, args), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 12000))]); if (error) throw error; return data; }
-const freshSave = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { S.arc = d.arc ?? S.arc; S.own = d.own || S.own; S.log = d.log || S.log; S.pend = d.pend || {}; S.cl = d.cl || S.cl; S.prem = d.prem ?? S.prem; } } catch (e) { } }, packLock = run => navigator.locks ? navigator.locks.request('arcadium-pack', run) : run();
+const freshSave = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { S.arc = d.arc ?? S.arc; S.own = d.own || S.own; S.log = d.log || S.log; S.pend = d.pend || {}; S.cl = d.cl || S.cl; S.prem = d.prem ?? S.prem; S.rcp = d.rcp || S.rcp; S.xp = d.xp ?? S.xp; } } catch (e) { } }, packLock = run => navigator.locks ? navigator.locks.request('arcadium-pack', run) : run();
 const nameOf = k => (WEAR.find(i => 'w:' + i.id == k) || [...Cosmetics.extras, ...CARS, ...BIKES].find(i => i.id == k))?.name || k;
 // Applying the same receipt twice changes nothing.
 const applyReceipt = r => {
@@ -88,37 +91,42 @@ const applyReceipt = r => {
   if (r.kind == 'pack' && S.pend.id != r.id && !S.own.includes('w:' + r.item)) { spend(r.price); S.own = [...S.own, 'w:' + r.item]; S.pend = { id: r.id, item: r.item, cat: r.cat, paid: r.price > 0 }; log('ARCADIUM Pack (' + r.cat + '): ' + nameOf('w:' + r.item) + ' #' + r.id.slice(0, 8), -r.price); }
   if (r.kind == 'sell' && S.pend.id == r.pack) { S.own = S.own.filter(x => x != r.item); for (const k in S.wear) if ('w:' + S.wear[k] == r.item) { S.wear = { ...S.wear }; delete S.wear[k]; } S.arc += r.arc; S.pend = {}; log('Sold ' + nameOf(r.item) + ' #' + r.pack.slice(0, 8), r.arc); }
   if (r.kind == 'claim') { const have = new Set(S.cl), fresh = r.claims.filter(c => !have.has(c)), things = r.items.filter(i => !S.own.includes(i)); S.own = [...S.own, ...things]; if (fresh.length) { S.cl = [...S.cl, ...fresh]; pay(r.arc, 'Battle Pass rewards'); } if (things.length) notify(things.length == 1 ? nameOf(things[0]) + ' unlocked from the Battle Pass' : things.length + ' rewards unlocked from the Battle Pass', 'cosmetic'); }
+  // Rewards: the list of applied receipts is in the save, because the same reward can be given many times.
+  if ('wallet' in r) { if (hub) hub.gems = r.wallet; if (!S.rcp.includes(r.id)) { S.rcp = [...S.rcp, r.id].slice(-20); S.own = [...S.own, ...r.items.filter(i => !S.own.includes(i))]; const l = level(); S.xp += r.xp; if (r.arc) pay(r.arc, { game: G.find(g => g.id == r.why)?.name + ' run', weekly: 'Weekly challenge: ' + r.why, login: 'Daily login, ' + r.why.toLowerCase() }[r.kind] + (r.x == 2 ? ' (X2 weekend)' : '')); if (level() > l) toast('Level ' + level() + '!'); if (r.kind == 'gems') log('Gem Exchange: ' + nameOf(r.items[0]), 0); } }
   save(); return r;
 };
 // ready() is checked against the newest save, before anything is sent.
-async function serverAsk(fn, args, ready = () => true) {
-  if (asking) return null; asking = true; let held = false;
+// quiet: for game rewards. false means the server gave nothing, so the page may pay the normal reward itself; null means the answer was lost.
+async function serverAsk(fn, args, ready = () => true, quiet) {
+  const refuse = text => { if (quiet) return false; toast(text); return null; };
+  if (asking) return quiet ? false : null; asking = true; let held = false;
   try {
     return await packLock(async () => {
       freshSave(); if (!ready()) return null; const n = await Promise.race([net, new Promise(r => setTimeout(r, 12000))]);
-      if (!n || !sb || !cloud) return toast('This needs the ARCADIUM server, which cannot be reached right now. ' + OFF), null;
+      if (!n || !sb || !cloud) return refuse('This needs the ARCADIUM server, which cannot be reached right now. ' + OFF);
       const old = openAsk(); if (old) { const r = await rpc('find_receipt', { request: old.id }); if (r) { applyReceipt(r); if (!ready()) return null; } askDone(); }
-      if (!await push()) return toast('Your progress could not be saved online first, so nothing happened. ' + OFF), null;
+      if (!await push()) return refuse('Your progress could not be saved online first, so nothing happened. ' + OFF);
       const ask = { id: crypto.randomUUID(), uid: S.uid }; localStorage.setItem(ASK, JSON.stringify(ask)); packHold = held = true;
-      for (let i = 0; ; i++) try { return applyReceipt(await rpc(fn, { request: ask.id, ...args })); } catch (e) { if (e.code) { askDone(); toast(e.code == 'PGRST202' ? 'This is not switched on yet. ' + OFF : SAY[e.message] || 'The server refused this. ' + OFF); return null; } if (i == 2) throw e; }
+      for (let i = 0; ; i++) try { return applyReceipt(await rpc(fn, { request: ask.id, ...args })); } catch (e) { if (e.code) { askDone(); return refuse(e.code == 'PGRST202' ? 'This is not switched on yet. ' + OFF : SAY[e.message] || 'The server refused this. ' + OFF); } if (i == 2) throw e; }
     });
-  } catch (e) { toast('The connection dropped before the server answered. If it went through, it will appear here. You will not be charged twice.'); return null; }
+  } catch (e) { toast(quiet ? 'The connection dropped. Your reward will be added when the server answers.' : 'The connection dropped before the server answered. If it went through, it will appear here. You will not be charged twice.'); return null; }
   finally { packHold = asking = false; if (held) save(); hud(); }
 }
 // Finishes a request whose answer never arrived, for example because the page was closed.
 async function recover() { if (asking || !openAsk()) return null; asking = true; try { await net; return sb ? await packLock(async () => { const a = openAsk(); if (!a) return null; const r = await rpc('find_receipt', { request: a.id }); if (r) return applyReceipt(r); askDone(); return null; }) : null; } catch (e) { return null; } finally { asking = false; hud(); } }
 
 async function buy(it, cost, again, button) {
-  const mark = $('#app').firstElementChild; if (button) { button.disabled = true; button.textContent = 'Buying…'; }
+  const mark = $('#app').firstElementChild; if (button) { working(button, 'Buying…'); }
   const r = await serverAsk('buy_item', { item: Cosmetics.key(it), free: free() }, () => !ownsIt(it) && (free() || S.arc >= cost || (broke({ name: it.name, price: cost }), false)));
-  if (r) { if (it.slot) S.wear = { ...S.wear, [it.slot]: it.id }; else S[it.kind] = it.id; save(); publish(); jingle(true); const c = RCOL[it.top ? 2 : it.r]; burst(...(Motion.middle(button) || center('#app')), ['spark'], Motion.config.rarity[it.top ? 2 : it.r].sparks, false, [c, '#fff', '#ffd34d']); }
+  button?.classList.remove('busy', 'sure');
+  if (r) { if (it.slot) S.wear = wearItem(S.wear, it); else S[it.kind] = it.id; save(); publish(); jingle(true); const c = RCOL[it.top ? 2 : it.r]; burst(...(Motion.middle(button) || center('#app')), ['spark'], Motion.config.rarity[it.top ? 2 : it.r].sparks, false, [c, '#fff', '#ffd34d']); }
   if (mark && onPage(mark)) again();
 }
 
 /* ---------- packs ---------- */
 let packTab = 'All'; const packPool = c => WEAR.filter(i => i.pack && (c == 'All' || Cosmetics.packCat(i) == c));
 async function buyPack(cat) {
-  const b = $('#openPack'); if (b) { b.disabled = true; b.textContent = 'Opening…'; }
+  const b = $('#openPack'); if (b) { working(b, 'Opening…'); }
   await serverAsk('open_pack', { pack: cat, free: free() }, () => { if (S.pend.id) return false; if (!packPool(cat).some(i => !ownsIt(i))) return toast(SAY['nothing left']), false; if (!free() && S.arc < PACK) return broke({ name: 'ARCADIUM Pack', price: PACK }), false; return true; });
   if ($('#openPack')) packs();
 }

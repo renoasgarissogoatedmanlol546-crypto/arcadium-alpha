@@ -2,7 +2,7 @@
 // node tools/build-catalog.cjs          write it
 // node tools/build-catalog.cjs --check  only check that it is up to date
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), file = path.join(root, 'supabase/migrations/20261226230000_server_shop.sql');
-for (const f of ['kit', 'hair', 'tops', 'legs', 'head', 'back', 'scenes', 'pets', 'catalog']) require(path.join(root, 'cosmetics', f + '.js'));
+for (const f of ['kit', 'hair', 'tops', 'legs', 'outfits', 'head', 'back', 'scenes', 'pets', 'catalog']) require(path.join(root, 'cosmetics', f + '.js'));
 const C = globalThis.Cosmetics, RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'ARCADIUM'], q = s => "'" + String(s).replace(/'/g, "''") + "'", bad = [];
 
 // Rules every item must meet.
@@ -20,18 +20,28 @@ const names = real.map(i => i.slot + i.name); names.forEach((n, k) => names.inde
 const ids = [...C.items, ...C.extras, ...C.vehicles.CARS, ...C.vehicles.BIKES].map(C.key); ids.forEach((k, n) => ids.indexOf(k) < n && bad.push('Two items share the id ' + k));
 for (const [s, r] of Object.entries(table)) r.forEach((n, k) => n < 5 && bad.push(s + ' has only ' + n + ' ' + RAR[k]));
 if (Object.keys(table).length != 11) bad.push('Expected 11 categories');
-for (const i of real) if (!(i.price === 0 || i.price > 0 || i.bp || i.prem || i.lim || i.pack)) bad.push(i.id + ' cannot be obtained');
+for (const i of real) if (!(i.price === 0 || i.price > 0 || i.bp || i.prem || i.market)) bad.push(i.id + ' cannot be obtained');
+// The seven premium outfits have one source. Clothing moves only from Epic up.
+const only = [...C.items, ...C.extras].filter(i => C.EXCLUSIVE.includes(i.set)), wearable = ['hair', 'hc', 'top', 'hat', 'eyes', 'pants', 'shoes', 'back'];
+for (const i of only) if (!i.prem || i.bp || i.pack || i.market || i.gems || i.cost || i.price !== -1) bad.push(i.id + ' must come from the premium pass only');
+for (const s of C.EXCLUSIVE) for (const slot of ['top', 'pants', 'shoes']) if (!only.some(i => i.set == s && i.slot == slot)) bad.push(C.SETS[s][0] + ' has no ' + slot);
+for (const i of real) if (i.r < 3 && wearable.includes(i.slot) && C.moving(i)) bad.push(i.id + ' moves but is below Epic');
+for (const i of real) if (i.r == 5 && wearable.includes(i.slot) && !C.moving(i)) bad.push(i.id + ' is ARCADIUM but does not move');
+if (!C.tracks.premium[C.LEVELS] || !C.tracks.free[C.LEVELS]) bad.push('The last pass level has no reward');
+const full = r => real.filter(i => i.full && i.r == r).length; for (const r of [3, 4, 5]) if (full(r) != 10) bad.push('Expected 10 full ' + RAR[r] + ' outfits, found ' + full(r));
 
-const shop = [], { CARS, BIKES } = C.vehicles, row = (k, price, kind, seq = 'null', weight = 'null') => shop.push(`  (${q(k)}, ${price}, ${q(kind)}, ${seq}, ${weight})`);
-for (const i of [...C.items, ...CARS, ...BIKES]) if (i.price > 0) row(C.key(i), i.price, 'shop');
-C.pool.forEach((i, n) => row(C.key(i), i.cost, 'market', n + 1, C.WEIGHT[i.r]));
-C.items.filter(i => C.daily.includes(i.col)).forEach(i => row(C.key(i), i.cost, 'set' + C.daily.indexOf(i.col)));
-row('w:arcadium', C.PRICE[5], 'roll');
+const { CARS, BIKES } = C.vehicles, shop = [...C.items, ...CARS, ...BIKES].filter(i => i.price > 0).map(i => `  (${q(C.key(i))}, ${i.price}, 'shop', null)`);
+for (const i of [...C.items, ...C.extras]) if (i.market) shop.push(`  (${q(C.key(i))}, ${i.cost}, ${q(i.market)}, ${i.market == 'market' ? C.WEIGHT[i.r] : 'null'})`);
+const gems = C.items.filter(i => i.gems).map(i => `  (${q(C.key(i))}, ${i.gems})`);
+// Games: the score that pays in full (par) and the daily challenge goal, read from the page.
+const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), HARD = Object.fromEntries(page.match(/const HARD=\{(.+?)\}/)[1].split(',').map(x => x.split(':'))), rows = [...page.matchAll(/^\['(\w+)',.*?,(\d+),'</gm)].map(m => [m[1], +m[2]]);
+// Same order as the list G in the page, which decides the game of the day.
+const games = [['carhw', 2000], ['motohw', 2000], ...rows, ['draw', 300]].map(([g, p], n) => `  (${q(g)}, ${p}, ${HARD[g] || 'null'}, ${n + 1})`); if (games.length != 20) bad.push('Expected 20 games, found ' + games.length);
 const packs = C.items.filter(i => i.pack).map(i => `  (${q(i.id)}, ${q(C.packCat(i))})`), pass = Object.entries(C.tracks).flatMap(([t, all]) => Object.entries(all).map(([l, i]) => `  (${q(t)}, ${l}, ${q(C.key(i))})`));
-const data = `insert into public.shop_items (item, price, kind, seq, weight) values\n${shop.join(',\n')};\n\ninsert into public.pack_items (item, category) values\n${packs.join(',\n')};\n\ninsert into public.pass_rewards (track, level, item) values\n${pass.join(',\n')};\n`;
+const data = `insert into public.shop_items (item, price, kind, weight) values\n${shop.join(',\n')};\n\ninsert into public.gem_items (item, gems) values\n${gems.join(',\n')};\n\ninsert into public.exclusive_items (item) values\n${only.map(i => `  (${q(C.key(i))})`).join(',\n')};\n\ninsert into public.game_rules (game, par, goal, seq) values\n${games.join(',\n')};\n\ninsert into public.pack_items (item, category) values\n${packs.join(',\n')};\n\ninsert into public.pass_rewards (track, level, item) values\n${pass.join(',\n')};\n`;
 
 console.table(Object.fromEntries(Object.entries(table).map(([s, r]) => [s, Object.fromEntries(r.map((n, k) => [RAR[k], n]))])));
-console.log(real.length + ' cosmetics, ' + real.filter(i => /class="ca /.test(C.hero({ [i.slot]: i.id }).length ? i.draw.toString() : '') || /\bA\(/.test(i.draw.toString())).length + ' with moving parts, ' + packs.length + ' in packs, ' + pass.length + ' pass items, ' + Object.keys(C.SETS).length + ' collections');
+console.log(real.length + ' cosmetics, ' + real.filter(C.moving).length + ' with moving parts, ' + only.length + ' premium-only, ' + gems.length + ' for gems, ' + packs.length + ' in packs, ' + pass.length + ' pass items, ' + Object.keys(C.SETS).length + ' collections');
 if (bad.length) { console.error('PROBLEMS:\n' + bad.join('\n')); process.exit(1); }
 const [a, b] = ['-- CATALOG START (made by tools/build-catalog.cjs)\n', '-- CATALOG END'], sql = fs.readFileSync(file, 'utf8'), at = sql.indexOf(a), end = sql.indexOf(b); if (at < 0 || end < 0) throw new Error('Catalog markers not found');
 const next = sql.slice(0, at + a.length) + data + sql.slice(end);

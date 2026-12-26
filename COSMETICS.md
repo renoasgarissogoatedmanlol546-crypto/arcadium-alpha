@@ -1,15 +1,17 @@
 # Cosmetics, shop and Battle Pass
 
-336 cosmetics in 11 categories, at least five per rarity in each. Characters are SVG drawings made in code, so there are no image files.
+369 cosmetics in 11 categories, at least five per rarity in each. Characters are SVG drawings made in code, so there are no image files.
 
 | File | What it holds |
 | --- | --- |
 | `cosmetics/kit.js` | Drawing helpers, `add()`, `hero(wear, view)` (flat picture), `layers(wear)` (3D preview) |
-| `cosmetics/hair.js` `tops.js` `legs.js` `head.js` `back.js` `scenes.js` `pets.js` | The items |
+| `cosmetics/hair.js` `tops.js` `legs.js` `outfits.js` `head.js` `back.js` `scenes.js` `pets.js` | The items |
 | `cosmetics/catalog.js` | Prices, collections, market, pack pool, both Battle Pass tracks |
 | `cosmetics/shop.js` | Character page, collection page, every request to the server |
-| `cosmetics/pass.js` | Battle Pass page |
+| `cosmetics/pass.js` | Battle Pass page, 200 levels |
+| `cosmetics/rewards.js` | Rewards page, ARC Market, Gem Exchange, X2 weekend, purchase buttons (`buyButton`) |
 | `supabase/migrations/20261226230000_server_shop.sql` | The rules. The server charges, picks and grants |
+| `supabase/migrations/20261226233000_rewards.sql` | Daily login, weekly challenges, game rewards, Gems, X2 weekend. Must be applied after the file above |
 
 ## Add an item
 
@@ -21,13 +23,28 @@ Once that migration has been applied, a changed list needs a **new** migration; 
 
 ## Prices
 
-Common 300, Uncommon 750, Rare 1,500, Epic 3,500, Legendary 8,000 ARC. A pack is 25,000 and sells back for 5,000. The premium pass is 10,000. ARCADIUM items come from packs, the pass, or a 1% market day.
+Common 300, Uncommon 750, Rare 1,500, Epic 3,500, Legendary 8,000 ARC. A pack is 25,000 and sells back for 5,000. The premium pass is 10,000. Legendary items also cost 200 Gems, or 300 when animated.
+
+## Rarity rules
+
+- Clothing, hair and accessories below Epic never move; `frozen()` in `kit.js` removes the motion. A few Epics move, most Legendaries do, every ARCADIUM item does.
+- `outfits.js` holds outfits that bring their own legs and shoes (`full: 1`). Other pants or shoes take such an outfit off.
+- Long hair is drawn in the `hairb` layer: behind the body, in front of wings and capes.
+- The sets in `EXCLUSIVE` (`catalog.js`) exist only on the premium track. The build tool refuses any other source, and the database removes them from a save that did not claim them. Players who owned one earlier keep it.
+
+## Market
+
+New items every six hours (00:00, 06:00, 12:00, 18:00 UTC), the same for everyone, chosen by `market_roll()` and kept in `market_refreshes`. Six regular items; 20% chance of a Legendary (half of these animated, so 10%); 1% chance of an ARCADIUM item. Nothing returns within two refreshes.
+
+## Rewards
+
+All days and weeks are UTC. `reward_x(time)` is the only place that decides X2: Saturday 00:00 to Monday 00:00. It counts once, at the moment a reward is given: ARC, Gems and XP of games and weekly challenges, ARC and Gems of login days. Prices, cosmetics, achievements and pass rewards are never doubled.
 
 ## How a purchase works
 
 The page saves first, then sends a request with a random id. The database locks the save, checks it, charges it, grants the item and writes a receipt, all in one step. Asking again with the same id returns the same receipt, so a lost connection cannot charge twice. The page only shows the receipt.
 
-Known limit: ARC and XP earned in games are still reported by the player's browser, so a player who edits their own save can forge a balance.
+Known limit: games run in the browser, so the score is reported by the player's browser. The server caps what one game can pay, checks its length and pays it once, but it cannot see whether the score is real. The ARC balance itself still lives in the save, so a player who edits their own save can forge it. Gems cannot be forged that way: they are in `wallets`, which players cannot write.
 
 ## Try it locally
 
