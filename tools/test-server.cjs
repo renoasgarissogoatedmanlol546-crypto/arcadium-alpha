@@ -2,7 +2,7 @@
 // Start: node tools/test-server.cjs   Open: http://localhost:4173
 const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 for (const f of ['kit', 'hair', 'tops', 'legs', 'outfits', 'head', 'back', 'scenes', 'pets', 'catalog']) require('../cosmetics/' + f + '.js');
-const packIds = Cosmetics.items.filter(i => i.pack).map(i => 'w:' + i.id);
+const packIds = Cosmetics.items.filter(i => i.pack && i.r == 5).map(i => 'w:' + i.id);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary' };
 
 // Runs in the page before the game starts.
@@ -21,8 +21,8 @@ function pretend(packIds) {
     const rpc = url.match(/\/rpc\/(\w+)/)?.[1], a = rpc ? JSON.parse(body || '{}') : 0, no = message => reply(400, { code: 'P0001', message });
     if (rpc == 'pass_state') return reply(200, { premium: S.prem, claims: S.cl });
     if (rpc == 'find_receipt' || opened[a.request]) return reply(200, opened[a.request] || null);
-    if (rpc == 'open_pack') { const left = packPool(a.pack).filter(i => !ownsIt(i)); if (!left.length) return no('nothing left'); opened[a.request] = { id: a.request, kind: 'pack', item: left[Math.random() * left.length | 0].id, cat: a.pack, price: PACK }; }
-    if (rpc == 'sell_pack') opened[a.request] = { id: a.request, kind: 'sell', pack: a.pack, item: 'w:' + S.pend.item, arc: SELL };
+    if (rpc == 'open_pack') { const left = packPool(a.pack, a.rarity).filter(i => !ownsIt(i)); if (!left.length) return no('nothing left'); opened[a.request] = { id: a.request, kind: 'pack', item: left[Math.random() * left.length | 0].id, cat: a.pack, rarity: a.rarity, price: PACKS[a.rarity].price }; }
+    if (rpc == 'sell_pack') opened[a.request] = { id: a.request, kind: 'sell', pack: a.pack, item: 'w:' + S.pend.item, arc: PACKS[rarity(WEAR.find(i => i.id == S.pend.item))].sell };
     if (rpc == 'buy_premium') opened[a.request] = { id: a.request, kind: 'premium', price: PREMIUM };
     if (rpc == 'buy_item') { const i = byKey.get(a.item) || [...CARS, ...BIKES].find(i => i.id == a.item); if (!i) return no('not for sale'); opened[a.request] = { id: a.request, kind: 'buy', item: a.item, price: i.cost ?? i.price }; }
     if (rpc == 'claim_pass') {

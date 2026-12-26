@@ -2,7 +2,9 @@
    The server has a copy of these lists. After any change here run: node tools/build-catalog.cjs */
 Object.assign(Cosmetics, (() => {
   const { items } = Cosmetics, PRICE = [300, 750, 1500, 3500, 8000, 25000], WEIGHT = [40, 30, 20, 10];
-  const PACK = 25000, PREMIUM = 10000, SELL = 5000, LEVELS = 200;
+  const PREMIUM = 10000, LEVELS = 200;
+  /* One pack per rarity: price and sell-back. Cheaper than buying one item of that rarity, because the item is a surprise. */
+  const PACKS = [[250, 50], [600, 120], [1200, 240], [2800, 560], [6400, 1280], [25000, 5000]].map(([price, sell]) => ({ price, sell }));
   const SETS = {
     cc: ['Cosmic Collapse', 'Wear a galaxy as it falls inward.'], dragon: ['Dragon Lord', 'Scales, claws and a full hoard.'], clock: ['Clock Work', 'Wound by hand, never late.'], tide: ['Leviathan Tide', 'Something large swims in the lining.'],
     storm: ['Storm Caller', 'Bring your own weather.'], ember: ['Ember Forge', 'Still warm from the anvil.'], arcade: ['Retro Arcade', 'One more coin. Always one more.'],
@@ -38,11 +40,12 @@ Object.assign(Cosmetics, (() => {
   const STILL = new Set('comettail bubble crownbraid aurora opal diamond parka c_od_top e_chem c_od_pants p_circuit p_scale c_od_shoes s_light s_frost halo shark c_od_hat c_od_eyes patch frostlens royal lanterns frostwings lionmane glacier p_gold astro p_court s_court'.split(' '));
   for (const i of items) if (STILL.has(i.id)) i.still = 1;
 
-  /* Common to Epic: always in the shop, or only on the market. Legendary: market and gem exchange. ARCADIUM: packs, and 1% of market refreshes. */
+  /* Common to Epic: always in the shop, or only on the market. Legendary: market and gem exchange. ARCADIUM: 1% of market refreshes.
+     Every wearable here is also in the pack of its rarity. Pass rewards never are. */
   for (const i of [...items, ...extras]) {
     if (i.price === 0) continue; if (i.col) i.set = i.col; i.price = -1; if (i.bp || i.prem) continue; if (EXCLUSIVE.includes(i.set)) throw new Error(i.id + ' is exclusive but not on the premium pass');
-    i.cost = PRICE[i.r];
-    if (i.r == 5) { i.market = 'arcadium'; if (i.slot) i.pack = 1; }
+    i.cost = PRICE[i.r]; if (i.slot) i.pack = 1;
+    if (i.r == 5) i.market = 'arcadium';
     else if (i.r == 4) { i.market = i.slot && Cosmetics.moving(i) ? 'legend_moving' : 'legend'; if (i.slot) i.gems = i.market == 'legend' ? 200 : 300; }
     else if (i.kind || i.lim || i.col || i.full) i.market = 'market';
     else { i.price = i.cost; delete i.cost; }
@@ -53,7 +56,7 @@ Object.assign(Cosmetics, (() => {
     BIKES: [['b0', 'City 125', 0, 4.6, 2, '#8fa0b8'], ['b1', 'Street Fighter', 800, 7, 3.2, '#3ee6b0'], ['b2', 'Sport R', 2500, 9.5, 4.6, '#ff3d68'], ['b3', 'Hyperbike X', 7000, 13.5, 6.8, '#7b4dff']].map(([id, name, price, top, acc, color], shape) => ({ id, name, price, top, acc, color, shape, bike: 1, kind: 'bike' }))
   };
 
-  /* Which pack an ARCADIUM item is in. */
+  /* The categories inside each rarity's pack. */
   const packCat = i => ({ hair: 'Hair', hc: 'Hair', top: 'Outfits', pants: 'Gear', shoes: 'Gear', hat: 'Gear', eyes: 'Gear' }[i.slot] || 'Accessories'), PCATS = ['All', 'Hair', 'Outfits', 'Gear', 'Accessories'];
-  return { PRICE, WEIGHT, PACK, PREMIUM, SELL, LEVELS, SETS, EXCLUSIVE, extras, vehicles, byKey, key, tracks, passArc, packCat, PCATS };
+  return { PRICE, WEIGHT, PACKS, PREMIUM, LEVELS, SETS, EXCLUSIVE, extras, vehicles, byKey, key, tracks, passArc, packCat, PCATS };
 })());

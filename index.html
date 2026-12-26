@@ -167,26 +167,26 @@ button:active:not(:disabled){transform:scale(.97)}
 .note i{grid-row:span 2;font-style:normal;font-size:1.4rem}.note b{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;opacity:.7}.note span{grid-column:2;overflow-wrap:anywhere}.note .x{grid-column:3;grid-row:1;min-height:28px;padding:0 8px}.note button:not(.x){grid-column:2;justify-self:start}
 @keyframes notein{from{opacity:0;transform:translateX(110%)}}[data-gfx=low] .note{animation:fadein .15s}[data-gfx=low] .note.out{transform:none}
 .notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid #ffffff1a}.notice.new{border-left:4px solid var(--a)}.notice span{margin-right:auto}.notice i{font-style:normal}
-</style><link rel="stylesheet" href="motion.css?v=2"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=2"></head><body>
+</style><link rel="stylesheet" href="motion.css?v=3"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=3"></head><body>
 <header><div class="brand"><strong>ARCADIUM</strong><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">★ Favorites</button><button data-v="me">Profile</button><button data-v="char">Character</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Battle Pass</button><button data-v="tour">Tournaments</button><button data-v="shop">ARC Market</button><button data-v="board">🏆 Leaderboard</button><button data-v="net">Friends</button><button data-v="set">Settings</button><button data-v="account">Account</button><button data-v="notes" id="bell" aria-label="Notifications">🔔</button><button id="mute"></button><span id="lv"></span></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
 <script src="motion.js?v=3"></script>
-<script src="cosmetics/kit.js?v=2"></script>
-<script src="cosmetics/hair.js?v=2"></script>
-<script src="cosmetics/tops.js?v=2"></script>
-<script src="cosmetics/legs.js?v=2"></script>
-<script src="cosmetics/outfits.js?v=2"></script>
-<script src="cosmetics/head.js?v=2"></script>
-<script src="cosmetics/back.js?v=2"></script>
-<script src="cosmetics/scenes.js?v=2"></script>
-<script src="cosmetics/pets.js?v=2"></script>
-<script src="cosmetics/catalog.js?v=2"></script>
-<script src="cosmetics/shop.js?v=2"></script>
-<script src="cosmetics/rewards.js?v=2"></script>
-<script src="cosmetics/pass.js?v=2"></script>
+<script src="cosmetics/kit.js?v=3"></script>
+<script src="cosmetics/hair.js?v=3"></script>
+<script src="cosmetics/tops.js?v=3"></script>
+<script src="cosmetics/legs.js?v=3"></script>
+<script src="cosmetics/outfits.js?v=3"></script>
+<script src="cosmetics/head.js?v=3"></script>
+<script src="cosmetics/back.js?v=3"></script>
+<script src="cosmetics/scenes.js?v=3"></script>
+<script src="cosmetics/pets.js?v=3"></script>
+<script src="cosmetics/catalog.js?v=3"></script>
+<script src="cosmetics/shop.js?v=3"></script>
+<script src="cosmetics/rewards.js?v=3"></script>
+<script src="cosmetics/pass.js?v=3"></script>
 <script>
 const $=s=>document.querySelector(s),R=n=>Math.floor(Math.random()*n);
 const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,cl:[],prem:false,at:0,uid:'',musicOn:false,volMusic:50,volUi:50,notes:[],seen:[],gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},dd:'',ds:0,title:'',own:[],rcp:[],log:[],mute:false,share:false,friends:[],vol:50,fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
@@ -680,15 +680,16 @@ function refresh(){const y=scrollY;$('#app .favpage')?Motion.shuffle('#app .favp
 let isOwner=false,ownerCheck;const free=()=>isOwner&&S.free;
 const checkOwner=()=>ownerCheck=ownerCheck||net.then(async n=>{if(!n)return false;try{await n.db.doc('vault/probe').set({ok:true});return isOwner=true}catch(e){return false}});
 const cine3d=()=>cine3d.ready=cine3d.ready||(async()=>{await Motion.load3d();if(!Motion.kit)throw new Error('3D is not available');await Motion.kit.loader();const[a,b]=await Promise.all([import('./cinematic/index.js'),import('./cinematic/showcase.js')]);return{...a,...b}})().catch(e=>{cine3d.ready=null;throw e});
-function showcase(wait=650){const host=$('#app .show3d');if(!host||host.building)return;host.building=true;/* build after the page has finished moving, so the work cannot stutter it */Promise.all([cine3d(),new Promise(r=>setTimeout(r,wait))]).then(async([m])=>{if(!host.isConnected||host.querySelector('canvas')||$('#cine:not([inert])'))return;await m.showPack(host,{rarity:5,category:host.dataset.cat});m.preload(5)}).catch(()=>host.remove()).finally(()=>host.building=false)}
-function packs(){const app=$('#app'),kept=$('#app .show3d');app.replaceChildren();el('h2',app,'ARCADIUM Packs');el('p',app,'One ARCADIUM cosmetic you don’t own, guaranteed. The server picks it before the pack opens. '+(free()?'TEST MODE: free.':PACK.toLocaleString()+' ARC.')+' Balance: '+S.arc.toLocaleString()+' ARC.');
+function showcase(wait=650){const host=$('#app .show3d');if(!host||host.building)return;host.building=true;/* build after the page has finished moving, so the work cannot stutter it */Promise.all([cine3d(),new Promise(r=>setTimeout(r,wait))]).then(async([m])=>{if(!host.isConnected||host.querySelector('canvas')||$('#cine:not([inert])'))return;await m.showPack(host,{rarity:+host.dataset.rar,category:host.dataset.cat});m.preload(+host.dataset.rar)}).catch(()=>host.remove()).finally(()=>host.building=false)}
+function packs(){const app=$('#app'),kept=$('#app .show3d');app.replaceChildren();el('h2',app,'Packs');el('p',app,'Pick a rarity. Every pack holds one cosmetic of that rarity that you don’t own yet, guaranteed. The server picks it before the pack opens. '+(free()?'TEST MODE: free. ':'')+'Balance: '+S.arc.toLocaleString()+' ARC.');
+const shelf=el('div',app);shelf.className='packs';shelf.setAttribute('role','group');shelf.setAttribute('aria-label','Pack rarity');RAR.forEach((n,r)=>{const b=el('button',shelf),left=packPool('All',r).filter(i=>!ownsIt(i)).length;b.className='pack'+(r==packRar?' sel':'');b.dataset.r=r;b.setAttribute('aria-pressed',r==packRar);b.style.setProperty('--c',RCOL[r]);b.insertAdjacentHTML('beforeend',packIcon(r));el('strong',b,n);const p=el('b',b);p.innerHTML=COIN;p.append(PACKS[r].price.toLocaleString());el('small',b,left?left+' left to find':'✓ Complete');b.onclick=()=>{if(asking)return;packRar=r;Motion.fresh();packs();$('#app .pack.sel').focus({preventScroll:true})}});
 const won=S.pend.id&&WEAR.find(i=>i.id==S.pend.item);if(won)cinema(won);else recover().then(r=>{if(r&&$('#openPack'))packs()});
-if(!Motion.still()&&Motion.level.webgl&&window.THREE){const same=kept?.dataset.cat==packTab;if(same)app.append(kept);else{const h=el('div',app);h.className='show3d';h.dataset.cat=packTab;el('small',h,'Drag to spin')}showcase(kept?0:650)}
-const pv=el('details',app);el('summary',pv,'Preview the six reveal styles (no purchase, no reward)');RAR.forEach((r,k)=>el('button',pv,r).onclick=()=>cinema(WEAR.find(i=>i.slot=='back'&&rarity(i)==k&&!isNone(i)),true));
 const tabs=el('p',app);PCATS.forEach(c=>{const b=el('button',tabs,c);if(c==packTab)b.className='go';b.onclick=()=>{packTab=c;Motion.fresh();packs()}});Motion.tabs(tabs,tabs.querySelector('.go'),'packs');
-const all=packPool(packTab),left=all.filter(i=>!ownsIt(i)),b=buyButton(el('button',app),'pack','Open '+(packTab=='All'?'ARCADIUM':packTab)+' pack',free()?'free test':PACK);b.id='openPack';b.disabled=!left.length||asking;b.onclick=()=>buyPack(packTab);
-if(!left.length)el('p',app,all.length?'Disabled: you already own every ARCADIUM item in this category.':'Disabled: there are no ARCADIUM '+packTab.toLowerCase()+' yet.');
-el('h3',app,'Reward pool: '+left.length+' eligible, each equally likely');const grid=el('div',app);grid.className='closet';all.forEach(i=>{const c=el('button',grid);c.className='item';c.style.setProperty('--c',RCOL[5]);itemArt(c,i);el('strong',c,i.name);tag(c,i);el('small',c,ownsIt(i)?'✓ Owned, not in pool':CATS[i.slot])})}
+const all=packPool(packTab,packRar),left=all.filter(i=>!ownsIt(i)),b=buyButton(el('button',app),'pack','Open '+RAR[packRar]+(packTab=='All'?'':' '+packTab)+' pack',free()?'free test':PACKS[packRar].price);b.style.setProperty('--ac',RCOL[packRar]);b.id='openPack';b.disabled=!left.length||asking;b.onclick=()=>buyPack(packTab);
+if(!left.length)el('p',app,all.length?'Disabled: you already own every '+RAR[packRar]+' item in this category.':'Disabled: there are no '+RAR[packRar]+' '+packTab.toLowerCase()+' yet.');
+if(!Motion.still()&&Motion.level.webgl&&window.THREE){const same=kept?.dataset.cat==packTab&&kept.dataset.rar==packRar;if(same)app.append(kept);else{const h=el('div',app);h.className='show3d';h.dataset.cat=packTab;h.dataset.rar=packRar;el('small',h,'Drag to spin')}showcase(kept?0:650)}
+const pv=el('details',app);el('summary',pv,'Preview the six reveal styles (no purchase, no reward)');RAR.forEach((r,k)=>el('button',pv,r).onclick=()=>cinema(WEAR.find(i=>i.slot=='back'&&rarity(i)==k&&!isNone(i)),true));
+el('h3',app,'Reward pool: '+left.length+' eligible, each equally likely');const grid=el('div',app);grid.className='closet';all.forEach(i=>{const c=el('button',grid);c.className='item';c.style.setProperty('--c',RCOL[i.r]);itemArt(c,i);el('strong',c,i.name);tag(c,i);el('small',c,ownsIt(i)?'✓ Owned, not in pool':CATS[i.slot])})}
 const REVEAL=[
 {dark:'#1b2029',n:18,fx:(i,w,h)=>[[{transform:`translate(${(i*97%100-50)*w/100}px,${-h/2}px)`,opacity:0},{opacity:.8,offset:.3},{transform:`translate(${(i*97%100-50)*w/100+20}px,${h/3}px)`,opacity:0}],2600,'●'],snd:()=>{note(392,.5,'sine');note(523,.6,'sine',1,.18)}},
 {dark:'#06331b',n:28,fx:(i,w,h)=>{const x=(i*73%100-50)*w/120;return[[{transform:`translate(${x}px,${h/2}px)`,opacity:1},{transform:`translate(${x+45}px,${h/8}px) rotate(120deg)`},{transform:`translate(${x-35}px,${-h/2}px) rotate(300deg)`,opacity:0}],2400,'🍃']},snd:()=>[330,415,494,659].forEach((f,i)=>note(f,.35,'triangle',1,i*.11))},
@@ -704,8 +705,8 @@ const pack=el('div',stage);pack.className='pk';pack.innerHTML=['top','body'].map
 const card=el('div',stage);card.className='rc';card.hidden=true;const flip=el('div',card);flip.className='flip';const back=el('div',flip);back.className='face back';el('b',back,'A');const front=el('div',flip);front.className='face front';const art=el('div',front);art.innerHTML=hero(wearing(item));el('h3',front,item.name);tag(front,item);
 const bar=layer('cbar');
 const settle=async sell=>{await settlePack(item,id,sell);close();publish();hud();packs()};
-let zoom=false;const choose=()=>{bar.replaceChildren();el('p',bar,'Tap the card to inspect it. Drag to turn it.');Motion.inspect(flip,{base:'rotateY(180deg)'});card.onclick=()=>{zoom=!zoom;live?gsap.to(stage,{scale:zoom?1.3:1,duration:.6,ease:'arcSoft'}):stage.style.scale=zoom?1.3:''};if(preview){el('button',bar,'Close preview').onclick=close;return Motion.pop(bar.children)}el('button',bar,'Keep').onclick=()=>settle();el('button',bar,'Keep and equip').onclick=()=>{S.wear={...S.wear,[item.slot]:item.id};save();settle()};
-const sb=el('button',bar,S.pend.paid?'Sell for '+SELL.toLocaleString()+' ARC':'Discard (test pack, 0 ARC)');sb.onclick=()=>{if(!sb.dataset.sure){sb.dataset.sure=1;sb.textContent='Confirm: you lose this item';return}sb.disabled=true;settle(true)};Motion.pop(bar.children)};
+let zoom=false;const choose=()=>{bar.replaceChildren();el('p',bar,'Tap the card to inspect it. Drag to turn it.');Motion.inspect(flip,{base:'rotateY(180deg)'});card.onclick=()=>{zoom=!zoom;live?gsap.to(stage,{scale:zoom?1.3:1,duration:.6,ease:'arcSoft'}):stage.style.scale=zoom?1.3:''};if(preview){el('button',bar,'Close preview').onclick=close;return Motion.pop(bar.children)}el('button',bar,'Keep').onclick=()=>settle();el('button',bar,'Keep and equip').onclick=()=>{S.wear=wearItem(S.wear,item);save();settle()};
+const sb=el('button',bar,S.pend.paid?'Sell for '+PACKS[k].sell.toLocaleString()+' ARC':'Discard (test pack, 0 ARC)');sb.onclick=()=>{if(!sb.dataset.sure){sb.dataset.sure=1;sb.textContent='Confirm: you lose this item';return}sb.disabled=true;settle(true)};Motion.pop(bar.children)};
 const reveal=()=>{if(live)gsap.set([card,flip],{clearProps:'all'});card.hidden=false;pack.hidden=true;flip.classList.add('shown');o.classList.add('lit');choose()};
 if(!live){V.snd();return reveal()}
 const sparks=()=>{for(let i=0;i<Math.round(V.n*Math.max(.3,Math.min(1.5,GFX[S.gfx].bits)));i++){const[frames,ms,ch]=V.fx(i,innerWidth,innerHeight),e=el('i',o,ch);e.className='pt';if(V.cosmic)e.style.color=['#ff4fd8','#ffd34d','#3ee6ff','#fff'][i%4];e.animate(frames,{duration:ms,delay:i*9,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()}};
@@ -725,14 +726,14 @@ async function cinema(item,preview){if($('#cine:not([inert])'))return;if(Motion.
 const k=rarity(item),id=preview?null:S.pend.id,o=el('div',document.body),page=[$('header'),$('#app')];let show;o.id='cine';o.className='three k'+k;o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Pack opening');o.style.setProperty('--c',RCOL[k]);
 const wait=el('div',o);wait.className='cwait';Motion.loading(el('span',wait,'PREPARING YOUR PACK'));page.forEach(e=>e.inert=true);document.documentElement.classList.add('cine-on');
 const release=()=>{page.forEach(e=>e.inert=false);document.documentElement.classList.remove('cine-on')},shut=()=>{show?.quiet();release();Motion.out(o,()=>showcase(0),{keepId:true,duration:.35})},done=async sell=>{await settlePack(item,id,sell);shut();publish();hud();packs()};
-const actions=preview?[{label:'Back to packs',primary:true,run:shut}]:[{label:'Keep and equip',primary:true,run:()=>{S.wear=wearItem(S.wear,item);save();done()}},{label:'Keep',run:()=>done()},{label:S.pend.paid?'Sell for '+SELL.toLocaleString()+' ARC':'Discard (test pack, 0 ARC)',confirm:'Confirm: you lose this item',run:()=>done(true)}];
+const actions=preview?[{label:'Back to packs',primary:true,run:shut}]:[{label:'Keep and equip',primary:true,run:()=>{S.wear=wearItem(S.wear,item);save();done()}},{label:'Keep',run:()=>done()},{label:S.pend.paid?'Sell for '+PACKS[k].sell.toLocaleString()+' ARC':'Discard (test pack, 0 ARC)',confirm:'Confirm: you lose this item',run:()=>done(true)}];
 try{show=await Promise.race([new Promise((_,no)=>setTimeout(()=>no(new Error('3D took too long to load')),20000)),cine3d().then(m=>m.play(o,{rarity:k,category:preview?packTab:S.pend.cat||'All',item:{name:item.name,slot:CATS[item.slot]||'Cosmetic',svg:hero(wearing(item))},info:(CATS[item.slot]||'Cosmetic')+(preview?' · Preview only, not a reward':' · Yours to keep'),actions,onEscape:()=>preview?shut():done(),quality:GFX[S.gfx],
 audio:{ctx:audio(),out:bus(),volume:()=>S.mute?0:S.vol/70,get:()=>({mute:S.mute,vol:S.vol}),set:v=>{Object.assign(S,v);save();hud()}}}))]);wait.remove();cinema.show=show}
 catch(e){console.warn('3D pack opening is not available:',e.message);cinema.flat=true;release();o.remove();cinemaFlat(item,preview)}}
 const noise_burst=()=>{try{whoosh(1)}catch(e){}};
 async function report(){await null;const n=await net;if(!n)return;try{await n.db.doc('sales/'+n.id).set({code:codeOf(n.id),tx:S.ledger})}catch(e){}}
 function watchRefunds(){net.then(n=>{if(!n)return;n.db.collection('refunds').onSnapshot(q=>q.docs.forEach(d=>{const r=d.data();if(r.code!=codeOf(n.id)||!r.rid||S.got.includes(r.rid))return;const a=Math.max(-S.arc,Math.min(1e6,Math.round(+r.amount)||0));S.arc+=a;S.got=[...S.got,r.rid];log('Owner '+(a<0?'adjustment':'refund')+': '+String(r.note).slice(0,60),a);save();hud()}),()=>{})})}
-const kind=w=>/^ARCADIUM Pack/.test(w)?'Pack':/^Sold/.test(w)?'Pack sell-back':/Battle Pass$/.test(w)?'Battle Pass':/^Owner/.test(w)?'Refund or adjustment':CARS.concat(BIKES).some(v=>w.startsWith('Bought '+v.name))?'Vehicle':'Cosmetic';
+const kind=w=>/^\w+ Pack \(/.test(w)?'Pack':/^Sold/.test(w)?'Pack sell-back':/Battle Pass$/.test(w)?'Battle Pass':/^Owner/.test(w)?'Refund or adjustment':CARS.concat(BIKES).some(v=>w.startsWith('Bought '+v.name))?'Vehicle':'Cosmetic';
 let ledTab='All';
 async function dashboard(){stop();const app=$('#app');app.replaceChildren();el('h2',app,'🔐 Owner ARC Wallet');const status=Motion.loading(el('p',app,'Checking access…')),n=await net;let sales,adj;
 try{if(!n||!await checkOwner())throw 0;sales=(await n.db.collection('sales').get()).docs.map(d=>d.data());adj=(await n.db.collection('refunds').get()).docs.map(d=>d.data())}catch(e){status.textContent='Not authorized.';return}if(!onPage(status))return;
@@ -827,7 +828,7 @@ const P=pipes==1?[w-20]:pipes==2?[-w+20,w-20]:[-w+16,-w+27,w-27,w-16];for(const 
 if(wing==1)paint(v.color,y-6,y+2,()=>x.roundRect(-w+8,y-5,w*2-16,6,3));
 if(wing==2){for(const e of[-1,1])box(e*(w-22)-3,y-15,6,17,'#111');paint(v.color,y-22,y-12,()=>x.roundRect(-w+2,y-19,w*2-4,7,3))}}
 x.restore()}
-function log(why,n){const amt=n?' ('+(n>0?'+':'')+n.toLocaleString()+' ARC)':'';if(/^ARCADIUM Pack/.test(why))notify('ARCADIUM Pack purchased'+amt,'pack');else notify(why+amt,/^Bought/.test(why)?'purchase':/^(Sold|Owner)/.test(why)?'arc':'reward',{important:/^Owner/.test(why)});if(free()&&n<0){n=0;why+=' (test)'}if(n<0||/^(Sold|Owner)/.test(why)){S.ledger=[[Date.now(),why,n],...S.ledger].slice(0,100);report()}S.log=[[new Date().toLocaleDateString(),why,n,S.arc],...S.log].slice(0,40)}
+function log(why,n){const amt=n?' ('+(n>0?'+':'')+n.toLocaleString()+' ARC)':'';if(/^\w+ Pack \(/.test(why))notify(why.split(' (')[0]+' purchased'+amt,'pack');else notify(why+amt,/^Bought/.test(why)?'purchase':/^(Sold|Owner)/.test(why)?'arc':'reward',{important:/^Owner/.test(why)});if(free()&&n<0){n=0;why+=' (test)'}if(n<0||/^(Sold|Owner)/.test(why)){S.ledger=[[Date.now(),why,n],...S.ledger].slice(0,100);report()}S.log=[[new Date().toLocaleDateString(),why,n,S.arc],...S.log].slice(0,40)}
 function pay(n,why){S.arc+=n;S.earned+=n;log(why,n)}
 const RAR=['Common','Uncommon','Rare','Epic','Legendary','ARCADIUM'],RCOL=['#9aa4b2','#3ecf6b','#3aa8ff','#c77dff','#ffb300','#ff4fd8'];
 const rarity=i=>i.r;

@@ -1,7 +1,7 @@
 /* Pictures of cosmetics, the closet pages, and everything that asks the server for something: purchases, packs, pass claims.
    Loaded before the main script. The functions use its globals (S, el, toast ...) only when they are called. */
 const SLOTS = { skin: 'Skin', hair: 'Hairstyles', hc: 'Hair colors', top: 'Outfits', hat: 'Headwear', eyes: 'Eyewear', pants: 'Pants', shoes: 'Shoes', back: 'Back accessories', bg: 'Backgrounds', aura: 'Auras', pet: 'Pets' }, CATS = { ...SLOTS, av: 'Avatars', title: 'Titles' };
-const { PACK, PREMIUM, SELL, PCATS } = Cosmetics, WEAR = Cosmetics.items, isNone = i => i.name == 'None' && i.price === 0;
+const { PACKS, PREMIUM, PCATS } = Cosmetics, WEAR = Cosmetics.items, isNone = i => i.name == 'None' && i.price === 0;
 
 /* ---------- pictures ---------- */
 // What to wear in the picture of one item: nothing that hides it or distracts from it.
@@ -28,14 +28,14 @@ function stage3d(to, look) {
 
 /* ---------- where an item comes from ---------- */
 const costOf = i => i.cost ?? i.price, hasIt = i => i.price === 0 || ownsIt(i), isOn = i => i.slot ? worn(S.wear, i.slot).id == i.id : S[i.kind] == i.id;
-const howTo = i => i.bp ? 'Free pass, level ' + i.bp : i.prem ? 'Premium pass, level ' + i.prem : i.price > 0 ? i.price.toLocaleString() + ' ARC' : i.price === 0 ? 'Free' : (i.pack ? 'ARCADIUM Packs or the ARC Market' : 'ARC Market, ' + i.cost.toLocaleString() + ' ARC') + (i.gems ? ', or ' + i.gems + ' Gems' : '');
+const howTo = i => i.bp ? 'Free pass, level ' + i.bp : i.prem ? 'Premium pass, level ' + i.prem : i.price > 0 ? i.price.toLocaleString() + ' ARC' : i.price === 0 ? 'Free' : (i.pack ? RAR[i.r] + ' Packs, or the ARC Market for ' : 'ARC Market, ') + i.cost.toLocaleString() + ' ARC' + (i.gems ? ', or ' + i.gems + ' Gems' : '');
 const onSale = i => i.price > 0 || limited().includes(i) ? i : null;
 // The button that gets you an item: equip, buy, or go to the page where it can be won.
 function getButton(to, i, again) {
-  const sale = !hasIt(i) && onSale(i), b = el('button', to, isOn(i) ? 'Equipped' : hasIt(i) ? 'Equip' : i.bp || i.prem ? 'See it in the Battle Pass' : i.pack ? 'Go to packs' : 'Not in the market right now');
+  const sale = !hasIt(i) && onSale(i), b = el('button', to, isOn(i) ? 'Equipped' : hasIt(i) ? 'Equip' : i.bp || i.prem ? 'See it in the Battle Pass' : i.pack ? 'Go to ' + RAR[i.r] + ' Packs' : 'Not in the market right now');
   if (sale) buyButton(b, i.r == 5 ? 'exclusive' : 'arc', 'Buy', costOf(i)); else b.className = 'go'; b.disabled = isOn(i) || !(hasIt(i) || sale || i.bp || i.prem || i.pack);
   b.onclick = () => {
-    if (hasIt(i)) return equip(i, again); if (!sale) return i.pack ? (packTab = Cosmetics.packCat(i), visit(packs, 'packs')) : visit(() => pass(0, i.bp ? 'free' : 'premium', i.bp || i.prem), 'pass');
+    if (hasIt(i)) return equip(i, again); if (!sale) return i.pack ? (packTab = Cosmetics.packCat(i), packRar = i.r, visit(packs, 'packs')) : visit(() => pass(0, i.bp ? 'free' : 'premium', i.bp || i.prem), 'pass');
     if (!free() && S.arc < costOf(sale)) return broke({ name: i.name, price: costOf(sale) }); if (sure(b)) buy(i, costOf(sale), again, b);
   }; if (i.gems && !hasIt(i)) gemButton(to, i, again); return b;
 }
@@ -88,7 +88,7 @@ const applyReceipt = r => {
   askDone(); const spend = n => S.arc = Math.max(0, S.arc - n);
   if (r.kind == 'buy' && !S.own.includes(r.item)) { spend(r.price); S.own = [...S.own, r.item]; log('Bought ' + nameOf(r.item), -r.price); }
   if (r.kind == 'premium' && !S.prem) { spend(r.price); S.prem = true; log('Bought Premium Battle Pass', -r.price); }
-  if (r.kind == 'pack' && S.pend.id != r.id && !S.own.includes('w:' + r.item)) { spend(r.price); S.own = [...S.own, 'w:' + r.item]; S.pend = { id: r.id, item: r.item, cat: r.cat, paid: r.price > 0 }; log('ARCADIUM Pack (' + r.cat + '): ' + nameOf('w:' + r.item) + ' #' + r.id.slice(0, 8), -r.price); }
+  if (r.kind == 'pack' && S.pend.id != r.id && !S.own.includes('w:' + r.item)) { spend(r.price); S.own = [...S.own, 'w:' + r.item]; S.pend = { id: r.id, item: r.item, cat: r.cat, paid: r.price > 0 }; log(RAR[r.rarity] + ' Pack (' + r.cat + '): ' + nameOf('w:' + r.item) + ' #' + r.id.slice(0, 8), -r.price); }
   if (r.kind == 'sell' && S.pend.id == r.pack) { S.own = S.own.filter(x => x != r.item); for (const k in S.wear) if ('w:' + S.wear[k] == r.item) { S.wear = { ...S.wear }; delete S.wear[k]; } S.arc += r.arc; S.pend = {}; log('Sold ' + nameOf(r.item) + ' #' + r.pack.slice(0, 8), r.arc); }
   if (r.kind == 'claim') { const have = new Set(S.cl), fresh = r.claims.filter(c => !have.has(c)), things = r.items.filter(i => !S.own.includes(i)); S.own = [...S.own, ...things]; if (fresh.length) { S.cl = [...S.cl, ...fresh]; pay(r.arc, 'Battle Pass rewards'); } if (things.length) notify(things.length == 1 ? nameOf(things[0]) + ' unlocked from the Battle Pass' : things.length + ' rewards unlocked from the Battle Pass', 'cosmetic'); }
   // Rewards: the list of applied receipts is in the save, because the same reward can be given many times.
@@ -124,10 +124,12 @@ async function buy(it, cost, again, button) {
 }
 
 /* ---------- packs ---------- */
-let packTab = 'All'; const packPool = c => WEAR.filter(i => i.pack && (c == 'All' || Cosmetics.packCat(i) == c));
-async function buyPack(cat) {
-  const b = $('#openPack'); if (b) { working(b, 'Opening…'); }
-  await serverAsk('open_pack', { pack: cat, free: free() }, () => { if (S.pend.id) return false; if (!packPool(cat).some(i => !ownsIt(i))) return toast(SAY['nothing left']), false; if (!free() && S.arc < PACK) return broke({ name: 'ARCADIUM Pack', price: PACK }), false; return true; });
+// The six packs on the Packs page. The symbol is the same one the rarity tag uses.
+const packIcon = r => { const deep = ['#2a323f', '#0b4a2e', '#0b3470', '#3a1068', '#6b3500', '#2a0a63'][r], c = RCOL[r]; return `<svg viewBox="0 0 80 104" aria-hidden="true"><path d="M10 8l5 4 5-4 5 4 5-4 5 4 5-4 5 4 5-4 5 4 5-4 5 4 5-4v88l-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4z" fill="${deep}" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 20H69M11 84H69" stroke="${c}" stroke-width="1.6" opacity=".7"/><path d="M40 28L56 68H45L40 54L35 68H24Z" fill="${c}"/><path d="M33 60H47" stroke="#fff" stroke-width="3"/><path d="M14 22H34L14 78Z" fill="#fff" opacity=".12"/><path d="${['M40 74m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0', 'M40 70l4 4-4 4-4-4z', 'M40 70l5 8H35z', 'M40 69.5l1.5 3.200 3.5.4-2.600 2.400.7 3.5-3.100-1.700-3.100 1.700.7-3.5-2.600-2.400 3.5-.4z', 'M34.5 71l3 2.5L40 70l2.5 3.5 3-2.5-1 7h-9z', 'M40 68.5l1.300 4.200 4.200 1.300-4.200 1.300L40 79.5l-1.300-4.200-4.200-1.300 4.200-1.300z'][r]}" fill="#fff"/></svg>`; };
+let packTab = 'All', packRar = 5; const packPool = (c, r) => WEAR.filter(i => i.pack && i.r == r && (c == 'All' || Cosmetics.packCat(i) == c));
+async function buyPack(cat, r = packRar) {
+  const { price } = PACKS[r], b = $('#openPack'); if (b) { working(b, 'Opening…'); }
+  await serverAsk('open_pack', { pack: cat, rarity: r, free: free() }, () => { if (S.pend.id) return false; if (!packPool(cat, r).some(i => !ownsIt(i))) return toast(SAY['nothing left']), false; if (!free() && S.arc < price) return broke({ name: RAR[r] + ' Pack', price }), false; return true; });
   if ($('#openPack')) packs();
 }
 async function settlePack(item, id, sell) {

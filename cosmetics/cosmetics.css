@@ -118,3 +118,10 @@ header [data-v=rewards][data-n]:not([data-n=""])::after{content:attr(data-n);dis
 @media(max-width:640px){.x2,.x2.on{grid-template-columns:auto 1fr;padding:14px 16px}.x2-clock{grid-column:1/-1;text-align:left;display:flex;gap:10px;align-items:baseline}.x2.on .x2-mark{font-size:2.6rem}.buy{max-width:100%}.pt-booth button{min-height:40px}}
 .daily>div>h3{order:0;width:100%;padding:0}
 .closet.wide{grid-template-columns:repeat(auto-fill,minmax(178px,1fr))}.closet article.item>.rar{align-self:flex-start}.closet article.item>button.buy{flex-direction:row;text-align:left}
+
+/* ---------- the six packs ---------- */
+.packs{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0}.pack{display:grid;justify-items:center;gap:3px;padding:14px 8px 12px;border-radius:14px;border:1px solid var(--line);border-top:3px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 13%,var(--card)),var(--card));color:var(--ink);text-align:center;transition:transform .2s,border-color .2s,box-shadow .2s}
+.pack>svg{width:62px;height:81px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.pack b{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}.pack small{opacity:.8;font-weight:400}
+.pack:hover{transform:translateY(-3px);border-color:var(--c)}.pack:hover>svg{transform:rotate(-4deg) scale(1.06)}.packs .pack.pack.sel{border-color:var(--c);outline-color:var(--c);box-shadow:0 0 0 1px var(--c),0 12px 24px -14px var(--c)}
+@media(max-width:900px){.packs{grid-template-columns:repeat(3,1fr)}}
+.lite .pack,.lite .pack>svg{transition:none}@media(prefers-reduced-motion:reduce){.pack,.pack>svg{transition:none}.pack:hover,.pack:hover>svg{transform:none}}

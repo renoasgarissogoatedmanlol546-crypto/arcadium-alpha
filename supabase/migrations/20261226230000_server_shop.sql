@@ -16,7 +16,8 @@ create table public.market_refreshes (
   created_at timestamptz not null default now()
 );
 create table public.game_rules (game text primary key, par integer not null, goal integer, seq integer not null);   -- goal: only games that can be the daily challenge
-create table public.pack_items (item text primary key, category text not null);
+create table public.pack_prices (rarity integer primary key, price bigint not null, sell bigint not null check (sell >= 0 and sell < price));   -- 0 Common to 5 ARCADIUM
+create table public.pack_items (item text primary key, category text not null, rarity integer not null references public.pack_prices);
 create table public.pass_rewards (
   track text not null check (track in ('free', 'premium')),
   level integer not null check (level between 1 and 200),
@@ -464,40 +465,290 @@ insert into public.game_rules (game, par, goal, seq) values
   ('four', 150, null, 19),
   ('draw', 300, 250, 20);
 
-insert into public.pack_items (item, category) values
-  ('gorgon', 'Hair'),
-  ('zerog', 'Hair'),
-  ('constell', 'Hair'),
-  ('glitchcut', 'Hair'),
-  ('singweave', 'Hair'),
-  ('signal', 'Hair'),
-  ('ink', 'Hair'),
-  ('corona', 'Hair'),
-  ('source', 'Hair'),
-  ('livingcanvas', 'Outfits'),
-  ('p_nebula', 'Gear'),
-  ('p_phantom', 'Gear'),
-  ('s_hover', 'Gear'),
-  ('a_library', 'Outfits'),
-  ('a_city', 'Outfits'),
-  ('a_sun', 'Outfits'),
-  ('a_moth', 'Outfits'),
-  ('a_theatre', 'Outfits'),
-  ('a_geode', 'Outfits'),
-  ('a_seasons', 'Outfits'),
-  ('a_titan', 'Outfits'),
-  ('a_porcelain', 'Outfits'),
-  ('a_cards', 'Outfits'),
-  ('oracle', 'Gear'),
-  ('hypno', 'Gear'),
-  ('portal', 'Gear'),
-  ('broadcast', 'Gear'),
-  ('blackhole', 'Accessories'),
-  ('arcadium', 'Accessories'),
-  ('horizon', 'Accessories'),
-  ('gravwell', 'Accessories'),
-  ('totality', 'Accessories'),
-  ('starwhale', 'Accessories');
+insert into public.pack_prices (rarity, price, sell) values
+  (0, 250, 50),
+  (1, 600, 120),
+  (2, 1200, 240),
+  (3, 2800, 560),
+  (4, 6400, 1280),
+  (5, 25000, 5000);
+
+insert into public.pack_items (item, category, rarity) values
+  ('spiky', 'Hair', 0),
+  ('long', 'Hair', 0),
+  ('buzz', 'Hair', 0),
+  ('bob', 'Hair', 0),
+  ('mohawk', 'Hair', 1),
+  ('ponytail', 'Hair', 1),
+  ('afro', 'Hair', 1),
+  ('sidepart', 'Hair', 1),
+  ('pigtails', 'Hair', 1),
+  ('braids', 'Hair', 2),
+  ('dreads', 'Hair', 2),
+  ('topknot', 'Hair', 2),
+  ('wolf', 'Hair', 2),
+  ('curls', 'Hair', 2),
+  ('comettail', 'Hair', 3),
+  ('drill', 'Hair', 3),
+  ('bubble', 'Hair', 3),
+  ('crownbraid', 'Hair', 3),
+  ('spacebuns', 'Hair', 3),
+  ('phoenix', 'Hair', 4),
+  ('tidal', 'Hair', 4),
+  ('lionmane', 'Hair', 4),
+  ('glacier', 'Hair', 4),
+  ('gorgon', 'Hair', 5),
+  ('zerog', 'Hair', 5),
+  ('constell', 'Hair', 5),
+  ('glitchcut', 'Hair', 5),
+  ('pink', 'Hair', 0),
+  ('blue', 'Hair', 0),
+  ('cocoa', 'Hair', 1),
+  ('silver', 'Hair', 1),
+  ('cherrydip', 'Hair', 1),
+  ('split', 'Hair', 1),
+  ('mintroots', 'Hair', 1),
+  ('sunsetmelt', 'Hair', 2),
+  ('lagoon', 'Hair', 2),
+  ('tiger', 'Hair', 2),
+  ('peppermint', 'Hair', 2),
+  ('aurora', 'Hair', 3),
+  ('opal', 'Hair', 3),
+  ('lava', 'Hair', 3),
+  ('leopard', 'Hair', 3),
+  ('circuit', 'Hair', 3),
+  ('moltengold', 'Hair', 4),
+  ('galaxy', 'Hair', 4),
+  ('frostfire', 'Hair', 4),
+  ('koi', 'Hair', 4),
+  ('singweave', 'Hair', 5),
+  ('signal', 'Hair', 5),
+  ('ink', 'Hair', 5),
+  ('corona', 'Hair', 5),
+  ('source', 'Hair', 5),
+  ('hoodie', 'Outfits', 0),
+  ('stripes', 'Outfits', 0),
+  ('zip', 'Outfits', 0),
+  ('tank', 'Outfits', 0),
+  ('jacket', 'Outfits', 1),
+  ('racer', 'Outfits', 1),
+  ('armor', 'Outfits', 1),
+  ('jersey', 'Outfits', 1),
+  ('varsity', 'Outfits', 1),
+  ('tux', 'Outfits', 2),
+  ('denim', 'Outfits', 2),
+  ('kimono', 'Outfits', 2),
+  ('utility', 'Outfits', 2),
+  ('nova', 'Outfits', 3),
+  ('c_od_top', 'Outfits', 3),
+  ('c_lc_top', 'Outfits', 4),
+  ('c_ec_top', 'Outfits', 4),
+  ('courtcoat', 'Outfits', 4),
+  ('livingcanvas', 'Outfits', 5),
+  ('p_black', 'Gear', 0),
+  ('p_jogger', 'Gear', 0),
+  ('p_board', 'Gear', 0),
+  ('p_pajama', 'Gear', 0),
+  ('p_cargo', 'Gear', 1),
+  ('p_track', 'Gear', 1),
+  ('p_ripped', 'Gear', 1),
+  ('p_kilt', 'Gear', 1),
+  ('p_bell', 'Gear', 1),
+  ('p_camo', 'Gear', 2),
+  ('p_hakama', 'Gear', 2),
+  ('p_moto', 'Gear', 2),
+  ('p_strap', 'Gear', 2),
+  ('p_circuit', 'Gear', 3),
+  ('c_od_pants', 'Gear', 3),
+  ('p_ignite', 'Gear', 3),
+  ('p_gold', 'Gear', 4),
+  ('c_lc_pants', 'Gear', 4),
+  ('c_ec_pants', 'Gear', 4),
+  ('p_court', 'Gear', 4),
+  ('p_nebula', 'Gear', 5),
+  ('p_phantom', 'Gear', 5),
+  ('s_boots', 'Gear', 0),
+  ('s_slip', 'Gear', 0),
+  ('s_slides', 'Gear', 0),
+  ('s_runner', 'Gear', 0),
+  ('s_high', 'Gear', 1),
+  ('s_loafer', 'Gear', 1),
+  ('s_rain', 'Gear', 1),
+  ('s_clog', 'Gear', 1),
+  ('s_cleats', 'Gear', 1),
+  ('s_skates', 'Gear', 2),
+  ('s_platform', 'Gear', 2),
+  ('s_combat', 'Gear', 2),
+  ('s_geta', 'Gear', 2),
+  ('s_rocket', 'Gear', 3),
+  ('c_od_shoes', 'Gear', 3),
+  ('s_frost', 'Gear', 3),
+  ('s_wing', 'Gear', 4),
+  ('c_lc_shoes', 'Gear', 4),
+  ('c_ec_shoes', 'Gear', 4),
+  ('s_court', 'Gear', 4),
+  ('s_hover', 'Gear', 5),
+  ('e_ronin', 'Outfits', 3),
+  ('e_jazz', 'Outfits', 3),
+  ('e_honey', 'Outfits', 3),
+  ('e_crane', 'Outfits', 3),
+  ('e_chem', 'Outfits', 3),
+  ('e_charro', 'Outfits', 3),
+  ('e_diver', 'Outfits', 3),
+  ('e_poncho', 'Outfits', 3),
+  ('e_chess', 'Outfits', 3),
+  ('l_peacock', 'Outfits', 4),
+  ('l_glass', 'Outfits', 4),
+  ('l_tiger', 'Outfits', 4),
+  ('l_sand', 'Outfits', 4),
+  ('l_kitsune', 'Outfits', 4),
+  ('l_carousel', 'Outfits', 4),
+  ('l_koi', 'Outfits', 4),
+  ('l_maestro', 'Outfits', 4),
+  ('l_corsair', 'Outfits', 4),
+  ('a_library', 'Outfits', 5),
+  ('a_city', 'Outfits', 5),
+  ('a_sun', 'Outfits', 5),
+  ('a_moth', 'Outfits', 5),
+  ('a_theatre', 'Outfits', 5),
+  ('a_geode', 'Outfits', 5),
+  ('a_seasons', 'Outfits', 5),
+  ('a_titan', 'Outfits', 5),
+  ('a_porcelain', 'Outfits', 5),
+  ('a_cards', 'Outfits', 5),
+  ('beanie', 'Gear', 0),
+  ('cap', 'Gear', 0),
+  ('ears', 'Gear', 0),
+  ('party', 'Gear', 0),
+  ('bucket', 'Gear', 0),
+  ('phones', 'Gear', 1),
+  ('crown', 'Gear', 1),
+  ('horns', 'Gear', 1),
+  ('tophat', 'Gear', 1),
+  ('viking', 'Gear', 1),
+  ('pirate', 'Gear', 2),
+  ('chef', 'Gear', 2),
+  ('jester', 'Gear', 2),
+  ('sombrero', 'Gear', 2),
+  ('antenna', 'Gear', 2),
+  ('wizard', 'Gear', 3),
+  ('shark', 'Gear', 3),
+  ('c_od_hat', 'Gear', 3),
+  ('c_lc_hat', 'Gear', 4),
+  ('c_ec_hat', 'Gear', 4),
+  ('astro', 'Gear', 4),
+  ('oracle', 'Gear', 5),
+  ('glasses', 'Gear', 0),
+  ('shades', 'Gear', 0),
+  ('roundwire', 'Gear', 0),
+  ('halfmoon', 'Gear', 0),
+  ('taped', 'Gear', 0),
+  ('visor', 'Gear', 1),
+  ('aviator', 'Gear', 1),
+  ('cateye', 'Gear', 1),
+  ('goggles', 'Gear', 1),
+  ('pixel', 'Gear', 1),
+  ('superstar', 'Gear', 2),
+  ('monocle', 'Gear', 2),
+  ('threed', 'Gear', 2),
+  ('c_od_eyes', 'Gear', 3),
+  ('hudlens', 'Gear', 3),
+  ('patch', 'Gear', 3),
+  ('frostlens', 'Gear', 3),
+  ('c_lc_eyes', 'Gear', 4),
+  ('c_ec_eyes', 'Gear', 4),
+  ('kaleido', 'Gear', 4),
+  ('mariposa', 'Gear', 4),
+  ('hypno', 'Gear', 5),
+  ('portal', 'Gear', 5),
+  ('broadcast', 'Gear', 5),
+  ('schoolbag', 'Accessories', 0),
+  ('satchel', 'Accessories', 0),
+  ('scarf', 'Accessories', 0),
+  ('blueprint', 'Accessories', 0),
+  ('bedroll', 'Accessories', 0),
+  ('cape', 'Accessories', 1),
+  ('wings', 'Accessories', 1),
+  ('guitar', 'Accessories', 1),
+  ('katanas', 'Accessories', 1),
+  ('jetpack', 'Accessories', 2),
+  ('bee', 'Accessories', 2),
+  ('shell', 'Accessories', 2),
+  ('boombox', 'Accessories', 2),
+  ('monarch', 'Accessories', 2),
+  ('mecharms', 'Accessories', 3),
+  ('lanterns', 'Accessories', 3),
+  ('frostwings', 'Accessories', 3),
+  ('peacock', 'Accessories', 4),
+  ('reactor', 'Accessories', 4),
+  ('banner', 'Accessories', 4),
+  ('blackhole', 'Accessories', 5),
+  ('sunset', 'Accessories', 0),
+  ('meadow', 'Accessories', 0),
+  ('bedroom', 'Accessories', 0),
+  ('beach', 'Accessories', 0),
+  ('city', 'Accessories', 1),
+  ('space', 'Accessories', 1),
+  ('dunes', 'Accessories', 1),
+  ('village', 'Accessories', 1),
+  ('library', 'Accessories', 1),
+  ('volcano', 'Accessories', 2),
+  ('reef', 'Accessories', 2),
+  ('shrine', 'Accessories', 2),
+  ('carnival', 'Accessories', 2),
+  ('royalhall', 'Accessories', 3),
+  ('auroramt', 'Accessories', 3),
+  ('highway', 'Accessories', 4),
+  ('moonbase', 'Accessories', 4),
+  ('arcadium', 'Accessories', 5),
+  ('horizon', 'Accessories', 5),
+  ('dust', 'Accessories', 0),
+  ('softglow', 'Accessories', 0),
+  ('breeze', 'Accessories', 0),
+  ('confetti', 'Accessories', 0),
+  ('fireflies', 'Accessories', 0),
+  ('planes', 'Accessories', 1),
+  ('plumes', 'Accessories', 1),
+  ('rainshower', 'Accessories', 1),
+  ('smokering', 'Accessories', 1),
+  ('starstep', 'Accessories', 1),
+  ('runes', 'Accessories', 2),
+  ('bats', 'Accessories', 2),
+  ('powerups', 'Accessories', 2),
+  ('sparkle', 'Accessories', 3),
+  ('bubbles', 'Accessories', 3),
+  ('hearts', 'Accessories', 3),
+  ('snow', 'Accessories', 3),
+  ('orbit', 'Accessories', 3),
+  ('sakura', 'Accessories', 3),
+  ('music', 'Accessories', 3),
+  ('leaves', 'Accessories', 3),
+  ('matrix', 'Accessories', 4),
+  ('rainbow', 'Accessories', 4),
+  ('stars', 'Accessories', 4),
+  ('cash', 'Accessories', 4),
+  ('butterfly', 'Accessories', 4),
+  ('comet', 'Accessories', 4),
+  ('gravwell', 'Accessories', 5),
+  ('totality', 'Accessories', 5),
+  ('chick', 'Accessories', 0),
+  ('hamster', 'Accessories', 0),
+  ('snail', 'Accessories', 0),
+  ('turtle', 'Accessories', 0),
+  ('bowlfish', 'Accessories', 0),
+  ('cat', 'Accessories', 1),
+  ('dog', 'Accessories', 1),
+  ('frog', 'Accessories', 1),
+  ('hedgehog', 'Accessories', 1),
+  ('panda', 'Accessories', 2),
+  ('owl', 'Accessories', 2),
+  ('penguin', 'Accessories', 2),
+  ('ghost', 'Accessories', 3),
+  ('drone', 'Accessories', 3),
+  ('unicorn', 'Accessories', 4),
+  ('trex', 'Accessories', 4),
+  ('kitsunespirit', 'Accessories', 4),
+  ('starwhale', 'Accessories', 5);
 
 insert into public.pass_rewards (track, level, item) values
   ('free', 2, 'Season Pioneer'),
@@ -602,6 +853,7 @@ insert into public.pass_rewards (track, level, item) values
 -- Players may read the lists and their own records. Only the functions below write.
 alter table public.shop_items enable row level security;
 alter table public.pack_items enable row level security;
+alter table public.pack_prices enable row level security;
 alter table public.pass_rewards enable row level security;
 alter table public.gem_items enable row level security;
 alter table public.exclusive_items enable row level security;
@@ -610,14 +862,15 @@ alter table public.game_rules enable row level security;
 alter table public.receipts enable row level security;
 alter table public.pass_owners enable row level security;
 alter table public.pass_claims enable row level security;
-revoke all on public.shop_items, public.gem_items, public.exclusive_items, public.market_refreshes, public.game_rules, public.pack_items, public.pass_rewards, public.receipts, public.pass_owners, public.pass_claims from anon, authenticated;
-grant select on public.shop_items, public.gem_items, public.exclusive_items, public.market_refreshes, public.game_rules, public.pack_items, public.pass_rewards, public.receipts, public.pass_owners, public.pass_claims to authenticated;
+revoke all on public.shop_items, public.gem_items, public.exclusive_items, public.market_refreshes, public.game_rules, public.pack_items, public.pack_prices, public.pass_rewards, public.receipts, public.pass_owners, public.pass_claims from anon, authenticated;
+grant select on public.shop_items, public.gem_items, public.exclusive_items, public.market_refreshes, public.game_rules, public.pack_items, public.pack_prices, public.pass_rewards, public.receipts, public.pass_owners, public.pass_claims to authenticated;
 create policy shop_items_read on public.shop_items for select to authenticated using (true);
 create policy gem_items_read on public.gem_items for select to authenticated using (true);
 create policy exclusive_items_read on public.exclusive_items for select to authenticated using (true);
 create policy market_refreshes_read on public.market_refreshes for select to authenticated using (true);
 create policy game_rules_read on public.game_rules for select to authenticated using (true);
 create policy pack_items_read on public.pack_items for select to authenticated using (true);
+create policy pack_prices_read on public.pack_prices for select to authenticated using (true);
 create policy pass_rewards_read on public.pass_rewards for select to authenticated using (true);
 create policy receipts_read on public.receipts for select to authenticated using (player_id = (select auth.uid()));
 create policy pass_owners_read on public.pass_owners for select to authenticated using (player_id = (select auth.uid()));
@@ -742,25 +995,25 @@ begin
     'buy', jsonb_build_object('item', thing.item, 'price', cost));
 end $$;
 
-create function public.open_pack(request uuid, pack text, free boolean default false) returns jsonb
+create function public.open_pack(request uuid, pack text, rarity integer, free boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare s record; cost bigint; won text;
 begin
   s := public.shop_begin(request);
   if s.answer is not null then return s.answer; end if;
-  if pack is null or (pack <> 'All' and not exists (select 1 from public.pack_items p where p.category = pack)) then raise exception 'unknown pack' using errcode = 'P0001'; end if;
+  if pack is null or not exists (select 1 from public.pack_items p where p.rarity = open_pack.rarity and (pack = 'All' or p.category = pack)) then raise exception 'unknown pack' using errcode = 'P0001'; end if;
   -- An opened pack must be kept or sold before the next one.
   if s.save -> 'pend' ->> 'id' is not null then raise exception 'pack waiting' using errcode = 'P0001'; end if;
-  cost := public.shop_price(25000, free);
+  cost := public.shop_price((select p.price from public.pack_prices p where p.rarity = open_pack.rarity), free);
   if s.balance < cost then raise exception 'not enough ARC' using errcode = 'P0001'; end if;
   -- Every item the player does not own yet is equally likely. gen_random_uuid is cryptographically random.
   select p.item into won from public.pack_items p
-    where (pack = 'All' or p.category = pack) and not s.own ? ('w:' || p.item)
+    where p.rarity = open_pack.rarity and (pack = 'All' or p.category = pack) and not s.own ? ('w:' || p.item)
     order by gen_random_uuid() limit 1;
   if won is null then raise exception 'nothing left' using errcode = 'P0001'; end if;
   return public.shop_finish(request, s.uid, s.save,
     jsonb_build_object('arc', s.balance - cost, 'own', s.own || to_jsonb('w:' || won), 'pend', jsonb_build_object('id', request, 'item', won, 'cat', pack, 'paid', cost > 0)),
-    'pack', jsonb_build_object('item', won, 'cat', pack, 'price', cost));
+    'pack', jsonb_build_object('item', won, 'cat', pack, 'rarity', rarity, 'price', cost));
 end $$;
 
 -- Sell the item from the pack that was just opened. Each pack can be sold once.
@@ -773,7 +1026,7 @@ begin
   select * into opened from public.receipts r where r.id = pack and r.player_id = s.uid and r.kind = 'pack' for update;
   if not found or opened.sold or s.save -> 'pend' ->> 'id' is distinct from pack::text then raise exception 'nothing to sell' using errcode = 'P0001'; end if;
   thing := 'w:' || (opened.result ->> 'item');
-  paid := case when (opened.result ->> 'price')::bigint > 0 then 5000 else 0 end;
+  paid := case when (opened.result ->> 'price')::bigint > 0 then (select p.sell from public.pack_prices p where p.rarity = (opened.result ->> 'rarity')::integer) else 0 end;
   update public.receipts r set sold = true where r.id = pack;
   return public.shop_finish(request, s.uid, s.save,
     jsonb_build_object('arc', s.balance + paid, 'own', s.own - thing, 'pend', '{}'::jsonb),
@@ -863,7 +1116,7 @@ create trigger guard_exclusives before insert or update on public.docs for each 
 
 revoke execute on function public.guard_exclusives(), public.shop_begin(uuid), public.shop_finish(uuid, uuid, jsonb, jsonb, text, jsonb), public.shop_price(bigint, boolean),
   public.market_next(text), public.market_roll(bigint), public.market_now(), public.pass_arc(text, integer), public.pass_level(jsonb) from public, anon, authenticated;
-revoke execute on function public.find_receipt(uuid), public.buy_item(uuid, text, boolean), public.open_pack(uuid, text, boolean), public.sell_pack(uuid, uuid),
+revoke execute on function public.find_receipt(uuid), public.buy_item(uuid, text, boolean), public.open_pack(uuid, text, integer, boolean), public.sell_pack(uuid, uuid),
   public.buy_premium(uuid, boolean), public.claim_pass(uuid, text, integer), public.pass_state() from public, anon;
-grant execute on function public.find_receipt(uuid), public.buy_item(uuid, text, boolean), public.open_pack(uuid, text, boolean), public.sell_pack(uuid, uuid),
+grant execute on function public.find_receipt(uuid), public.buy_item(uuid, text, boolean), public.open_pack(uuid, text, integer, boolean), public.sell_pack(uuid, uuid),
   public.buy_premium(uuid, boolean), public.claim_pass(uuid, text, integer), public.pass_state() to authenticated;

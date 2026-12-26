@@ -23,7 +23,20 @@ Once that migration has been applied, a changed list needs a **new** migration; 
 
 ## Prices
 
-Common 300, Uncommon 750, Rare 1,500, Epic 3,500, Legendary 8,000 ARC. A pack is 25,000 and sells back for 5,000. The premium pass is 10,000. Legendary items also cost 200 Gems, or 300 when animated.
+Common 300, Uncommon 750, Rare 1,500, Epic 3,500, Legendary 8,000 ARC. The premium pass is 10,000. Legendary items also cost 200 Gems, or 300 when animated.
+
+## Packs
+
+| Pack | Price | Sells back for |
+| --- | --- | --- |
+| Common | 250 | 50 |
+| Uncommon | 600 | 120 |
+| Rare | 1,200 | 240 |
+| Epic | 2,800 | 560 |
+| Legendary | 6,400 | 1,280 |
+| ARCADIUM | 25,000 | 5,000 |
+
+A pack holds one item of its own rarity that the player does not own yet, each equally likely. Every wearable that is sold, traded for Gems or shown on the market is in the pack of its rarity. Pass rewards, avatars and titles are in none. Prices are in `PACKS` in `catalog.js`.
 
 ## Rarity rules
 
