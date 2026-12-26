@@ -283,7 +283,7 @@ window.Motion = (() => {
       const isFresh = performance.now() < freshUntil, near = []; let gone = false;
       for (const r of records) { if (r.removedNodes.length) gone = true; for (const node of r.addedNodes) {
         if (node.nodeType != 1 || !node.isConnected || node.closest('.stage') || node.matches('.sheen,.glint,.pill')) continue;
-        for (const e of [node, ...node.querySelectorAll('*')]) { if (e.tagName == 'svg' ? e.querySelector('.fx,.az,[class*=cf-]') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !still() && e.matches(selector)) near.push(e); }
+        for (const e of [node, ...node.querySelectorAll('svg,.r5,' + selector)]) { if (e.tagName == 'svg' ? e.querySelector('.ca,.fx') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !still() && e.matches(selector)) near.push(e); }
       } }
       if (near.length) { const rects = near.map(e => e.getBoundingClientRect().top), now = near.filter((e, i) => rects[i] < innerHeight); near.forEach((e, i) => rects[i] >= innerHeight && seen.observe(e)); now.forEach(e => e.querySelectorAll(':scope>b').forEach(tally)); reveal(now, { delay: .05 }); }
       if (gone && g) sweep();
