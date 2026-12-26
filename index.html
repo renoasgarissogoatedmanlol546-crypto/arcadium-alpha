@@ -176,9 +176,12 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s),R=n=>Math.floor(Math.random()*n);
-const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,musicOn:false,volMusic:50,volUi:50,notes:[],seen:[],gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},dd:'',ds:0,title:'',own:[],log:[],mute:false,share:false,friends:[],vol:50,fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
+const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,at:0,uid:'',musicOn:false,volMusic:50,volUi:50,notes:[],seen:[],gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},dd:'',ds:0,title:'',own:[],log:[],mute:false,share:false,friends:[],vol:50,fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
 let S={...base};try{const d=JSON.parse(localStorage.getItem(KEY));for(const k in base)if(d&&typeof d[k]==typeof base[k]&&Array.isArray(d[k])==Array.isArray(base[k]))S[k]=d[k]}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+var cloud,cloudTimer;
+const save=()=>{S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(push,3000)}};
+function push(){clearTimeout(cloudTimer);return cloud?cloud.set(S).catch(()=>{}):Promise.resolve()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 const xpFor=L=>L<=6?65*(L-1)**2:1625+(L-6)*650,level=()=>S.xp<1625?1+Math.floor(Math.sqrt(S.xp/65)):6+Math.floor((S.xp-1625)/650);
 if(!S.st||!S.st.v2){S.xp=Math.max(S.xp,xpFor(1+Math.floor(Math.sqrt(S.xp/50))));S.st={...S.st,v2:1};S.look='';save()}
 let ac,voice='';
@@ -382,7 +385,7 @@ const ICON={draw:'🖌️',snake:'🐍',bricks:'🧱',blast:'🚀',traffic:'🚕
 function thumb(g){const i=ICON[g.id],k='t'+g.id;let rays='';for(let a=0;a<12;a++)rays+=`<path d="M80 52L68-70h24z" transform="rotate(${a*30} 80 52)"/>`;
 return `<svg viewBox="0 0 160 100" aria-hidden="true"><defs><radialGradient id="${k}"><stop stop-color="${g.c}"/><stop offset=".55" stop-color="#4b2a9e"/><stop offset="1" stop-color="#0c0824"/></radialGradient></defs><rect width="160" height="100" fill="url(#${k})"/><g fill="#fff" opacity=".07">${rays}</g><path d="M0 78h160M0 88h160M80 70L-20 100M80 70L30 100M80 70v30M80 70l50 30M80 70l100 30" stroke="${g.c}" opacity=".5" fill="none"/><ellipse cx="80" cy="83" rx="34" ry="6" fill="#000" opacity=".45"/><g text-anchor="middle"><text x="28" y="40" font-size="18" opacity=".45" transform="rotate(-18 28 34)">${i}</text><text x="134" y="62" font-size="24" opacity=".55" transform="rotate(16 134 54)">${i}</text><text x="80" y="72" font-size="56">${i}</text></g><path d="M0 0h160v30Q80 8 0 45z" fill="#fff" opacity=".1"/></svg>`}
 
-const SUPA={url:'https://zkfwwkcabsyufafowqt.supabase.co',key:'sb_publishable__-IUWzu9MyeFb2WMl3YoAw_AbPTOFBt'};
+const SUPA={url:'https://zkfwwkbcabsyufafowqt.supabase.co',key:'sb_publishable__-IUWzu9MyeFb2WMl3YoAw_AbPTOFBt'}; /* paste your Supabase Project URL and anon (publishable) key. Never the service_role key. */
 let sb=null,netWhy='';
 function supaDb(c){const must=r=>{if(r.error)throw r.error;return r.data},snap=d=>({exists:!!d,data:()=>d?d.data:undefined});
 const watch=(filter,load,ok,bad)=>{let live=true;const run=()=>load().then(v=>live&&ok(v),e=>live&&bad?.(e)),ch=c.channel('w'+Math.random()).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter},run).subscribe(st=>{if(st=='SUBSCRIBED')run();if(st=='CHANNEL_ERROR')bad?.(st)});return()=>{live=false;c.removeChannel(ch)}};
@@ -391,15 +394,21 @@ collection:name=>{const get=async()=>({docs:must(await c.from('docs').select('da
 const net=(async()=>{try{if(window.claude){const db=await window.claude.use('db'),u=await window.claude.use('user');if(db&&u)return{db,id:await u.id()};netWhy='This Claude view cannot reach the database. Sign in to Claude and ask the owner for access that lets you interact.';return null}
 if(!SUPA.url||!SUPA.key){netWhy='This copy of ARCADIUM is not connected to a server yet, so there are no online accounts here. The site owner needs to add the Supabase settings.';return null}
 if(!window.supabase){netWhy='The account service did not load. Check your connection and retry.';return null}
-sb=window.supabase.createClient(SUPA.url,SUPA.key);let{data,error}=await sb.auth.getSession();if(error)throw error;if(!data.session){const guest=await sb.auth.signInAnonymously();if(guest.error)throw guest.error;if(!guest.data.session)throw new Error('Guestsign-in failed');data={session:guest.data.session}}
-return{db:supaDb(sb),id:data.session.user.id}}catch(e){netWhy='Could not reach the server: '+(e?.message||'unknown error');return null}})();
+sb=window.supabase.createClient(SUPA.url,SUPA.key);const{data,error}=await sb.auth.getSession();if(error)throw error;let session=data.session;if(!session){const g=await sb.auth.signInAnonymously();if(g.error){netWhy='A guest ID could not be created ('+g.error.message+'). The owner must turn on anonymous sign-ins in Supabase.';return null}session=g.data.session}
+const db=supaDb(sb);await syncSave(db,session.user.id);return{db,id:session.user.id}}catch(e){netWhy='Could not reach the server: '+(e?.message||'unknown error');return null}})();
 function offline(mark){mark.textContent=netWhy||'The server is taking too long to answer.';const p=document.createElement('p'),btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;p.append(b)};if(sb)btn('Sign in',account);btn('Retry',()=>location.reload());mark.after(p)}
+async function syncSave(db,uid){try{const ref=db.doc('saves/'+uid),d=await ref.get(),remote=d.exists?d.data():null;
+if(remote&&(S.uid!=uid||remote.at>S.at)){localStorage.setItem(KEY,JSON.stringify(remote));location.reload();return}S.uid=uid;cloud=ref;save()}catch(e){netWhy='Your progress could not be synced: '+(e?.message||'unknown error')}}
 async function account(){stop();const app=$('#app');app.replaceChildren();el('h2',app,'Account');const msg=el('p',app,'Checking…'),n=await net;if(!msg.isConnected)return;
-if(window.claude){msg.textContent=n?'You are signed in with your Claude account.':netWhy;return}if(!sb){offline(msg);return}
-if(n){const{data}=await sb.auth.getUser();msg.textContent='Signed in as '+(data.user?.email||'player')+'. Your friend code is '+codeOf(n.id)+'.';el('button',app,'Log out').onclick=async()=>{await sb.auth.signOut();location.reload()};return}
-msg.textContent='Sign in, or create an account with at least 8 characters of password.';const f=el('div',app);f.className='panel';const mail=el('input',f),pw=el('input',f);mail.type='email';mail.placeholder='Email';mail.autocomplete='email';pw.type='password';pw.placeholder='Password';pw.autocomplete='current-password';
-const go=async register=>{if(!mail.value||pw.value.length<8)return msg.textContent='Enter your email and a password of 8 or more characters.';msg.textContent='Please wait…';const{data,error}=await sb.auth[register?'signUp':'signInWithPassword']({email:mail.value.trim(),password:pw.value});if(error)return msg.textContent=error.message;if(!data.session)return msg.textContent='Check your email to confirm the account, then sign in.';location.reload()};
-el('button',f,'Sign in').onclick=()=>go(false);el('button',f,'Create account').onclick=()=>go(true)}
+if(window.claude){msg.textContent=n?'You are signed in with your Claude account.':netWhy;return}if(!sb||!n){offline(msg);return}
+const{data}=await sb.auth.getUser(),guest=data.user?.is_anonymous;
+msg.textContent=guest?'You are playing as Guest '+codeOf(n.id)+'. Your progress saves automatically for this browser. Add an email to keep it if you clear your browser or change device.':'Signed in as '+data.user?.email+'. Friend code: '+codeOf(n.id)+'. Your progress is saved to this account.';
+if(netWhy)el('p',app,netWhy);
+if(!guest){el('button',app,'Log out').onclick=async()=>{await push();cloud=null;await sb.auth.signOut();localStorage.removeItem(KEY);location.reload()};return}
+const f=el('div',app);f.className='panel';const mail=el('input',f),pw=el('input',f);mail.type='email';mail.placeholder='Email';pw.type='password';pw.placeholder='Password (8+ characters)';
+const valid=()=>mail.value&&pw.value.length>=8||(msg.textContent='Enter your email and a password of 8 or more characters.',false);
+el('button',f,'Keep this guest progress').onclick=async()=>{if(!valid())return;const{error}=await sb.auth.updateUser({email:mail.value.trim(),password:pw.value});if(error)return msg.textContent=error.message;await push();msg.textContent='Saved. If you get a confirmation email, open its link.'};
+const b=el('button',f,'Sign in to an existing account');b.onclick=async()=>{if(!valid())return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirm: this guest progress will be replaced';return}const{error}=await sb.auth.signInWithPassword({email:mail.value.trim(),password:pw.value});if(error)return msg.textContent=error.message;cloud=null;localStorage.removeItem(KEY);location.reload()}}
 const codeOf=id=>{let h=7;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};
 const total=()=>points({best:S.best});
 async function publish(){const n=await net;if(!n||!S.share)return;try{await n.db.doc('players/'+n.id).set({name:S.name.slice(0,16),av:S.av,code:codeOf(n.id),total:total(),best:S.best,money:S.arc,wear:S.wear})}catch(e){toast('Could not save to the leaderboard')}}
