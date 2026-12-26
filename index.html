@@ -178,9 +178,9 @@ button:active:not(:disabled){transform:scale(.97)}
 const $=s=>document.querySelector(s),R=n=>Math.floor(Math.random()*n);
 const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,at:0,uid:'',musicOn:false,volMusic:50,volUi:50,notes:[],seen:[],gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},dd:'',ds:0,title:'',own:[],log:[],mute:false,share:false,friends:[],vol:50,fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
 let S={...base};try{const d=JSON.parse(localStorage.getItem(KEY));for(const k in base)if(d&&typeof d[k]==typeof base[k]&&Array.isArray(d[k])==Array.isArray(base[k]))S[k]=d[k]}catch(e){}
-var cloud,cloudTimer;
+var cloud,cloudTimer,cloudWarned;
 const save=()=>{S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(push,3000)}};
-function push(){clearTimeout(cloudTimer);return cloud?cloud.set(S).catch(()=>{}):Promise.resolve()}
+async function push(){clearTimeout(cloudTimer);if(!cloud)return false;try{await cloud.set(S);cloudWarned=false;return true}catch(e){if(!cloudWarned){cloudWarned=true;toast('Cloud save failed. Your progress is still saved in this browser.')}return false}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 const xpFor=L=>L<=6?65*(L-1)**2:1625+(L-6)*650,level=()=>S.xp<1625?1+Math.floor(Math.sqrt(S.xp/65)):6+Math.floor((S.xp-1625)/650);
 if(!S.st||!S.st.v2){S.xp=Math.max(S.xp,xpFor(1+Math.floor(Math.sqrt(S.xp/50))));S.st={...S.st,v2:1};S.look='';save()}
@@ -402,12 +402,12 @@ if(remote&&(S.uid!=uid||remote.at>S.at)){localStorage.setItem(KEY,JSON.stringify
 async function account(){stop();const app=$('#app');app.replaceChildren();el('h2',app,'Account');const msg=el('p',app,'Checking…'),n=await net;if(!msg.isConnected)return;
 if(window.claude){msg.textContent=n?'You are signed in with your Claude account.':netWhy;return}if(!sb||!n){offline(msg);return}
 const{data}=await sb.auth.getUser(),guest=data.user?.is_anonymous;
-msg.textContent=guest?'You are playing as Guest '+codeOf(n.id)+'. Your progress saves automatically for this browser. Add an email to keep it if you clear your browser or change device.':'Signed in as '+data.user?.email+'. Friend code: '+codeOf(n.id)+'. Your progress is saved to this account.';
+msg.textContent=guest?'You are playing as Guest '+codeOf(n.id)+'. '+(cloud?'Your progress saves automatically for this browser. Add an email to keep it if you clear your browser or change device.':'Your progress is only saved in this browser right now.'):'Signed in as '+data.user?.email+'. Friend code: '+codeOf(n.id)+'. '+(cloud?'Your progress is saved to this account.':'Your progress is only saved in this browser right now.');
 if(netWhy)el('p',app,netWhy);
-if(!guest){el('button',app,'Log out').onclick=async()=>{await push();cloud=null;await sb.auth.signOut();localStorage.removeItem(KEY);location.reload()};return}
+if(!guest){const out=el('button',app,'Log out');out.onclick=async()=>{if(!await push()&&!out.dataset.sure){out.dataset.sure=1;out.textContent='Log out anyway and lose unsaved progress';msg.textContent='Your latest progress could not be saved to your account, so you are still logged in. Reload the page and try again.';return}cloud=null;await sb.auth.signOut();localStorage.removeItem(KEY);location.reload()};return}
 const f=el('div',app);f.className='panel';const mail=el('input',f),pw=el('input',f);mail.type='email';mail.placeholder='Email';pw.type='password';pw.placeholder='Password (8+ characters)';
 const valid=()=>mail.value&&pw.value.length>=8||(msg.textContent='Enter your email and a password of 8 or more characters.',false);
-el('button',f,'Keep this guest progress').onclick=async()=>{if(!valid())return;const{error}=await sb.auth.updateUser({email:mail.value.trim(),password:pw.value});if(error)return msg.textContent=error.message;await push();msg.textContent='Saved. If you get a confirmation email, open its link.'};
+el('button',f,'Keep this guest progress').onclick=async()=>{if(!valid())return;const{error}=await sb.auth.updateUser({email:mail.value.trim(),password:pw.value});if(error)return msg.textContent=error.message;msg.textContent=await push()?'Saved. If you get a confirmation email, open its link.':'Your email was added, but your progress could not be saved online. It is still in this browser. Reload the page to try again.'};
 const b=el('button',f,'Sign in to an existing account');b.onclick=async()=>{if(!valid())return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirm: this guest progress will be replaced';return}const{error}=await sb.auth.signInWithPassword({email:mail.value.trim(),password:pw.value});if(error)return msg.textContent=error.message;cloud=null;localStorage.removeItem(KEY);location.reload()}}
 const codeOf=id=>{let h=7;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};
 const total=()=>points({best:S.best});
