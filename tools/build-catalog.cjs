@@ -1,7 +1,7 @@
 // Checks the cosmetics list and writes the server's copy of it into the shop migration.
 // node tools/build-catalog.cjs          write it
 // node tools/build-catalog.cjs --check  only check that it is up to date
-const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), file = path.join(root, 'supabase/migrations/20261226230000_server_shop.sql');
+const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), file = path.join(root, 'supabase/migrations/20261227024749_server_shop.sql');
 for (const f of ['kit', 'hair', 'tops', 'legs', 'outfits', 'head', 'back', 'scenes', 'pets', 'catalog']) require(path.join(root, 'cosmetics', f + '.js'));
 const C = globalThis.Cosmetics, RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'ARCADIUM'], q = s => "'" + String(s).replace(/'/g, "''") + "'", bad = [];
 

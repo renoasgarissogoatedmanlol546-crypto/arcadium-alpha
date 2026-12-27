@@ -10,8 +10,8 @@
 | `cosmetics/shop.js` | Character page, collection page, every request to the server |
 | `cosmetics/pass.js` | Battle Pass page, 200 levels |
 | `cosmetics/rewards.js` | Rewards page, ARC Market, Gem Exchange, X2 weekend, purchase buttons (`buyButton`) |
-| `supabase/migrations/20261226230000_server_shop.sql` | The rules. The server charges, picks and grants |
-| `supabase/migrations/20261226233000_rewards.sql` | Daily login, weekly challenges, game rewards, Gems, X2 weekend. Must be applied after the file above |
+| `supabase/migrations/20261227024749_server_shop.sql` | The rules. The server charges, picks and grants |
+| `supabase/migrations/20261227024902_rewards.sql` | Daily login, weekly challenges, game rewards, Gems, X2 weekend. Must be applied after the file above |
 
 ## Add an item
 

@@ -63,7 +63,7 @@ The element needs a height. The model is centred, scaled to fit, lit, and can be
 
 ## Pack opening
 
-The server picks and records the reward first (`open_pack` in `supabase/migrations/20261226230000_server_shop.sql`). Only then does `cinematic/` show it. Nothing in that folder can choose, change or save a reward, and Skip only jumps to the last picture.
+The server picks and records the reward first (`open_pack` in `supabase/migrations/20261227024749_server_shop.sql`). Only then does `cinematic/` show it. Nothing in that folder can choose, change or save a reward, and Skip only jumps to the last picture.
 
 | File | Job |
 |---|---|

@@ -1,6 +1,6 @@
 -- Daily login rewards, weekly challenges, the X2 weekend and rewards for finished games.
 -- All times are UTC. The day changes at 00:00 UTC, the week on Monday at 00:00 UTC, the X2 weekend is Saturday and Sunday.
--- Needs 20261226230000_server_shop.sql. Gems live in the existing wallets table, with one row per change in transactions.
+-- Needs 20261227024749_server_shop.sql. Gems live in the existing wallets table, with one row per change in transactions.
 
 create table public.login_rewards (step integer primary key check (step between 1 and 7), arc integer not null default 0, gems integer not null default 0, cosmetic boolean not null default false);
 insert into public.login_rewards values (1, 250, 0, false), (2, 0, 10, false), (3, 500, 0, false), (4, 250, 15, false), (5, 1000, 0, false), (6, 0, 25, false), (7, 2500, 50, true);

@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 for (const f of ['kit', 'hair', 'tops', 'legs', 'outfits', 'head', 'back', 'scenes', 'pets', 'catalog']) require('../cosmetics/' + f + '.js');
 const packIds = Cosmetics.items.filter(i => i.pack && i.r == 5).map(i => 'w:' + i.id);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary', '.webm': 'video/webm', '.mp4': 'video/mp4' };
 
 // Runs in the page before the game starts.
 function pretend(packIds) {
@@ -51,5 +51,6 @@ http.createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!file.startsWith(root + path.sep) || file.includes(path.sep + '.') || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end('Not found'); }
   let data = fs.readFileSync(file); if (file === path.join(root, 'index.html')) data = data.toString('utf8').replace(/<script/, () => '<script>(' + pretend + ')(' + JSON.stringify(packIds) + ')</script><script');
+  const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); if (part && +part[1] < data.length) { const from = +part[1], to = Math.min(data.length - 1, +(part[2] || Infinity)); res.writeHead(206, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store', 'content-range': `bytes ${from}-${to}/${data.length}` }); return res.end(data.subarray(from, to + 1)); } // video looping needs this
   res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(data);
 }).listen(4173, '127.0.0.1', () => console.log('Test copy: http://localhost:4173'));
