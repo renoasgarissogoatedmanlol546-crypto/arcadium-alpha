@@ -30,6 +30,37 @@ function record(to) {
   }
 }
 
+// The number a player and the owner can both name.
+const caseNo = id => 'ARC-' + id.slice(0, 8).toUpperCase();
+// What a suspended or banned player sees instead of the page. It is there at once with what beat() knows, and my_record() adds the rest.
+function notice(r, leave) {
+  const d = el('dialog', document.body), head = el('div', d), seal = el('span', head), t = el('div', head), body = el('div', d), foot = el('p', d), long = x => new Date(x).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' }), kind = p => p?.kind || (r.state == 'banned' ? 'ban' : 'suspend');
+  head.className = 'nt-head'; seal.className = 'nt-seal'; seal.innerHTML = '<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M24 2 45 9v18c0 13-8.500 22-21 27C11.500 49 3 40 3 27V9Z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 15v15M24 37.500v.5" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';
+  el('p', t, 'A decision by ARCADIUM Moderation'); const title = el('h2', t); title.id = 'nt-title'; d.setAttribute('aria-labelledby', 'nt-title'); body.className = 'nt-body'; foot.className = 'acts';
+  const draw = rec => {
+    const p = rec?.penalties.find(x => x.id == rec.main), k = kind(p), until = p ? p.until : r.until, a = p?.appeal; d.className = 'sheet barred verdict nt-' + k; body.replaceChildren(); foot.replaceChildren();
+    title.textContent = { ban: 'Your account is ' + (until ? 'temporarily' : 'permanently') + ' banned', suspend: 'Your account is ' + (until ? 'temporarily' : 'permanently') + ' suspended', hold: 'Your account is waiting for a check' }[k];
+    const now = el('section', body); now.className = 'nt-time';
+    if (until) { el('strong', now, Live.left(until)).dataset.end = until; el('span', now, 'until you can play again'); if (p) { const m = el('progress', now), from = Date.parse(p.at); m.max = 1; m.value = Math.min(1, Math.max(0, (serverNow() - from) / (Date.parse(until) - from))); m.setAttribute('aria-label', 'Time served'); } el('p', now, 'It ends by itself on ' + long(until) + '.'); }
+    else { el('strong', now, k == 'hold' ? 'Under review' : 'No end date'); el('p', now, k == 'ban' ? 'The ban stays until the owner lifts it. You can appeal once.' : k == 'suspend' ? 'The suspension stays until ARCADIUM lifts it. You can appeal once.' : 'You cannot play until someone has looked at this account.'); }
+    const dl = el('dl', body), row = (n, v, sub) => { if (!v) return; const x = el('div', dl); el('dt', x, n); const y = el('dd', x, v); if (sub) el('small', y, sub); };
+    row('Reason', p?.reason || r.reason); const rule = p?.rule && REASONS[p.rule]; row('Rule', rule?.[0], rule?.[1]); row('Account', rec?.name);
+    if (p) { const h = Math.round((Date.parse(p.until) - Date.parse(p.at)) / 36e5); row('Decision', k == 'hold' ? 'Paused until it is checked' : !until ? 'Permanent ' + (k == 'ban' ? 'ban' : 'suspension') : 'Temporary ' + (k == 'ban' ? 'ban' : 'suspension') + ', ' + (h < 48 ? h + (h == 1 ? ' hour' : ' hours') : Math.round(h / 24).toLocaleString() + ' days')); row('Decided on', long(p.at)); row('Decided by', { owner: 'The owner of ARCADIUM', moderator: 'An ARCADIUM moderator', ai: 'Automatic review' }[p.by] || 'Automatic check'); row('Case number', caseNo(p.id)); row('Your appeal', a && APPEAL_STATE[a.state], a?.answer); }
+    const w = el('section', body); el('h3', w, 'What this means'); const ul = el('ul', w); ['You cannot play, chat, trade or send gifts with this account.', k == 'hold' ? '' : 'Your player is off the leaderboard for now.', 'Your cosmetics, ARC, Gems and progress are kept. Nothing is deleted.'].filter(Boolean).forEach(x => el('li', ul, x));
+    const own = el('details', body); own.className = 'barred-more'; el('summary', own, 'Your record and appeal'); record(own); const rules = el('details', body); rules.className = 'barred-more'; el('summary', rules, 'Community Guidelines'); guidelines(rules);
+    if (p && !a) { const b = el('button', foot, k == 'hold' ? 'Tell us why this is wrong' : 'Appeal this decision'); b.className = 'go'; b.onclick = () => { own.open = true; const x = own.querySelector('.rec:not(.over) .act'); if (x) x.click(); own.scrollIntoView({ block: 'start', behavior: Motion.quiet('page') ? 'auto' : 'smooth' }); }; }
+    el('button', foot, 'Sign out').onclick = leave;
+  };
+  draw(); d.oncancel = e => e.preventDefault(); d.showModal(); Live.call('my_record').then(x => x.main && draw(x)).catch(() => { });
+}
+// For someone whose report was right.
+function thanks(d) {
+  sheet('Your report helped', (b, close) => {
+    b.className = 'thanks'; const a = el('div', b); a.className = 'gb'; a.innerHTML = BOX; const t = el('div', b); el('p', t, 'You reported ' + d.about + '. We looked into it, found that the rules were broken, and took action.'); el('p', t, 'As a thank-you, ARCADIUM sent you a gift:'); el('strong', t, giftList(d.gave).join(', '));
+    const f = el('p', b); f.className = 'acts'; const o = el('button', f, 'Open my gift'); o.className = 'go'; o.onclick = () => { close(); visit(() => friendsPage('gifts'), 'net'); }; el('button', f, 'Later').onclick = close; setTimeout(() => o.focus({ preventScroll: true }));
+  });
+}
+
 // Once in each browser, on the first visit.
 const firstVisit = () => new Promise(done => {
   const KEY2 = 'arcadium.guidelines'; try { if (localStorage.getItem(KEY2)) return done(); } catch (e) { return done(); }
@@ -63,10 +94,10 @@ function holdForName(to) {
 function guidelines(to) {
   const G2 = [
     ['What is not allowed', ['Harassment and bullying: insults aimed at someone, unwanted contact again and again, or getting others to join in.', 'Hate speech: attacking people for where they come from, their religion, a disability, their gender or who they love.', 'Threats, or telling someone to hurt themselves.', 'Names, profile texts and looks with hate, sexual content or insults.', 'Cheating and exploiting: bots, impossible scores, or using a bug to win or earn.', 'Scams, pretending to be someone else, spam, and asking for or sharing private information.']],
-    ['Reporting someone', ['Use Report on a profile, a message, in a match, or here. The player is never told who reported them.', 'Blocking is separate and works at once. A report does not block, and blocking does not report.', 'You can follow every report on this page. For privacy we say whether we took action, not which.', 'Many reports about one player do not make someone guilty. Reporting without a reason, or as a group, breaks these rules too.']],
+    ['Reporting someone', ['Use Report on a profile, a message, in a match, or here. The player is never told who reported them.', 'Blocking is separate and works at once. A report does not block, and blocking does not report.', 'You can follow every report on this page. For privacy we say whether we took action, not which.', 'If your report was right, ARCADIUM sends you a gift. Reports made up to get one break these rules.', 'Many reports about one player do not make someone guilty. Reporting without a reason, or as a group, breaks these rules too.']],
     ['What counts as evidence', ['Reported messages, match chat and profiles are copied by the server, so you do not need a picture of them.', 'For names, profiles, looks, cheating and exploits, add a screenshot. If one is not possible, say why and describe what happened.', 'Show the whole situation. Edited or cut pictures count against a report.', 'What you send is stored safely. Only the owner and the moderators working on it can open it.']],
     ['How reports are reviewed', ['An AI service, Claude by Anthropic, can read a report first: the reason, your description, the copied messages and the pictures, without account details. It gives a recommendation.', 'It may close clear, small cases by rules the owner sets. Anything unclear goes to a person.', 'Suspensions and bans are never given by the AI.']],
-    ['What can happen', ['Usually it goes step by step: a warning, then a pause from chat or from playing with others, then a suspension of up to seven days or longer, then a permanent ban.', 'Serious violations such as threats can skip steps.', 'Your items, ARC and progress are kept during a suspension. Playing on with another account during a suspension or ban is not allowed.']],
+    ['What can happen', ['Usually it goes step by step: a warning, then a pause from chat or from playing with others, then a suspension, then a ban. Suspensions and bans can end by themselves or be permanent.', 'Serious violations such as threats can skip steps.', 'Your items, ARC and progress are kept during a suspension. Playing on with another account during a suspension or ban is not allowed.']],
     ['Moderators', ['Moderators are players chosen by the owner. They cannot give out ARC or items, and cannot work on reports about themselves or that they sent.', 'Everything they do is recorded, and the owner can check and undo it.', 'If a moderator treats you unfairly, report them. The owner reads those reports.']],
     ['Appeals', ['You can appeal every warning, restriction, suspension or ban once, with your reason and pictures, also while you are suspended.', 'The person who gave a punishment never decides the appeal against it, unless it was the owner. The owner decides all appeals against bans.']]];
   const w = el('div', to); w.className = 'guide'; G2.forEach(([t, l]) => { const s = el('section', w); el('h3', s, t); const u = el('ul', s); l.forEach(x => el('li', u, x)); });

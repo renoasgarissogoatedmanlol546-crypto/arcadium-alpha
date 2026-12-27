@@ -46,7 +46,9 @@ The owner can warn, suspend and ban from the player list, a player's page and a 
 Rules and tables: `20270102010000_moderation.sql`. The report page, your record, appeals and the guidelines are in `online/play.js` and `online/safety.js`. The Moderation Center is `online/moderation.js`, a tab for the owner and a page for moderators. What someone may do is decided on the server at every call (`mod_can`), so removing a moderator counts at once.
 
 - **Reports** go from Submitted through review to a result. Reports of the same account are marked as repeated, as many, or as sent by linked players. That is only a hint and never raises a punishment.
-- **Punishments**: warning, pause from chat, pause from playing with others, removed name, suspension and ban, all in `penalties`. They end by themselves, and `mod_log` keeps every action and cannot be changed.
+- **Punishments**: warning, pause from chat, pause from playing with others, removed name, suspension and ban, all in `penalties`. Suspensions and bans are temporary (they end by themselves) or permanent (until someone lifts them, only the owner can suspend without an end). The one that lasts longest counts. `mod_log` keeps every action and cannot be changed.
+- **A gift for true reports**: when a report ends with action, ARCADIUM sends the reporter an Epic Pack (`reward_report`). Once per report, once in 30 days for the same player, at most three in 7 days, and never when both used the same browser. The amount is always the same, because a different one would give the punishment away. To change the gift, edit `gave` in `reward_report`.
+- **The notice** a suspended or banned player sees is `notice()` in `online/safety.js`. It shows the reason, rule, length, date, who decided (owner, moderator or automatic), a case number and the way to appeal. It never names the reporter or the moderator. The Moderation Center shows the same case number.
 - **Moderators** have a level (Junior, Moderator, Senior) or their own permissions. Only the owner appoints, changes and removes them. Nobody can act on their own case, on the owner or on another moderator.
 - **Pictures** are made smaller in the browser, stored in the database and only shown to the owner and the moderator of the case. At most 150 MB in total.
 - **Another account of a barred player** is only marked for the owner. Only a brand-new guest in the same browser has to wait for the owner. A shared network alone never does anything. Clearing the browser data avoids it.
@@ -72,6 +74,7 @@ Rules: `20270101010000_wallet_gift_center.sql`.
 
 - `owner_claim` adds exactly 100,000 ARC to the owner. The amount is in the database, not in the page. The same request number never pays twice.
 - `owner_gift` sends ARC, Gems, XP, items, packs and the premium pass in one step: all of it arrives or none of it. Packs wait under Friends, Gifts. The history is the table `owner_gifts`, and each gift is also in `ledger` and in the owner log.
+- What players spend goes to the owner. `shop_finish` (`20270106020000_owner_sales.sql`) books the price in the treasury and pays it to the owner's balance in the same transaction. Gems are not paid out, and ARC spent before this migration stays in the treasury.
 - The owner is on no ranking. A trigger refuses the owner's leaderboard row, and `xp_rank` does not count the owner. A new owner is taken off the leaderboard at once.
 
 ## Finding players, friend requests and Do Not Disturb
@@ -80,6 +83,25 @@ Rules: `20270101010000_wallet_gift_center.sql`.
 - "Allow friend requests" is the `ask` setting in a player's privacy. `friend_ask` refuses requests when it is off, so changing the page cannot get around it.
 - Do Not Disturb (`S.dnd`) only hides pop-ups. `hushed()` in `index.html` decides which ones; everything is still listed under Alerts.
 - The level number's color comes from `TIERS` in `wallet.js` and the XP the server sends with each balance.
+
+## System Controls
+
+Owner Dashboard, System Controls. Each row of the table `systems` (`20270106030000_system_controls.sql`) is one part of ARCADIUM: a single game, all games, friends, the market and so on.
+
+- The server enforces it. `need_on('packs')` at the start of a function, or the trigger `gate` on a table, refuses with `switched off: packs`. A match that is already running can still be finished and is paid.
+- `beat()` sends what is off to every page. `online/systems.js` shows the maintenance screen and opens the page again when the part is back. The `fx.*` rows only rest animations, so they work on the page alone.
+- Nothing is switched on by itself. The expected return time is only shown. Each change is in the owner log.
+- A new part: add a row to `systems`, call `need_on` where the server does the work, and add its page to `VIEW` in `online/systems.js`.
+
+## Status, badges, outfits and news
+
+- `earned(who)` in `20270106040000_flair_news.sql` decides which badges and nameplates a player has. `flair_set` refuses the others. `online/flair.js` draws them.
+- Saved outfits are `fits` in the player's save, at most 12. Putting one on leaves out what the player no longer owns, and the server checks what is worn again.
+- "What's happening" on the home page comes from `news_now()`: the owner's news and counts of today's finished games. The owner writes news under Content.
+
+## The Emperor outfit
+
+`cosmetics/emperor.js` draws it, `20270106050000_emperor.sql` guards it. The trigger `zzz_guard_royal` gives the pieces to the account in `site_owner` on every save and strips them from everyone else. They cannot be put in the market, packs, events, gifts, trades or the pass.
 
 ## Known limits
 

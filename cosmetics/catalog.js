@@ -16,8 +16,8 @@ Object.assign(Cosmetics, (() => {
   const extras = [
     ['\u{1F981}', 'Lion avatar', 1, 'av'], ['\u{1F451}', 'Crown avatar', 3, 'av'], ['Road Runner', 'Title: Road Runner', 2, 'title'], ['Arcade Legend', 'Title: Arcade Legend', 4, 'title'],
     ['Season Pioneer', 'Title: Season Pioneer', 0, 'title'], ['\u{1F3AE}', 'Gamepad avatar', 1, 'av'], ['Token Hunter', 'Title: Token Hunter', 1, 'title'], ['Centurion', 'Title: Centurion', 3, 'title'], ['\u{1F3C6}', 'Trophy avatar', 3, 'av'], ['Grandmaster', 'Title: Grandmaster', 4, 'title'],
-    ['Premium Pilot', 'Title: Premium Pilot', 2, 'title'], ['\u26A1', 'Thunder avatar', 3, 'av'], ['\u{1F48E}', 'Diamond avatar', 4, 'av'], ['Eye of the Storm', 'Title: Eye of the Storm', 4, 'title'], ['ARCADIUM Elite', 'Title: ARCADIUM Elite', 5, 'title']
-  ].map(([id, name, r, kind]) => ({ id, name, r, kind }));
+    ['Premium Pilot', 'Title: Premium Pilot', 2, 'title'], ['\u26A1', 'Thunder avatar', 3, 'av'], ['\u{1F48E}', 'Diamond avatar', 4, 'av'], ['Eye of the Storm', 'Title: Eye of the Storm', 4, 'title'], ['ARCADIUM Elite', 'Title: ARCADIUM Elite', 5, 'title'], [Cosmetics.ROYAL.title, 'Title: ' + Cosmetics.ROYAL.title, 5, 'title', 1]
+  ].map(([id, name, r, kind, royal]) => ({ id, name, r, kind, ...royal && { royal } }));
 
   /* The Arcadium Pass: level, then item. Wearables start with w: like in the save. Every level also pays ARC on both tracks.
      Premium is built as seven chapters, one exclusive outfit each, in rising rarity. The outfit's main piece is the milestone. */
@@ -43,7 +43,7 @@ Object.assign(Cosmetics, (() => {
   /* Common to Epic: always in the shop, or only on the market. Legendary: market and gem exchange. ARCADIUM: 1% of market refreshes.
      Every wearable here is also in the pack of its rarity. Pass rewards never are. */
   for (const i of [...items, ...extras]) {
-    if (i.price === 0) continue; if (i.col) i.set = i.col; i.price = -1; if (i.bp || i.prem) continue; if (EXCLUSIVE.includes(i.set)) throw new Error(i.id + ' is exclusive but not on the premium pass');
+    if (i.price === 0) continue; if (i.col) i.set = i.col; i.price = -1; if (i.bp || i.prem || i.royal) continue; if (EXCLUSIVE.includes(i.set)) throw new Error(i.id + ' is exclusive but not on the premium pass');
     i.cost = PRICE[i.r]; if (i.slot) i.pack = 1;
     if (i.r == 5) i.market = 'arcadium';
     else if (i.r == 4) { i.market = i.slot && Cosmetics.moving(i) ? 'legend_moving' : 'legend'; if (i.slot) i.gems = i.market == 'legend' ? 200 : 300; }

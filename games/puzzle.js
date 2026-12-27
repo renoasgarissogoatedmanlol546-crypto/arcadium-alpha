@@ -5,16 +5,21 @@
   const again = (e, name) => { e.classList.remove(name); void e.offsetWidth; e.classList.add(name); };
 
   Games.memory = a => {
-    const h = hud(a, ['Moves', 'Pairs', 'Streak']), d = el('div', a.box), faces = shuffle(['🍎', '🚀', '🐙', '⚽', '🎸', '🌵', '🦊', '🍩', '🎧', '🦄', '🍉', '🛸', '🐳', '🎲', '🌻', '🧁']).slice(0, 8), deck = shuffle([...faces, ...faces]);
-    const full = [0, 0, 70, 45][a.d]; let left = full, peek = 1.8, open = [], wait = 0, moves = 0, pairs = 0, streak = 0, bonus = 0, seen = new Map(); d.className = 'mem';
-    const cards = deck.map((face, i) => { const b = el('button', d); b.className = 'card up'; b.style.setProperty('--i', i); b.innerHTML = `<span><i></i><em>${face}</em></span>`; b.setAttribute('aria-label', 'Hidden card ' + (i + 1)); b.onclick = () => flip(i); return b; });
-    const show = (i, on) => { cards[i].classList.toggle('up', on); cards[i].setAttribute('aria-label', on ? deck[i] : 'Hidden card ' + (i + 1)); }, stats = () => { h.Moves(moves); h.Pairs(pairs + '/8'); h.Streak(streak ? 'x' + streak : '–'); }; stats();
+    const FACES = ['🍎', '🚀', '🐙', '⚽', '🎸', '🌵', '🦊', '🍩', '🎧', '🦄', '🍉', '🛸', '🐳', '🎲', '🌻', '🧁'], PAIRS = [6, 8, 10], WORTH = [.22, .33, .45], h = hud(a, ['Round', 'Moves', 'Pairs', 'Streak']), d = el('div', a.box), HOLD = [0, 0, 8, 5.6][a.d];
+    let round = 0, need, deck, cards, full, left, peek, open, wait, moves, pairs, streak, bonus, seen, sc = 0, pause = 0; d.className = 'mem';
+    const show = (i, on) => { cards[i].classList.toggle('up', on); cards[i].setAttribute('aria-label', on ? deck[i] : 'Hidden card ' + (i + 1)); }, stats = () => { h.Round(round + 1 + '/3'); h.Moves(moves); h.Pairs(pairs + '/' + need); h.Streak(streak ? 'x' + streak : '–'); };
+    const deal = () => { need = PAIRS[round]; const faces = shuffle(FACES).slice(0, need); deck = shuffle([...faces, ...faces]); full = left = HOLD * need; peek = 1.3 + need * .09; open = []; wait = moves = pairs = streak = bonus = 0; seen = new Map(); d.className = 'mem' + (need > 8 ? ' big' : '');
+      d.replaceChildren(); cards = deck.map((face, i) => { const b = el('button', d); b.className = 'card up'; b.style.setProperty('--i', i); b.innerHTML = `<span><i></i><em>${face}</em></span>`; b.setAttribute('aria-label', face); b.onclick = () => flip(i); return b; }); stats(); };
     function flip(i) {
-      if (a.paused() || peek > 0 || open.length > 1 || open.includes(i) || cards[i].classList.contains('got')) return; note(520, .08, 'sine', 1.4); show(i, true); seen.set(i, deck[i]); open.push(i); if (open.length < 2) return; moves++;
-      if (deck[open[0]] == deck[open[1]]) { streak++; pairs++; bonus += (streak - 1) * 15; sfx.combo(pairs * 2); for (const j of open) { cards[j].classList.add('got'); spray(cards[j], ['spark', '✨'], 8); } if (streak > 1) again(d, 'cheer'); open = []; if (pairs == 8) { sfx.level(); a.score(Math.max(100, 1000 - moves * 20) + bonus); a.finish('All pairs found!', 1.1); } } else { streak = 0; wait = .85; open.forEach(j => again(cards[j], 'nope')); note(180, .16, 'sine', .7); } stats();
+      if (a.paused() || pause > 0 || peek > 0 || open.length > 1 || open.includes(i) || cards[i].classList.contains('got')) return; note(520, .08, 'sine', 1.4); show(i, true); seen.set(i, deck[i]); open.push(i); if (open.length < 2) return; moves++;
+      if (deck[open[0]] == deck[open[1]]) {
+        streak++; pairs++; bonus += (streak - 1) * 15; sfx.combo(pairs * 2); for (const j of open) { cards[j].classList.add('got'); spray(cards[j], ['spark', '✨'], 8); } if (streak > 1) again(d, 'cheer'); open = [];
+        // a round is worth its share of 1,000, less for every extra move
+        if (pairs == need) { sfx.level(); a.score(sc += Math.round((Math.max(100, 1000 - (moves - need) * 160 / need - need * 20) + bonus) * WORTH[round])); if (++round == 3) { round = 2; stats(); return a.finish('All pairs found!', 1.1); } pause = 1.5; setTimeout(() => d.classList.add('leave'), 600); }
+      } else { streak = 0; wait = .85; open.forEach(j => again(cards[j], 'nope')); note(180, .16, 'sine', .7); } stats();
     }
-    a.loop(dt => { if (peek > 0) { if ((peek -= dt) <= 0) { cards.forEach((_, i) => show(i, false)); sfx.tick(); } return; } if (full) { left -= dt; h.time(left / full); if (left <= 0) return a.finish('Out of time'); } if (wait > 0 && (wait -= dt) <= 0) { open.forEach(i => show(i, false)); open = []; } });
-    let rest = 0; a.bot = dt => { if ((rest -= dt) > 0 || wait > 0 || peek > 0) return; rest = .42; const hidden = deck.map((_, i) => i).filter(i => !cards[i].classList.contains('got') && !open.includes(i)), mate = open.length && hidden.find(i => deck[i] == deck[open[0]]); flip(open.length && (seen.has(mate) || Math.random() < .6) ? mate : any(hidden)); };
+    a.loop(dt => { if (pause > 0) { if ((pause -= dt) <= 0) deal(); return; } if (peek > 0) { if ((peek -= dt) <= 0) { cards.forEach((_, i) => show(i, false)); sfx.tick(); } return; } if (full) { left -= dt; h.time(left / full); if (left <= 0) return a.finish('Out of time'); } if (wait > 0 && (wait -= dt) <= 0) { open.forEach(i => show(i, false)); open = []; } });
+    let rest = 0; a.bot = dt => { if ((rest -= dt) > 0 || wait > 0 || peek > 0 || pause > 0) return; rest = .42; const hidden = deck.map((_, i) => i).filter(i => !cards[i].classList.contains('got') && !open.includes(i)), mate = open.length && hidden.find(i => deck[i] == deck[open[0]]); flip(open.length && (seen.has(mate) || Math.random() < .6) ? mate : any(hidden)); }; deal();
   };
 
   Games.mines = a => {

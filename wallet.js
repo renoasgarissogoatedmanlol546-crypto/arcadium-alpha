@@ -27,7 +27,7 @@ const Wallet = (() => {
   function dress() { const d = $('#lv .hud-me'), now = JSON.stringify(S.wear); if (d && now != look) { look = now; d.innerHTML = Cosmetics.hero(S.wear); } }
   function draw() {
     const lv = $('#lv'); if (!lv.firstChild) build(lv); late = false;
-    dress(); rank(); amount('arc', S.arc); amount('gem', hub ? hub.gems : gems);
+    dress(); rank(); const c = $('header>[data-v=char]'), n = Flair.News.list.length; if (c) { c.dataset.n = n > 99 ? '99+' : n || ''; c.setAttribute('aria-label', 'Character' + (n ? ', ' + n + ' new' : '')); } amount('arc', S.arc); amount('gem', hub ? hub.gems : gems);
   }
   // The balance the server confirmed. turn: an older answer that arrives late must not replace a newer one.
   function take(bal) { if (!bal) return; turn++; const changed = S.arc != bal.arc || (bal.xp ?? S.xp) != S.xp; S.arc = bal.arc; S.xp = bal.xp ?? S.xp; gems = bal.gems; if (hub) hub.gems = gems; if (changed) save(); draw(); }
