@@ -35,6 +35,10 @@ Display names and usernames share the table `names`, so a name in use belongs to
 
 The owner can warn, suspend and ban from the player list, a player's page and a report. A warning opens in the player's game. All of it is written to the owner log. After a suspension or ban ends, the player sees one window about it on the next visit (`welcome_back`, in `20261230010000_welcome_back.sql`).
 
+## Match chat and reports
+
+`online/play.js` has the chat in two-player matches, drawing rooms and tournaments, and the Report page. Rules: `20261231010000_match_chat_reports.sql`. Only the players of a match can read or write its chat (tables `match_chat` and `match_seats`). Messages are deleted after 30 days, when someone next writes. In a drawing room, whoever knows the word cannot write until the round is over. A report from a match carries the last 20 messages, copied by the server. Each player can send 10 reports a day.
+
 ## Money
 
 Every change of ARC or Gems is a row in `ledger`, which can only grow. What players spend goes to the owner treasury in the same step. Real money has its own table, `payments`, and is never counted as ARC. No payment provider is connected, so that table stays empty.
