@@ -52,7 +52,7 @@ A pack holds one item of its own rarity that the player does not own yet, each e
 
 ## Market
 
-New items every six hours (00:00, 06:00, 12:00, 18:00 UTC), the same for everyone, chosen by `market_roll()` and kept in `market_refreshes`. Six regular items; 20% chance of a Legendary (half of these animated, so 10%); 1% chance of an ARCADIUM item. Nothing returns within two refreshes.
+New items every six hours (00:00, 06:00, 12:00, 18:00 UTC), the same for everyone, chosen by `market_roll()` and kept in `market_refreshes`. 15 cosmetics: six that only the market and packs have, and nine from the regular catalogue (Common to Epic). On top of these a 20% chance of a Legendary (half of these animated, so 10%); 1% chance of an ARCADIUM item. `buy_market()` buys everything the player does not own yet, all or nothing. Nothing returns within two refreshes.
 
 ## Rewards
 

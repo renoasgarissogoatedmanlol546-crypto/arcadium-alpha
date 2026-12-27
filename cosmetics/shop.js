@@ -137,6 +137,7 @@ const nameOf = k => (WEAR.find(i => 'w:' + i.id == k) || [...Cosmetics.extras, .
 const applyReceipt = r => {
   askDone(); const spend = n => S.arc = Math.max(0, S.arc - n);
   if (r.kind == 'buy' && !S.own.includes(r.item)) { spend(r.price); S.own = [...S.own, r.item]; log('Bought ' + nameOf(r.item), -r.price); }
+  if (r.kind == 'buy_all' && !S.rcp.includes(r.id)) { S.rcp = [...S.rcp, r.id].slice(-20); spend(r.price); S.own = [...S.own, ...r.items.filter(i => !S.own.includes(i))]; log('Bought ' + r.items.length + ' items from the ARC Market', -r.price); }
   if (r.kind == 'premium' && !S.prem) { spend(r.price); S.prem = true; log('Bought Premium Arcadium Pass', -r.price); }
   if (r.kind == 'pack' && S.pend.id != r.id && !S.own.includes('w:' + r.item)) { spend(r.price); S.own = [...S.own, 'w:' + r.item]; S.pend = { id: r.id, item: r.item, cat: r.cat, paid: r.price > 0, sell: r.sell }; log(RAR[r.rarity] + ' Pack (' + r.cat + '): ' + nameOf('w:' + r.item) + ' #' + r.id.slice(0, 8), -r.price); }
   if (r.kind == 'sell' && S.pend.id == r.pack) { S.own = S.own.filter(x => x != r.item); for (const k in S.wear) if ('w:' + S.wear[k] == r.item) { S.wear = { ...S.wear }; delete S.wear[k]; } S.arc += r.arc; S.pend = {}; log('Sold ' + nameOf(r.item) + ' #' + r.pack.slice(0, 8), r.arc); }

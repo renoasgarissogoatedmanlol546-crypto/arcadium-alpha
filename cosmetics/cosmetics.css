@@ -87,6 +87,7 @@ svg.offscreen,.offscreen svg,.asleep svg,.hidden-tab svg,.lite svg{--play:paused
 .pt-tile.locked .pic,.pt-tile.premium.premium:not(.ready):not(.got) .pic{filter:saturate(.7) brightness(.85)}.pt-tile.got{opacity:.72}.pt-tile.got em{color:#2fd07f}.pt-tile.ready em{background:var(--a);color:var(--on)}.pt-tile.ready{animation:ptready 1.8s ease-in-out infinite}@keyframes ptready{50%{border-color:var(--a);box-shadow:0 0 16px color-mix(in srgb,var(--a) 50%,transparent)}}.pt-tile.sel{outline:3px solid var(--a);outline-offset:-1px;opacity:1}
 .pt-view>.pic.big{width:220px;margin:0 20px}.lite .pt-tile{animation:none}@media(prefers-reduced-motion:reduce){.pt-tile{animation:none!important}}
 @media(max-width:640px){.pt-up{grid-template-columns:1fr}.pt-top{justify-content:center;text-align:center}}
+.buy-all{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:16px 0;padding:16px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.buy-all strong{font:700 1.1rem Sora,sans-serif}.buy-all p{margin:2px 0 0}@media(max-width:640px){.buy-all>.buy{width:100%}}
 /* ---------- purchase buttons ----------
    Dark surface, one accent colour, a price plate on the right. The accent, icon and corner shape tell what kind of purchase it is. */
 .buy>span,.wk footer button{white-space:nowrap}svg.cur.cur.cur{background:none;display:inline-block;transform:none}.buy:hover:not(:disabled)>svg.cur.cur.cur{transform:rotate(-10deg) scale(1.14)}
