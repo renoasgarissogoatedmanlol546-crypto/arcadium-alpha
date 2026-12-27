@@ -166,13 +166,14 @@ button:active:not(:disabled){transform:scale(.97)}
 .note i{grid-row:span 2;font-style:normal;font-size:1.4rem}.note b{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;opacity:.7}.note span{grid-column:2;overflow-wrap:anywhere}.note .x{grid-column:3;grid-row:1;min-height:28px;padding:0 8px}.note button:not(.x){grid-column:2;justify-self:start}
 @keyframes notein{from{opacity:0;transform:translateX(110%)}}[data-gfx=low] .note{animation:fadein .15s}[data-gfx=low] .note.out{transform:none}
 .notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid #ffffff1a}.notice.new{border-left:4px solid var(--a)}.notice span{margin-right:auto}.notice i{font-style:normal}
-</style><link rel="stylesheet" href="motion.css?v=4"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=5"><link rel="stylesheet" href="games/games.css?v=1"><link rel="stylesheet" href="menu.css?v=1"><link rel="stylesheet" href="settings.css?v=1"><link rel="stylesheet" href="online/online.css?v=3"></head><body>
-<header><div class="brand"><strong>ARCADIUM</strong><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="tour">Tournaments</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="report">Report</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button><span id="lv"></span></header>
+</style><link rel="stylesheet" href="motion.css?v=4"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=5"><link rel="stylesheet" href="games/games.css?v=1"><link rel="stylesheet" href="menu.css?v=2"><link rel="stylesheet" href="wallet.css?v=1"><link rel="stylesheet" href="settings.css?v=1"><link rel="stylesheet" href="online/online.css?v=4"></head><body>
+<header><span id="lv"></span><div class="brand"><strong>ARCADIUM</strong><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="tour">Tournaments</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="report">Report</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
 <script src="lib/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
-<script src="menu.js?v=2"></script>
+<script src="menu.js?v=3"></script>
+<script src="wallet.js?v=1"></script>
 <script src="motion.js?v=6"></script>
 <script src="themes.js?v=1"></script>
 <script src="cosmetics/kit.js?v=4"></script>
@@ -188,15 +189,15 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="cosmetics/scenes.js?v=3"></script>
 <script src="cosmetics/pets.js?v=3"></script>
 <script src="cosmetics/catalog.js?v=5"></script>
-<script src="cosmetics/shop.js?v=7"></script>
-<script src="cosmetics/rewards.js?v=4"></script>
+<script src="cosmetics/shop.js?v=8"></script>
+<script src="cosmetics/rewards.js?v=5"></script>
 <script src="cosmetics/pass.js?v=5"></script>
 <script src="sound/engine.js?v=1"></script>
 <script src="sound/music.js?v=1"></script>
 <script src="settings.js?v=1"></script>
-<script src="online/core.js?v=4"></script>
+<script src="online/core.js?v=5"></script>
 <script src="online/play.js?v=1"></script>
-<script src="online/social.js?v=2"></script>
+<script src="online/social.js?v=3"></script>
 <script src="online/trade.js?v=1"></script>
 <script src="online/events.js?v=1"></script>
 <script src="online/security.js?v=2"></script>
@@ -213,7 +214,7 @@ const $=s=>document.querySelector(s),R=n=>Math.floor(Math.random()*n);
 const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,cl:[],prem:false,at:0,uid:'',musicOn:false,volMusic:50,volUi:50,notes:[],seen:[],gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},dd:'',ds:0,title:'',own:[],rcp:[],log:[],mute:false,share:false,friends:[],vol:50,fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
 let S={...base};try{const d=JSON.parse(localStorage.getItem(KEY));for(const k in base)if(d&&typeof d[k]==typeof base[k]&&Array.isArray(d[k])==Array.isArray(base[k]))S[k]=d[k]}catch(e){}
 var cloud,cloudTimer,cloudWarned;
-const save=()=>{S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(push,3000)}};
+const save=()=>{S.at=Date.now();Wallet.dress();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(push,3000)}};
 async function push(){clearTimeout(cloudTimer);if(!cloud||packHold)return false;try{await cloud.set(S);cloudWarned=false;return true}catch(e){if(!cloudWarned){cloudWarned=true;toast('Cloud save failed. Your progress is still saved in this browser.')}return false}}
 /* What only the server may change (guard_docs in the secure_economy migration). The page copies these back, so it never shows a balance that is not real. */
 const SAFE=['arc','own','xp','earned','prem','cl','bp','pend'];
@@ -231,7 +232,7 @@ const CAT={reward:['🎁','Reward'],arc:['🪙','ARC'],gem:['💎','Gems'],cosme
 const recentNotes=new Map(),waiting=[];
 function toast(m){const s=String(m);notify(s.replace(/^🏆 ?/,''),/^(🏆|Achievement)/.test(s)?'achievement':/^Level/.test(s)?'level':'info')}
 function notify(msg,cat='info',o={}){const key=cat+'|'+msg,now=Date.now();if(now-(recentNotes.get(key)||0)<8000)return;recentNotes.set(key,now);
-if(cat!='info'){S.notes=[{t:now,cat,msg,room:o.room||'',read:false},...S.notes].slice(0,60);save();badge()}waiting.push({msg,cat,o});pump()}
+if(cat!='info'){S.notes=[{t:now,cat,msg,room:o.room||'',read:false},...S.notes].slice(0,60);save();badge()}if(!o.important&&$('#notes')?.children.length>3)$(cat=='info'?'#notes .x':'#notes .keep .x')?.click();/* the answer to what the player just did must not wait behind older messages; those are still under Alerts */waiting.push({msg,cat,o});pump()}
 function pump(){let box=document.getElementById('notes');if(!box){box=document.createElement('div');box.id='notes';box.setAttribute('aria-live','polite');document.body.append(box)}
 while(waiting.length&&box.children.length<4){const{msg,cat,o}=waiting.shift(),c=document.createElement('div');c.className='note'+(o.important?' keep':'');noteSound(cat);const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;c.append(e);return e};add('i',CAT[cat][0]);add('b',CAT[cat][1]);add('span',msg);
 let timer,closed;const close=()=>{if(closed)return;closed=true;clearTimeout(timer);Motion.noteOut(c,pump)},arm=()=>{if(!o.important)timer=setTimeout(close,5000)};
@@ -301,7 +302,7 @@ const el=(tag,parent,text='')=>{const e=document.createElement(tag);e.textConten
 const HARD={snake:400,bricks:400,blast:600,traffic:500,draw:250,memory:760,mole:350,react:1900,flap:250,runner:700,aim:450,color:350,mines:850,slide:850,echo:240,carhw:6000,motohw:6000};
 const daily=()=>{const u=new Date(serverNow()),d=new Date(+u+u.getTimezoneOffset()*6e4).toDateString()/* the UTC date, like the server */,n=[...d].reduce((s,c)=>s+c.charCodeAt(0),0),P=G.filter(g=>HARD[g.id]),g=P[n%P.length];return{d,g,goal:HARD[g.id]}};
 let stop=()=>{},cat='All',q='';
-function hud(){const lv=$('#lv');if(!lv.firstChild)lv.innerHTML='<span></span> <button data-v="shop">'+COIN+' <b></b> ARC</button> <button data-v="rewards" id="gm" aria-label="Gems">'+GEM+' <b></b></button> <button data-v="rewards" id="x2" hidden>X2 WEEKEND <b data-until="x2"></b></button><div class="bar"><i></i></div>';lv.firstChild.textContent=`Level ${level().toLocaleString()} · ${S.xp.toLocaleString()} XP`;$('#gm').hidden=!hub;if(hub)Motion.count($('#gm b'),hub.gems,'gems');$('header [data-v=rewards]').dataset.n=claimable()||'';$('#mute').classList.toggle('off',S.mute);$('#mute').lastChild.textContent=S.mute?'Muted':'Sound';$('#mute').setAttribute('aria-label',S.mute?'Turn sound on':'Turn sound off');if($('#muteAll')){$('#muteAll').checked=S.mute;document.dispatchEvent(new Event('song'))}document.documentElement.dataset.look=S.look;document.documentElement.dataset.site=S.site;Themes.set(S.site);if(!GFX[S.gfx]){S.gfx=S.lite?'low':'high';save()}S.lite=S.gfx=='low';document.documentElement.classList.toggle('lite',S.lite);document.documentElement.dataset.gfx=S.gfx;Motion.setQuality(GFX[S.gfx]);Motion.count($('#lv b'),S.arc,'arc');Motion.progress($('#lv .bar i'),level(),(S.xp-xpFor(level()))/(xpFor(level()+1)-xpFor(level()))*100)}
+function hud(){$('header>[data-v=rewards]').dataset.n=claimable()||'';$('#mute').classList.toggle('off',S.mute);$('#mute').lastChild.textContent=S.mute?'Muted':'Sound';$('#mute').setAttribute('aria-label',S.mute?'Turn sound on':'Turn sound off');if($('#muteAll')){$('#muteAll').checked=S.mute;document.dispatchEvent(new Event('song'))}document.documentElement.dataset.look=S.look;document.documentElement.dataset.site=S.site;Themes.set(S.site);if(!GFX[S.gfx]){S.gfx=S.lite?'low':'high';save()}S.lite=S.gfx=='low';document.documentElement.classList.toggle('lite',S.lite);document.documentElement.dataset.gfx=S.gfx;Motion.setQuality(GFX[S.gfx]);Wallet.draw()}
 
 function happening(d){const plays=id=>S.st['m.'+id]??S.st['p.'+id]??0,top=[...G].sort((p,q)=>plays(q.id)-plays(p.id)).slice(0,5),ach=S.ach[S.ach.length-1];
 const card=(title,body,view,label,c)=>`<article class="cab" style="--c:${c}"><h3>${title}</h3><div><small>${body}</small><button data-v="${view}">${label}</button></div></article>`;
@@ -320,8 +321,8 @@ top.forEach((r,i)=>{const row=el('div',list);row.className='rank'+(r.code==me?' 
 if(!top.length)el('p',podium,'No one has joined yet. Be the first.')};
 el('button',tabs,'Most ARC credits').onclick=()=>{money=true;draw()};el('button',tabs,'Most points').onclick=()=>{money=false;draw()};el('button',tabs,'Friends').onclick=()=>{friends=!friends;draw()};draw();
 if(!n){status.textContent='Live rankings are not available in this view, so only your own score is shown.';return}status.textContent='Live rankings';
-const lab=el('label',join),chk=el('input',lab);chk.type='checkbox';chk.checked=S.share;lab.append(' Show my nickname, points and ARC to others');
-chk.onchange=async()=>{S.share=chk.checked;save();try{if(S.share)await publish();else await n.db.doc('players/'+n.id).delete()}catch(e){toast('Could not update the leaderboard')}};
+if(Live.state.owner)join.textContent='You are the owner, so you are not listed here. Your scores and progress are kept.';else{const lab=el('label',join),chk=el('input',lab);chk.type='checkbox';chk.checked=S.share;lab.append(' Show my nickname, points and ARC to others');
+chk.onchange=async()=>{S.share=chk.checked;save();try{if(S.share)await publish();else await n.db.doc('players/'+n.id).delete()}catch(e){toast('Could not update the leaderboard')}}}
 off=n.db.collection('players').limit(100).onSnapshot(q=>{rows=q.docs.map(d=>d.data());draw()},()=>status.textContent='The leaderboard could not load. Open this page again to retry.');publish()}
 /* Items, drawings and the closet pages are in cosmetics/. See COSMETICS.md. */
 const{worn,hero}=Cosmetics;
@@ -434,7 +435,7 @@ const s=Motion.scope(o),done=()=>{s.kill();o.remove();Motion.pop(box,{y:0,scale:
 s.timeline({onComplete:done}).fromTo(rings,{scale:.3,opacity:.9},{scale:2.6,opacity:0,duration:.85,stagger:.24,ease:'power2.out'},.12).fromTo(name,{y:14,opacity:0},{y:0,opacity:1,duration:.4,ease:'arcOut'},.12).fromTo(fill,{scaleX:0},{scaleX:1,duration:.74,ease:'arcInOut'},.1).to(icon,{scale:1.7,opacity:0,duration:.24,ease:'power2.in'},.9).fromTo(o,{clipPath:'circle(75% at 50% 50%)'},{clipPath:'circle(0% at 50% 50%)',duration:.3,ease:'arcIn',immediateRender:false},.92);o.onclick=done}
 /* every change of page goes through visit: the old page leaves, the new one is built, then enters from the side of the menu it was chosen from */
 let view='';
-function visit(render,v){const order=[...document.querySelectorAll('header button')].map(b=>b.dataset.v),way=order.indexOf(v)<order.indexOf(view)?-1:1;view=v;stop();Motion.leave($('#app'),way);scrollTo(0,0);document.querySelectorAll('header button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));Menu.tint($('header>.on'));Motion.tabs($('header'),$('header>.on'),'nav');render();Motion.enter($('#app'))}
+function visit(render,v){const order=[...document.querySelectorAll('header>button')].map(b=>b.dataset.v),way=order.indexOf(v)<order.indexOf(view)?-1:1;view=v;stop();Motion.leave($('#app'),way);scrollTo(0,0);document.querySelectorAll('header>button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));Menu.tint($('header>.on'));Motion.tabs($('header'),$('header>.on'),'nav');render();Motion.enter($('#app'))}
 const REVEAL_SEL='.cab,.panel,.tier,.stats>div,.closet>.item,.closet>button,.rank,.most li,.notice,#app h2';
 function honor(m){$('.honor')?.remove();const o=el('div',document.body);o.className='honor';o.setAttribute('aria-hidden','true');el('b',o,m.startsWith('Level')?'LEVEL UP':'ACHIEVEMENT');el('span',o,m);Motion.banner(o)}
 function dasher(x,y,t,land){const top=worn(S.wear,'top').color,skin=worn(S.wear,'skin').color,hair=worn(S.wear,'hc').color,sq=calm()?0:land,sw=y?0.9:Math.sin(t*16)*.8;x.save();x.translate(72,300-y);x.scale(1+sq,1-sq);x.lineCap='round';

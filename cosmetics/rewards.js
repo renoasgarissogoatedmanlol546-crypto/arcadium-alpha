@@ -18,7 +18,7 @@ const gemCount = () => hub ? hub.gems : null;
 let hubAsk = null;
 function syncHub() {
   return hubAsk = hubAsk || (async () => {
-    try { const n = await Promise.race([net, new Promise(r => setTimeout(r, 12000))]); if (!n || !sb || !cloud) throw 0; const d = await rpc('rewards_state', {}); if (!d?.login) throw { code: 'PGRST202' }; skew = d.now - Date.now(); hub = { ...d, at: d.now }; hubState = 'ok'; Live.config(d.config); }
+    try { const n = await Promise.race([net, new Promise(r => setTimeout(r, 12000))]); if (!n || !sb || !cloud) throw 0; const t = Wallet.turn, d = await rpc('rewards_state', {}); if (!d?.login) throw { code: 'PGRST202' }; if (t != Wallet.turn) d.gems = Wallet.gems; skew = d.now - Date.now(); hub = { ...d, at: d.now }; hubState = 'ok'; Live.config(d.config); }
     catch (e) { hubState = e?.code == 'PGRST202' ? 'missing' : 'off'; }
     hubAsk = null; hud(); document.dispatchEvent(new Event('hub')); if (hub) setTimeout(claimAch); return hub;
   })();

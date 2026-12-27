@@ -43,6 +43,16 @@ The owner can warn, suspend and ban from the player list, a player's page and a 
 
 Every change of ARC or Gems is a row in `ledger`, which can only grow. What players spend goes to the owner treasury in the same step. Real money has its own table, `payments`, and is never counted as ARC. No payment provider is connected, so that table stays empty.
 
+The player card (`wallet.js`, `wallet.css`) shows balances only. Every answer about money carries `bal`, the balance the database has at that moment, and the card counts to it. If the page ever has another number, the next answer or the next `beat` corrects it.
+
+## The owner's ARC, gifts and rankings
+
+Rules: `20270101010000_wallet_gift_center.sql`.
+
+- `owner_claim` adds exactly 100,000 ARC to the owner. The amount is in the database, not in the page. The same request number never pays twice.
+- `owner_gift` sends ARC, Gems, XP, items, packs and the premium pass in one step: all of it arrives or none of it. Packs wait under Friends, Gifts. The history is the table `owner_gifts`, and each gift is also in `ledger` and in the owner log.
+- The owner is on no ranking. A trigger refuses the owner's leaderboard row, and `xp_rank` does not count the owner. A new owner is taken off the leaderboard at once.
+
 ## Known limits
 
 - Scores and achievements are judged in the browser. The server limits what they can pay, but cannot see whether they are real.

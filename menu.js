@@ -27,7 +27,7 @@ const Menu = (() => {
   };
   function dress(b, text = b.textContent) {
     const [color, art] = ART[b.dataset.v || b.id], tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = text; b.style.setProperty('--h', color); b.replaceChildren(tx); b.insertAdjacentHTML('afterbegin', `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${art}</svg></span>`);
-    const h = b.parentElement; h.style.setProperty('--rows', h.querySelectorAll(':scope>button:not(.dock)').length + 2); return b; // tabs, the name on top and the row of small keys
+    const h = b.parentElement; h.style.setProperty('--rows', h.querySelectorAll(':scope>button:not(.dock)').length + 3); return b; // tabs, the player card and the name on top and the row of small keys
   }
   const tint = b => b && b.parentElement.style.setProperty('--tab', b.style.getPropertyValue('--h'));
   document.querySelectorAll('header>button').forEach(b => dress(b)); return { dress, tint };
