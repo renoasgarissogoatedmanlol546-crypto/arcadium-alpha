@@ -38,10 +38,10 @@
 
   /* ---------- models exported from Blender (.glb, Draco compression allowed) ---------- */
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/', scripts = {}, script = src => scripts[src] = scripts[src] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete scripts[src]; no(new Error('Could not load ' + src)); }; document.head.append(s); });
-  M.kit = { stage, turntable, studio, loader: () => script(CDN + 'loaders/GLTFLoader.js') }; // shared with cinematic/
+  M.kit = { stage, turntable, studio, loader: () => script('lib/GLTFLoader.js') }; // shared with cinematic/
   // resolves to null when 3D is off, so callers can show a flat picture instead
   M.model = async (host, url, { tint = '#7b4dff', size = 3 } = {}) => {
-    await script(CDN + 'loaders/GLTFLoader.js'); await script(CDN + 'loaders/DRACOLoader.js'); const draco = new T.DRACOLoader().setDecoderPath(CDN + 'libs/draco/'), loader = new T.GLTFLoader().setDRACOLoader(draco);
+    await script('lib/GLTFLoader.js'); await script(CDN + 'loaders/DRACOLoader.js'); const draco = new T.DRACOLoader().setDecoderPath(CDN + 'libs/draco/'), loader = new T.GLTFLoader().setDRACOLoader(draco);
     let gltf; try { gltf = await new Promise((ok, no) => loader.load(url, ok, undefined, no)); } finally { draco.dispose(); } if (!host.isConnected) return null;
     let turn, mixer; const holder = new T.Group(), st = stage(host, { tint, update: (t, dt) => { turn.step(dt); mixer?.update(dt); holder.rotation.set(turn.x, turn.y + Math.sin(t * .6) * .4, 0); holder.position.y = Math.sin(t * 1.4) * .05; } }); if (!st) return null;
     turn = turntable(host, st.scope); const box = new T.Box3().setFromObject(gltf.scene), k = size / Math.max(...box.getSize(new T.Vector3()).toArray(), .001); gltf.scene.scale.multiplyScalar(k); gltf.scene.position.sub(box.getCenter(new T.Vector3()).multiplyScalar(k)); holder.add(gltf.scene); st.scene.add(holder);

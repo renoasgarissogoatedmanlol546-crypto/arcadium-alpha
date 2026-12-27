@@ -294,7 +294,7 @@ window.Motion = (() => {
 
   /* ---------- 3D: loaded on first use ---------- */
   let loading3d;
-  const load3d = () => loading3d = loading3d || new Promise(done => { if (still() || !level.webgl || !window.THREE) { loading3d = null; return done(); } const s = document.createElement('script'); s.src = 'motion3d.js?v=2'; s.onload = s.onerror = () => done(); setTimeout(done, 2500); document.head.append(s); });
+  const load3d = () => loading3d = loading3d || new Promise((done, no) => { if (still() || !level.webgl || !window.THREE) { loading3d = null; return done(); } const s = document.createElement('script'); s.src = 'motion3d.js?v=3'; s.onload = done; s.onerror = () => { loading3d = null; s.remove(); no(new Error('Could not load motion3d.js')); }; document.head.append(s); }); // no time limit here: a slow connection must not switch 3D off
 
   return { config, calm, still, setQuality, get level() { return level; }, cap: fps => g?.ticker.fps(fps || 240), eases, cssSpring, scope, sweep, anim, spring, burst, coins, middle, reveal, pop, glint, modal, out, fadeCopy, leave, enter, fresh, shuffle, tabs, count, progress, noteIn, noteOut, banner, loading, inspect, watch, load3d,
     stats: () => ({ tweens: g ? g.globalTimeline.getChildren().length : 0, springs: awake.size, particles: parts.length, scopes: scopes.size, tracked: tracked.size }) };

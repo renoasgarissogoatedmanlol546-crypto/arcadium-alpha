@@ -21,6 +21,12 @@ const Live = (() => {
   function barred(r) {
     stopped = true; if (document.body.classList.contains('playing')) visit(home, 'home'); const d = el('dialog', document.body); d.className = 'sheet barred'; el('h2', d, r.state == 'banned' ? 'This account is banned' : 'This account is suspended');
     el('p', d, r.state == 'suspended' ? 'You can play again on ' + new Date(r.until).toLocaleString() + '.' : 'You cannot play with this account any more.'); if (r.reason) el('p', d, 'Reason: ' + r.reason); el('button', d, 'Sign out').onclick = async () => { cloud = null; await sb.auth.signOut({ scope: 'local' }); localStorage.removeItem(KEY); location.reload(); }; d.oncancel = e => e.preventDefault(); d.showModal();
+    setInterval(() => call('beat', { playing: '' }).then(b => b.state == 'active' && location.reload(), () => { }), 30000); // let back in while this window is open
+  }
+  // Once after a suspension or ban, until they have pressed the button.
+  async function welcome() {
+    const was = await call('welcome_back'); if (!was || $('.barred')) return; const d = el('dialog', document.body); d.className = 'sheet barred back'; el('h2', d, 'This account has been ' + (was == 'banned' ? 'unbanned' : 'unsuspended')); el('p', d, 'Welcome back! You can play, chat and trade again.');
+    el('p', d, 'Please follow the rules: be kind to others, do not cheat, and do not spam or scam. If it happens again, you can be suspended or banned again.'); const b = el('button', d, 'I understand'); b.className = 'go'; b.onclick = async () => { b.disabled = true; try { await call('welcome_back', { seen: true }); } catch (e) { } Motion.out(d, () => { }); }; d.oncancel = e => e.preventDefault(); d.showModal();
   }
   function news(i) {
     const d = i.data, who = d.name, fresh = async () => { await pull().catch(() => { }); syncHub(); };
@@ -52,7 +58,7 @@ const Live = (() => {
   function banner(to) { for (const e of running()) { const b = el('button', to); b.className = 'evbar ev-' + e.look; el('strong', b, e.name); el('span', b, eventPerks(e)); const s = el('small', b, 'Ends in '); el('b', s).dataset.end = e.ends_at; b.onclick = () => visit(eventsPage, 'events'); } }
 
   async function start(n) {
-    if (!n || !sb) return; id = n.id; await beat(); if (stopped || !state.now) return; join(); loadEvents().then(() => tell('hub')).catch(() => { }); call('note_login').catch(() => { });
+    if (!n || !sb) return; id = n.id; await beat(); if (stopped || !state.now) return; join(); loadEvents().then(() => tell('hub')).catch(() => { }); call('note_login').catch(() => { }); welcome().catch(() => { });
     new MutationObserver(() => { clearTimeout(join.p); join.p = setTimeout(beat, 1500); }).observe(document.body, { attributeFilter: ['class'] }); document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
   }
   addEventListener('DOMContentLoaded', () => net.then(start));
