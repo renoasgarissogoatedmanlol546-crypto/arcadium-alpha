@@ -116,12 +116,24 @@ function shop() {
     if (shopTab == 'gems') {
       el('p', body, 'Every Legendary that is not a pass reward, always available. Gems are earned by playing; they are not sold for money.').className = 'sub'; const g = el('div', body); g.className = 'closet wide'; WEAR.filter(i => i.gems && !i.off).sort((a, b) => a.gems - b.gems).forEach(i => { const c = el('article', g); c.className = 'item' + (hasIt(i) ? ' have' : ''); c.style.setProperty('--c', RCOL[4]); itemArt(c, i); el('strong', c, i.name); tag(c, i); el('small', c, CATS[i.slot] + (i.market == 'legend_moving' ? ', animated' : '')); gemButton(c, i, shop); }); return;
     }
-    const c = el('h3', body, 'New items in '); c.className = 'timer'; el('b', c).dataset.until = 'slot'; el('p', body, 'The server picks new items every six hours: 00:00, 06:00, 12:00 and 18:00 UTC. Everyone sees the same market. You keep what you buy.').className = 'sub';
+    const c = el('h3', body, 'New items in '); c.className = 'timer'; el('b', c).dataset.until = 'slot'; el('p', body, 'The server picks new items every six hours: 00:00, 06:00, 12:00 and 18:00 UTC. At least 15 cosmetics each time, the same for everyone. You keep what you buy.').className = 'sub';
+    buyAll(body);
     const grid = el('div', body); grid.className = 'grid'; limited().forEach(i => offer(grid, i, costOf(i), shop, () => limited().includes(i)));
     el('small', body, 'Chance per refresh: a Legendary 20%, of which an animated Legendary 10%. An ARCADIUM item 1%. These are market chances, not pack chances.').className = 'sub';
     const old = el('details', body); el('summary', old, 'Earlier markets'); old.ontoggle = async () => { if (!old.open || old.children.length > 1) return; const p = el('p', old, 'Loading…'); try { const { data, error } = await sb.from('market_refreshes').select('slot,items').order('slot', { ascending: false }).range(1, 8); if (error) throw error; p.remove(); data.forEach(m => el('p', old, new Date(m.slot * SLOT).toISOString().slice(0, 16).replace('T', ' ') + ' UTC: ' + m.items.map(nameOf).join(', '))); if (!data.length) el('p', old, 'This is the first one.'); } catch (e) { p.textContent = 'Could not load the list.'; } };
     const hist = el('details', body); el('summary', hist, 'Transaction history'); S.log.forEach(l => el('p', hist, `${l[0]}: ${l[1]}, ${l[2] > 0 ? '+' : ''}${l[2]} ARC (balance ${l[3]})`)); tickHub();
   });
+}
+// Everything in the market that is not owned yet, in one purchase. The server refuses it if the total is not the one shown here.
+function buyAll(to) {
+  const left = limited().filter(i => !hasIt(i)); if (!limited().length) return; const cost = left.reduce((n, i) => n + costOf(i), 0), other = left.filter(i => !fits(i)).length, d = el('div', to), t = el('div', d); d.className = 'buy-all';
+  el('strong', t, left.length ? (left.length == 1 ? '1 item' : left.length + ' items') + ' you do not own yet' : 'You own everything in this market'); el('p', t, left.length ? 'Buy them all at once, for the sum of their prices.' + (other ? ' ' + other + (other == 1 ? ' is' : ' are') + ' for ' + (bodyOf(S.wear) == 'male' ? 'female' : 'male') + ' characters.' : '') : 'New items come with the next refresh.').className = 'sub'; if (!left.length) return;
+  const b = buyButton(el('button', d), 'arc', 'Buy all', free() ? 'free test' : cost), short = () => { broke({ name: 'Buying everything', price: cost }); return false; };
+  b.onclick = async () => {
+    if (!free() && S.arc < cost) return short(); if (!sure(b, 'Confirm: buy ' + left.length)) return;
+    const mark = $('#app').firstElementChild; working(b, 'Buying…'); const r = await serverAsk('buy_market', { cost, free: free() }, () => free() || S.arc >= cost || short()); b.classList.remove('busy', 'sure');
+    if (r) { publish(); jingle(true); burst(...(Motion.middle(b) || center('#app')), ['spark', 'confetti'], 60); } else await syncHub(); if (onPage(mark)) shop();
+  };
 }
 function gemButton(to, i, again) {
   const own = hasIt(i), b = el('button', to, isOn(i) ? 'Equipped' : own ? 'Equip' : ''); if (own) { b.className = 'go'; b.disabled = isOn(i); b.onclick = () => equip(i, again); return b; }
