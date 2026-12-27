@@ -166,7 +166,7 @@ button:active:not(:disabled){transform:scale(.97)}
 .note i{grid-row:span 2;font-style:normal;font-size:1.4rem}.note b{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;opacity:.7}.note span{grid-column:2;overflow-wrap:anywhere}.note .x{grid-column:3;grid-row:1;min-height:28px;padding:0 8px}.note button:not(.x){grid-column:2;justify-self:start}
 @keyframes notein{from{opacity:0;transform:translateX(110%)}}[data-gfx=low] .note{animation:fadein .15s}[data-gfx=low] .note.out{transform:none}
 .notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid #ffffff1a}.notice.new{border-left:4px solid var(--a)}.notice span{margin-right:auto}.notice i{font-style:normal}
-</style><link rel="stylesheet" href="motion.css?v=4"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=5"><link rel="stylesheet" href="games/games.css?v=1"><link rel="stylesheet" href="menu.css?v=1"><link rel="stylesheet" href="settings.css?v=1"><link rel="stylesheet" href="online/online.css?v=1"></head><body>
+</style><link rel="stylesheet" href="motion.css?v=4"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=5"><link rel="stylesheet" href="games/games.css?v=1"><link rel="stylesheet" href="menu.css?v=1"><link rel="stylesheet" href="settings.css?v=1"><link rel="stylesheet" href="online/online.css?v=2"></head><body>
 <header><div class="brand"><strong>ARCADIUM</strong><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="tour">Tournaments</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button><span id="lv"></span></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -188,13 +188,13 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="cosmetics/scenes.js?v=3"></script>
 <script src="cosmetics/pets.js?v=3"></script>
 <script src="cosmetics/catalog.js?v=5"></script>
-<script src="cosmetics/shop.js?v=5"></script>
+<script src="cosmetics/shop.js?v=6"></script>
 <script src="cosmetics/rewards.js?v=4"></script>
 <script src="cosmetics/pass.js?v=5"></script>
 <script src="sound/engine.js?v=1"></script>
 <script src="sound/music.js?v=1"></script>
 <script src="settings.js?v=1"></script>
-<script src="online/core.js?v=1"></script>
+<script src="online/core.js?v=2"></script>
 <script src="online/social.js?v=1"></script>
 <script src="online/trade.js?v=1"></script>
 <script src="online/events.js?v=1"></script>
@@ -216,7 +216,7 @@ const save=()=>{S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}
 async function push(){clearTimeout(cloudTimer);if(!cloud||packHold)return false;try{await cloud.set(S);cloudWarned=false;return true}catch(e){if(!cloudWarned){cloudWarned=true;toast('Cloud save failed. Your progress is still saved in this browser.')}return false}}
 /* What only the server may change (guard_docs in the secure_economy migration). The page copies these back, so it never shows a balance that is not real. */
 const SAFE=['arc','own','xp','earned','prem','cl','bp','pend'];
-async function pull(){if(!sb||!await push())return false;const d=await cloud.get();if(!d.exists||packHold)return false;const r=d.data();for(const k of SAFE)if(typeof r[k]==typeof base[k]&&Array.isArray(r[k])==Array.isArray(base[k]))S[k]=r[k];if(r.wear)S.wear=r.wear;save();hud();return true}
+async function pull(){if(!sb||!await push())return false;const d=await cloud.get();if(!d.exists||packHold)return false;const r=d.data();for(const k of SAFE)if(typeof r[k]==typeof base[k]&&Array.isArray(r[k])==Array.isArray(base[k]))S[k]=r[k];if(r.wear)S.wear=r.wear;if(r.name)S.name=r.name;save();hud();return true}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 const xpFor=L=>L<=4?65*(L-1)**2:585+(L-4)*400,level=()=>S.xp<585?1+Math.floor(Math.sqrt(S.xp/65)):4+Math.floor((S.xp-585)/400);
 if(!S.st||!S.st.v2){S.xp=Math.max(S.xp,xpFor(1+Math.floor(Math.sqrt(S.xp/50))));S.st={...S.st,v2:1};S.look='';save()}
@@ -596,7 +596,7 @@ $('#app').innerHTML=`<div class="panel banner">${hero(S.wear)}<div><h2>${S.av} M
 <div class="panel"><h3>Avatar and theme</h3><p>${Object.entries(need).map(([v,n])=>pick('av',v,v,n)).join(' ')}</p><p>Website themes are in Settings.</p></div>
 <div class="panel"><h3>Achievements</h3><p>${S.ach.length} of ${ACHL.length} completed</p><button data-v="ach">See all achievements</button></div>
 <div class="panel"><h3>Best scores</h3><div class="stats">${G.filter(g=>S.best[g.id]).map(g=>stat(+S.best[g.id]||0,g.name)).join('')||'Play a game to set your first score.'}</div></div>`;
-$('#nm').value=S.name;$('#nm').onchange=e=>{S.name=e.target.value.trim()||'Player';save();push().then(publish)};if(sb){const e=document.createElement('div');$('#app>.panel').after(e);editProfile(e)}}
+$('#nm').value=S.name;$('#nm').onchange=async e=>{const i=e.target,want=i.value.trim()||'Player';if(want==S.name)return;if(cloud){i.disabled=true;const r=await Live.ask('set_name',{name:want});i.disabled=false;if(!r){i.value=S.name;return i.focus()}S.name=r;i.value=r;toast('Your name is now '+r+'.')}else S.name=want;save();push().then(publish)};if(sb){const e=document.createElement('div');$('#app>.panel').after(e);editProfile(e)}}
 let hz=0;
 const{CARS,BIKES}=Cosmetics.vehicles,ITEMS=[...CARS,...BIKES,...Cosmetics.extras];
 function drawRide(x,cx,by,s,v,lean=0){x.save();x.translate(cx,by);x.scale(s,s);x.rotate(lean);

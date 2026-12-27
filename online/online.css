@@ -83,3 +83,4 @@
 @media(min-width:900px){header{overflow-x:hidden}#lv button{max-width:100%;white-space:normal;text-align:left}}
 #app>.acts,#app>div>.acts{margin-bottom:14px}
 .chat-form[inert]{opacity:.55}dialog .sides~button,dialog .sides~.acts{margin-top:14px}#x2{white-space:nowrap!important}
+.said{margin:4px 0 10px;padding:12px 14px;border-left:3px solid var(--bad);border-radius:0 10px 10px 0;background:var(--soft);font-weight:600;overflow-wrap:anywhere}button.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent)}.own-act .acts{flex-wrap:nowrap;margin:0}.own-act button{min-height:34px;padding:5px 11px}
