@@ -1,0 +1,17 @@
+/* 3D pack opening: controls that sit on top of the picture. The picture itself is drawn by the files next to this one. */
+#cine.three{display:block;background:#020206;touch-action:none}
+#cine .cwait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;color:#ffffffb0;font:700 .85rem Sora,sans-serif;letter-spacing:.14em}
+#cine .c3{position:absolute;inset:0;cursor:grab;animation:cfade .5s}#cine .c3 canvas{display:block;width:100%!important;height:100%!important;max-width:none!important;border-radius:0;touch-action:none}
+#cine .chud{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;right:16px;display:flex;gap:10px;align-items:center;pointer-events:none}#cine .chud>*{pointer-events:auto}
+#cine .cskip{order:2;margin-left:auto;padding:8px 22px}#cine .csound{display:flex;gap:8px;align-items:center;opacity:.75;transition:opacity .2s}#cine .csound:is(:hover,:focus-within){opacity:1}
+#cine .csound input{width:96px;min-height:0;padding:0;border:0;background:none;accent-color:var(--c)}
+#cine.three button{background:#0b0a1ac0;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);backdrop-filter:blur(6px)}#cine.three button.go{background:var(--c);color:#0c0a18}
+#cine .cinfo{position:absolute;z-index:3;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);text-align:center;pointer-events:none;text-shadow:0 2px 14px #000}
+#cine .cinfo[hidden],#cine.three .cbar[hidden]{display:none}
+#cine .cinfo h2{margin:4px 0 2px;font-size:clamp(1.3rem,3.4vw,2.1rem)}#cine .cinfo p{margin:0;opacity:.85}#cine .cinfo small{opacity:.6}
+#cine .crar{display:inline-block;padding:3px 16px;border-radius:99px;background:var(--c);color:#0c0a18;font:700 .8rem Sora,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:none}
+#cine.k5 .crar{background:linear-gradient(90deg,#ffd34d,#ff4fd8,#3ee6ff)}
+#cine.three .cbar{position:absolute;z-index:3;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);margin:0;min-height:0}
+#cine.inspecting .cinfo{display:none}
+@media(max-width:640px){#cine .cinfo{bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}#cine.three .cbar button{padding:8px 13px}#cine .csound input{width:72px}}
+@media(max-height:520px){#cine .cinfo{left:auto;right:24px;bottom:90px;max-width:38vw}#cine .cinfo small{display:none}}

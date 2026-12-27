@@ -1,0 +1,76 @@
+/* What every online page needs: asking the server, being online, live updates, notices from the server, events and the owner's changes.
+   The rules are in supabase/migrations/20261228*. The page only asks and shows. See SOCIAL.md. Loaded before the main script. */
+const Live = (() => {
+  'use strict';
+  let id = '', events = [], state = { unread: 0, asks: 0 }, joined = false, stopped = false, beatTimer, started = new Set(), sale = new Map(), edges = [];
+  const tell = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
+  // Listens for as long as the node is on the page.
+  const hear = (node, name, f) => { const g = e => node.isConnected ? f(e.detail) : document.removeEventListener(name, g); document.addEventListener(name, g); };
+  // Runs again and again for as long as the node is on the page. Slower when live updates work.
+  const poll = (node, f, fast = 4000, slow = 20000) => { let t; const go = () => { t = setTimeout(async () => { if (!node.isConnected) return; if (!document.hidden) try { await f(); } catch (e) { } go(); }, joined ? slow : fast); }; go(); };
+  async function call(fn, args = {}) { const n = await Promise.race([net, new Promise(r => setTimeout(r, 12000))]); if (!n || !sb) throw new Error('offline'); return rpc(fn, args); }
+  // undefined: it failed, and the player has been told why.
+  async function ask(fn, args) { try { return (await call(fn, args)) ?? null; } catch (e) { toast(explain(e)); } }
+
+  /* ---------- being online ---------- */
+  async function beat() {
+    clearTimeout(beatTimer); if (stopped) return; beatTimer = setTimeout(beat, 45000); if (document.hidden && state.now) return; let r; try { r = await call('beat', { playing: document.body.classList.contains('playing') ? voice : '' }); } catch (e) { if (e.message == 'signed out') { stopped = true; cloud = null; await sb.auth.signOut({ scope: 'local' }).catch(() => { }); localStorage.removeItem(KEY); location.reload(); } return; }
+    if (r.state != 'active') return barred(r); state = r; badges(); r.inbox.forEach(news); if (r.inbox.length) call('inbox_seen', { upto: r.inbox.at(-1).id }).catch(() => { }); tell('social');
+  }
+  function badges() { for (const [v, n] of [['net', state.asks], ['msgs', state.unread]]) { const b = $(`header [data-v=${v}]`); if (b) { b.dataset.n = n > 99 ? '99+' : n || ''; b.setAttribute('aria-label', b.textContent + (n ? ', ' + n + ' new' : '')); } } }
+  function barred(r) {
+    stopped = true; if (document.body.classList.contains('playing')) visit(home, 'home'); const d = el('dialog', document.body); d.className = 'sheet barred'; el('h2', d, r.state == 'banned' ? 'This account is banned' : 'This account is suspended');
+    el('p', d, r.state == 'suspended' ? 'You can play again on ' + new Date(r.until).toLocaleString() + '.' : 'You cannot play with this account any more.'); if (r.reason) el('p', d, 'Reason: ' + r.reason); el('button', d, 'Sign out').onclick = async () => { cloud = null; await sb.auth.signOut({ scope: 'local' }); localStorage.removeItem(KEY); location.reload(); }; d.oncancel = e => e.preventDefault(); d.showModal();
+  }
+  function news(i) {
+    const d = i.data, who = d.name, fresh = async () => { await pull().catch(() => { }); syncHub(); };
+    const t = { friend_ask: [who + ' wants to be your friend.', 'friend'], friend_yes: [who + ' accepted your friend request.', 'friend'], trade_ask: [who + ' wants to trade with you.', 'trade'], trade_open: [who + ' opened the trade.', 'trade'], trade_no: ['The trade with ' + who + ' was cancelled.', 'trade'], trade_done: ['Your trade with ' + who + ' is complete.', 'trade'],
+      gift: [who + ' sent you a gift. Open it under Friends, Gifts.', 'gift'], gift_opened: [who + ' opened your gift.', 'gift'], item: [(d.give ? 'You received ' : 'This item was removed from your account: ') + nameOf(d.item) + '.', 'cosmetic'], grant: ['The owner changed your balance: ' + [d.arc && d.arc.toLocaleString() + ' ARC', d.gems && d.gems.toLocaleString() + ' Gems'].filter(Boolean).join(', ') + (d.why ? '. ' + d.why : '.'), 'arc'],
+      report: ['Your report was reviewed. ' + (d.answer || 'Thank you for telling us.'), 'system'], login: [(d.odd ? 'New sign-in from a place and device we have not seen before: ' : 'New sign-in: ') + d.device + '. If this was not you, sign it out under Account.', 'security'] }[i.kind];
+    if (t) notify(t[0], t[1], { important: i.kind == 'gift' || i.kind == 'trade_ask' || !!d.odd }); if (['trade_done', 'item', 'grant'].includes(i.kind)) fresh(); tell('news', i);
+  }
+  function join() {
+    const seen = () => { clearTimeout(join.t); join.t = setTimeout(beat, 250); };
+    sb.channel('me-' + id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inbox', filter: 'player_id=eq.' + id }, seen)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'recipient=eq.' + id }, p => { tell('message', p.new); if (p.eventType == 'INSERT') seen(); }).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: 'sender=eq.' + id }, p => tell('message', p.new))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chats', filter: 'friend_id=eq.' + id }, p => tell('chat', p.new)).subscribe(s => joined = s == 'SUBSCRIBED');
+  }
+
+  /* ---------- events and the owner's changes ---------- */
+  const running = () => events.filter(e => e.on && serverNow() < Date.parse(e.ends_at));
+  async function loadEvents() {
+    const r = await call('events_state'); events = r.events; edges = events.flatMap(e => [Date.parse(e.starts_at), Date.parse(e.ends_at)]).filter(t => t > r.now); sale = new Map(); for (const e of running()) for (const i of e.items) sale.set(i.item, Math.min(i.price, sale.get(i.item) ?? Infinity));
+    for (const e of running()) { const k = 'e' + e.id.slice(0, 8); if (!started.has(k)) { started.add(k); if (!S.seen.includes(k)) { S.seen = [...S.seen, k].slice(-100); save(); notify(e.say || e.name + ' has started. See it under Events.', 'system'); } } } tell('events'); return events;
+  }
+  const left = t => { const d = Date.parse(t) - serverNow(); return span(d); };
+  setInterval(() => { document.querySelectorAll('[data-end]').forEach(e => { const x = left(e.dataset.end); if (e.textContent != x) e.textContent = x; }); if (edges.some(t => t <= serverNow())) { edges = []; setTimeout(() => { loadEvents().catch(() => { }); syncHub(); }, 1200); } }, 1000);
+  function config(c) {
+    if (!c) return; PREMIUM = +c.settings.premium_price; c.packs.forEach(([price, sell], r) => Object.assign(PACKS[r], { price, sell }));
+    for (const [k, v] of Object.entries(c.items)) { const i = byKey.get(k); if (!i) continue; i.r = v.r; i.off = !v.on; if (v.price != null) { if (i.price > 0) i.price = v.price; else i.cost = v.price; } if (v.gems) i.gems = v.gems; }
+  }
+  function banner(to) { for (const e of running()) { const b = el('button', to); b.className = 'evbar ev-' + e.look; el('strong', b, e.name); el('span', b, eventPerks(e)); const s = el('small', b, 'Ends in '); el('b', s).dataset.end = e.ends_at; b.onclick = () => visit(eventsPage, 'events'); } }
+
+  async function start(n) {
+    if (!n || !sb) return; id = n.id; await beat(); if (stopped || !state.now) return; join(); loadEvents().then(() => tell('hub')).catch(() => { }); call('note_login').catch(() => { });
+    new MutationObserver(() => { clearTimeout(join.p); join.p = setTimeout(beat, 1500); }).observe(document.body, { attributeFilter: ['class'] }); document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
+  }
+  addEventListener('DOMContentLoaded', () => net.then(start));
+  return { call, ask, hear, poll, beat, config, banner, loadEvents, running, left, price: i => sale.size ? sale.get(Cosmetics.key(i)) : undefined, get id() { return id; }, get events() { return events; }, get state() { return state; }, get joined() { return joined; }, read: n => { state = { ...state, unread: Math.max(0, state.unread - n) }; badges(); } };
+})();
+
+/* ---------- small shared pieces ---------- */
+Object.assign(window, {
+  // A dialog over the page. The browser keeps the focus inside and closes it with Escape.
+  sheet(title, build) { const d = el('dialog', document.body); d.className = 'sheet'; const top = el('div', d); top.className = 'sheet-top'; el('h2', top, title); const x = el('button', top, '✕'); x.setAttribute('aria-label', 'Close'); x.onclick = () => d.close(); d.onclose = () => d.remove(); d.onclick = e => { if (e.target == d) d.close(); }; const box = el('div', d); build(box, () => d.close()); d.showModal(); Motion.pop(d); return d; },
+  ago(t) { const s = Math.max(0, (serverNow() - Date.parse(t)) / 1000); return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : s < 86400 * 14 ? Math.round(s / 86400) + (s < 129600 ? ' day ago' : ' days ago') : new Date(t).toLocaleDateString(); },
+  segments(to, list, now, pick, key) { const p = el('p', to); p.className = 'set-tabs seg'; list.forEach(([k, n, badge]) => { const b = el('button', p, n); if (badge) el('i', b, badge).className = 'dotn'; if (k == now) b.className = 'go'; b.setAttribute('aria-pressed', k == now); b.onclick = () => { if (k != now) { Motion.fresh(); pick(k); } }; }); Motion.tabs(p, p.querySelector('.go'), key); return p; },
+  wait(to, text = 'Loading…') { return Motion.loading(el('p', to, text)); },
+  // Loads and draws, or says what went wrong and offers to try again.
+  async load(to, fn, args, draw) { const w = wait(to); let r; try { r = await Live.call(fn, args); } catch (e) { if (!to.isConnected) return; w.remove(); const p = el('p', to, explain(e) + ' '); p.className = 'notice'; el('button', p, 'Try again').onclick = () => { p.remove(); load(to, fn, args, draw); }; return; } if (!to.isConnected) return; w.remove(); draw(r); },
+  empty(to, title, text, label, go) { const d = el('div', to); d.className = 'empty'; el('strong', d, title); el('p', d, text); if (label) { const b = el('button', d, label); b.className = 'go'; b.onclick = go; } return d; },
+  // One line icons for the online pages.
+  icon(name) { return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${{ chat: '<path d="M4 5h16v11h-8l-4.500 4v-4H4z"/>', add: '<circle cx="10" cy="8" r="3.500"/><path d="M3.500 20c0-4 2.800-6 6.500-6 1.400 0 2.700.3 3.700.9M18 14v6M15 17h6"/>', trade: '<path d="M4 8h13l-3.500-3.500M20 16H7l3.500 3.500"/>', gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C11 3.500 6.500 3 6.500 5.300 6.500 7 9 7 12 7zM12 7c1-3.500 5.500-4 5.500-1.700C17.500 7 15 7 12 7z"/>', more: '<path d="M6 9.500l6 6 6-6"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c0-4.500 3.300-6.500 7.500-6.500s7.500 2 7.500 6.500"/>', draw: '<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/>', remove: '<circle cx="10" cy="8" r="3.500"/><path d="M3.500 20c0-4 2.800-6 6.500-6 1.400 0 2.700.3 3.700.9M15 17h6"/>', block: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>', flag: '<path d="M5.500 21V4h12l-2.500 4.500 2.500 4.500h-12"/>', send: '<path d="M4 12L20.500 4 15 20.500l-3.500-7z"/>', smile: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14c1.800 2.500 5.200 2.500 7 0M9 9.500v.2M15 9.500v.2"/>', brush: '<path d="M20 4L10.500 13.500M9 13c-3 0-2.500 4-5.500 5 3 2.500 8.500 2 8.500-2 0-1.700-1.300-3-3-3z"/>', back: '<path d="M14.500 5.500L8 12l6.500 6.500"/>', edit: '<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/>' }[name]}</svg>`; },
+  act(to, name, text, run, cls = '') { const b = el('button', to); b.innerHTML = icon(name); el('span', b, text); b.className = 'act ' + cls; b.onclick = e => { e.stopPropagation(); run(b); }; return b; },
+});
+// The Owner Dashboard is only loaded when the server says this is the owner. The server checks again on every request.
+async function dashboard() { stop(); const app = $('#app'); app.replaceChildren(); el('h2', app, 'Owner Dashboard'); const w = wait(app); if (!await checkOwner()) { w.remove(); el('p', app, 'Only the owner can open this page.').className = 'notice'; return; } if (!window.ownerPage) await new Promise(r => { const s = document.createElement('script'); s.src = 'online/owner.js?v=1'; s.onload = s.onerror = r; document.head.append(s); }); if (!w.isConnected) return; window.ownerPage ? ownerPage() : w.replaceWith('The dashboard could not be loaded. Reload the page.'); }
