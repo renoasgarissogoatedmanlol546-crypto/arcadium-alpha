@@ -37,8 +37,7 @@ function reportPage() {
   const grid = el('div', app); grid.className = 'rp'; const main = el('section', grid), side = el('div', grid); main.className = 'panel';
   load(side, 'report_state', {}, st => {
     const start = () => {
-      main.replaceChildren(); el('h3', main, 'Who do you want to report?'); const bar = el('form', main), q = el('input', bar), go = el('button', bar, 'Find player'), err = el('p', main); bar.className = 'rp-find'; q.type = 'search'; q.placeholder = 'Username or friend code'; q.setAttribute('aria-label', q.placeholder); err.className = 'warn'; err.setAttribute('role', 'alert');
-      bar.onsubmit = async e => { e.preventDefault(); const v = q.value.trim(); if (!v) return; go.disabled = true; err.textContent = ''; try { const p = await Live.call('profile_of', { who: v }); if (p.relation == 'self') err.textContent = 'That is your own account.'; else pick(p); } catch (x) { err.textContent = explain(x); } go.disabled = false; };
+      main.replaceChildren(); el('h3', main, 'Who do you want to report?'); playerSearch(main, { label: 'Find the player', hint: 'Start typing the username.', pick });
       const list = (title, l, note) => { if (!l.length) return; el('h4', main, title); const g = el('div', main); g.className = 'rp-people'; l.forEach(p => { const b = el('button', g); face(b, p, 44); const t = el('span', b); el('strong', t, p.name); el('small', t, note(p)); b.onclick = () => pick(p); }); };
       const met = new Set(st.met.map(p => p.id)); list('Played with you lately', st.met, p => ago(p.met)); const friends = el('div', main); if (!st.met.length) el('p', friends, 'Players you meet in online matches appear here.').className = 'sub';
       Live.call('friends_state').then(d => { if (friends.isConnected) list('Friends', d.friends.filter(p => !met.has(p.id)).slice(0, 12), p => stateText(p) || 'Friend'); }, () => { });

@@ -1,6 +1,7 @@
 /* ARCADIUM motion system. Every animation on the site goes through this file; see MOTION.md.
    GSAP runs timelines, the spring solver runs anything the pointer touches, one canvas draws all particles.
-   Without GSAP, on Low graphics or with reduced motion, every call jumps straight to its end state. */
+   Without GSAP, on Low graphics or with reduced motion, every call jumps straight to its end state.
+   The player can also switch off single kinds of animation (KINDS in settings.js): quiet(kind) here, data-off on <html> in CSS. */
 window.Motion = (() => {
   'use strict';
   const g = window.gsap;
@@ -18,8 +19,10 @@ window.Motion = (() => {
   /* ---------- quality ---------- */
   const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
   let level = { bits: 1, max: 220, tilt: true, webgl: true };
-  const calm = () => calmQuery.matches;
-  const still = () => !g || calm() || !level.bits;
+  let off = {}, eased = false; // what the player switched off, and their own Reduced Motion
+  const calm = () => eased || calmQuery.matches, on = kind => !off[kind];
+  const still = () => !g || calm() || !level.bits, quiet = kind => still() || !!off[kind];
+  function prefs(kinds, reduced) { const root = document.documentElement, list = Object.keys(kinds).filter(k => kinds[k]).join(' '); if (list == root.dataset.off && reduced == eased) return; off = { ...kinds }; eased = reduced; root.classList.toggle('calm', reduced); root.dataset.off = list; rest(); }
   const setQuality = l => { level = l; if (still()) rest(); };
 
   /* ---------- easing ---------- */
@@ -123,7 +126,7 @@ window.Motion = (() => {
   }
   function cool() { parts.length = 0; if (!cv) return; g.ticker.remove(paint); cv.remove(); cv = cx = null; }
   function emit(list) {
-    if (still()) return; const room = level.max - parts.length; if (room <= 0) return;
+    if (quiet('bits')) return; const room = level.max - parts.length; if (room <= 0) return;
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'motes'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv); cx = cv.getContext('2d'); fit(); }
     const idle = !parts.length; for (const p of list.slice(0, room)) parts.push({ age: 0, life: 1, wait: 0, vx: 0, vy: 0, g: 900, drag: 1.6, rot: 0, vr: 0, spin: Math.random() * 6, vs: 0, size: 12, color: '#ffd34d', ...p });
     if (idle && parts.length) g.ticker.add(paint);
@@ -140,7 +143,7 @@ window.Motion = (() => {
   const middle = e => { const r = (typeof e == 'string' ? document.querySelector(e) : e)?.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; };
   // coins arc from one element to another; the target bounces as the first one lands
   function coins(from, to, n = 14) {
-    const a = middle(from), b = middle(to); if (!a || !b || still()) return; const target = typeof to == 'string' ? document.querySelector(to) : to;
+    const a = middle(from), b = middle(to); if (!a || !b || quiet('bits')) return; const target = typeof to == 'string' ? document.querySelector(to) : to;
     emit(Array.from({ length: Math.round(n * Math.min(1.4, level.bits)) }, (_, i) => ({ shape: 'coin', x0: a[0], y0: a[1], cx: (a[0] + b[0]) / 2 + rnd(-140, 140), cy: Math.min(a[1], b[1]) - rnd(40, 200), to: b, life: rnd(.6, .85), wait: i * .035, vs: rnd(8, 15), size: rnd(7, 10), done: i ? undefined : () => spring(target, { sx: 1, sy: 1 }, 'release', { kick: { sx: 4, sy: 4 } }) })));
   }
 
@@ -148,55 +151,55 @@ window.Motion = (() => {
   const track = els => { for (const e of els) { tracked.add(e); awake.delete(e); state.delete(e); } return els; };
   const free = els => () => els.forEach(e => tracked.delete(e));
   function reveal(els, o = {}) {
-    els = [...els]; if (still() || !els.length) return;
+    els = [...els]; if (quiet('page') || !els.length) return;
     track(els); els.forEach((e, i) => g.fromTo(e, { willChange: 'transform' /* one layer: scaling must not repaint the drawing on each frame */, y: o.y ?? 26, scale: .965, ...(o.solid ? {} : { opacity: 0 }) }, { y: 0, scale: 1, opacity: 1, duration: config.dur.slow, delay: (o.delay || 0) + Math.min(i, config.staggerMax) * config.stagger, ease: 'arcOut', overwrite: true, clearProps: 'transform,opacity,willChange', onComplete: () => { tracked.delete(e); glint(e); } }));
   }
   function pop(els, o = {}) {
-    els = [...(els.length === undefined || els.nodeType ? [els] : els)]; if (still() || !els.length) return;
+    els = [...(els.length === undefined || els.nodeType ? [els] : els)]; if (quiet(o.kind || 'other') || !els.length) return;
     track(els); g.fromTo(els, { y: o.y ?? 18, scale: o.scale ?? .9, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .55, stagger: o.stagger ?? .04, delay: o.delay || 0, ease: 'arcSoft', overwrite: true, clearProps: 'transform,opacity', onComplete: free(els) });
   }
   const tierOf = e => +(/(?:^|\s)r([0-5])(?:\s|$)/.exec(e.className)?.[1] ?? 0);
-  function glint(e) { if (still() || !config.rarity[tierOf(e)].glint || !e.matches('.cab,.item')) return; const i = document.createElement('i'); i.className = 'glint'; i.style.opacity = config.rarity[tierOf(e)].glint; e.prepend(i); g.fromTo(i, { xPercent: -130 }, { xPercent: 130, duration: .9, ease: 'power2.inOut', onComplete: () => i.remove() }); }
+  function glint(e) { if (quiet('bits') || !config.rarity[tierOf(e)].glint || !e.matches('.cab,.item')) return; const i = document.createElement('i'); i.className = 'glint'; i.style.opacity = config.rarity[tierOf(e)].glint; e.prepend(i); g.fromTo(i, { xPercent: -130 }, { xPercent: 130, duration: .9, ease: 'power2.inOut', onComplete: () => i.remove() }); }
   function modal(box, panel) {
-    if (still()) return; const kids = panel ? [panel] : [...box.children]; track([box, ...kids]);
+    if (quiet('other')) return; const kids = panel ? [panel] : [...box.children]; track([box, ...kids]);
     g.fromTo(box, { opacity: 0 }, { opacity: 1, duration: config.dur.fast, clearProps: 'opacity', onComplete: free([box]) }); pop(kids, { y: 26, scale: panel ? .8 : .94 });
   }
   // plays an exit, then removes. The element gives up its id and input at once so a new one can open immediately.
-  function out(e, done, { keepId, ...o } = {}) {
-    const end = () => { e.remove(); sweep(); done?.(); }; if (still()) return end();
+  function out(e, done, { keepId, kind = 'other', ...o } = {}) {
+    const end = () => { e.remove(); sweep(); done?.(); }; if (quiet(kind)) return end();
     if (!keepId) e.removeAttribute('id'); e.inert = true; e.style.pointerEvents = 'none'; g.killTweensOf([e, ...e.children]); track([e]);
     g.to(e, { opacity: 0, duration: .2, ease: 'power2.in', ...o, onComplete: () => { tracked.delete(e); end(); } });
   }
-  function fadeCopy(e) { if (still()) return; const c = e.cloneNode(true); e.after(c); out(c); }
+  function fadeCopy(e) { if (quiet('other')) return; const c = e.cloneNode(true); e.after(c); out(c); }
 
   /* ---------- pages ---------- */
   let freshUntil = 0, way = 1; const fresh = (ms = 2000) => freshUntil = performance.now() + ms;
   // moves the old page into an inert layer that slides away while the new one is built underneath
   function leave(app, direction = 1) {
     way = direction; fresh(); document.querySelectorAll('.ghost').forEach(x => x.remove());
-    if (still() || !app.firstChild) return; const r = app.getBoundingClientRect(), x = document.createElement('main');
+    if (quiet('page') || !app.firstChild) return; const r = app.getBoundingClientRect(), x = document.createElement('main');
     x.className = 'ghost'; x.inert = true; x.setAttribute('aria-hidden', 'true'); x.append(...app.childNodes); x.querySelectorAll('[id]').forEach(e => e.closest('svg') || e.removeAttribute('id'));
     Object.assign(x.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: Math.max(0, innerHeight - r.top) + 'px' }); document.body.append(x);
     track([x]); g.to(x, { opacity: 0, y: -26 * way, scale: .985, duration: .2, ease: 'power2.in', onComplete: () => { x.remove(); sweep(); } });
   }
-  function enter(app) { fresh(); if (still()) return; track([app]); g.fromTo(app, { opacity: 0, y: 34 * way }, { opacity: 1, y: 0, duration: config.dur.page, delay: .06, ease: 'arcOut', overwrite: true, clearProps: 'transform,opacity', onComplete: free([app]) }); }
+  function enter(app) { fresh(); if (quiet('page')) return; track([app]); g.fromTo(app, { opacity: 0, y: 34 * way }, { opacity: 1, y: 0, duration: config.dur.page, delay: .06, ease: 'arcOut', overwrite: true, clearProps: 'transform,opacity', onComplete: free([app]) }); }
 
   // re-renders a list and glides surviving items from their old places to their new ones
-  function shuffle(selector, key, render) {
+  function shuffle(selector, key, render, kind = 'other') {
     let box = document.querySelector(selector); const had = box?.children.length;
     const vis = r => r.bottom > -200 && r.top < innerHeight + 200, was = new Map();
-    if (!still() && had) for (const e of box.children) { const k = key(e), r = e.getBoundingClientRect(); if (k && vis(r)) was.set(k, r); }
-    render(); box = document.querySelector(selector); if (still() || !had || !box) return; const moves = [], fresh = [];
+    if (!quiet(kind) && had) for (const e of box.children) { const k = key(e), r = e.getBoundingClientRect(); if (k && vis(r)) was.set(k, r); }
+    render(); box = document.querySelector(selector); if (quiet(kind) || !had || !box) return; const moves = [], fresh = [];
     for (const e of box.children) { const k = key(e), r = e.getBoundingClientRect(); if (!k || !vis(r)) continue; const o = was.get(k); if (!o) fresh.push(e); else if (Math.abs(o.left - r.left) + Math.abs(o.top - r.top) > 2) moves.push([e, o.left - r.left, o.top - r.top]); }
     track(moves.map(m => m[0])); moves.forEach(([e, x, y]) => g.fromTo(e, { x, y }, { x: 0, y: 0, duration: .55, ease: 'arcSoft', overwrite: true, clearProps: 'transform', onComplete: free([e]) }));
-    if (fresh.length) pop(fresh, { stagger: .02 });
+    if (fresh.length) pop(fresh, { stagger: .02, kind });
   }
 
   /* ---------- tabs: the highlight slides from the old choice to the new one ---------- */
   const pills = new Map();
   function tabs(bar, active, key) {
     const old = pills.get(key); if (old) { old.watch.disconnect(); g?.killTweensOf(old.pill); old.pill.remove(); old.bar.classList.remove('gliding'); pills.delete(key); }
-    if (still() || !active) return;
+    if (quiet('other') || !active) return;
     const pill = document.createElement('i'), box = () => ({ x: active.offsetLeft, y: active.offsetTop, width: active.offsetWidth, height: active.offsetHeight }); pill.className = 'pill'; pill.setAttribute('aria-hidden', 'true');
     bar.classList.add('gliding'); bar.append(pill); const to = box(), from = old && old.at;
     if (from && (from.x != to.x || from.y != to.y)) { g.set(pill, from); const move = { ...to }; /* an unchanged size is left alone: writing it costs a layout on every frame */ for (const k in move) if (move[k] == from[k]) delete move[k]; g.to(pill, { ...move, duration: .5, ease: 'arcSoft' }); const side = Math.abs(to.x - from.x) > Math.abs(to.y - from.y); g.fromTo(pill, { [side ? 'scaleY' : 'scaleX']: .82 }, { [side ? 'scaleY' : 'scaleX']: 1, duration: .5, ease: 'arcSpring' }); } else g.set(pill, to);
@@ -207,10 +210,10 @@ window.Motion = (() => {
   /* ---------- numbers and bars ---------- */
   // 1,000,000 looks the same on every computer, whatever its language. The counting below depends on the commas.
   const plain = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function (l, o) { return plain.call(this, l && l.length !== 0 ? l : 'en-US', o); };
-  const shown = {}, running = {};
-  function count(e, to, key, format = n => Math.round(n).toLocaleString()) {
+  const shown = {}, running = {}, kindOf = { arc: 'money', gem: 'money', level: 'level' };
+  function count(e, to, key, format = n => Math.round(n).toLocaleString(), kind = kindOf[key] || 'other') {
     const from = key in shown ? shown[key] : key ? to : 0; if (key) { running[key]?.kill(); shown[key] = to; }
-    if (still() || from == to || !e) { if (e) e.textContent = format(to); return; }
+    if (quiet(kind) || from == to || !e) { if (e) e.textContent = format(to); return; }
     const n = { v: from }; e.textContent = format(from); if (key) shown[key] = from;
     const w = g.to(n, { v: to, duration: Math.min(1.1, .45 + Math.log10(1 + Math.abs(to - from)) * .13), ease: 'power3.out', onUpdate: () => { e.textContent = format(n.v); if (key) shown[key] = n.v; }, onComplete: () => { e.textContent = format(to); if (key) shown[key] = to; } });
     if (key) { running[key] = w; if (to > from) spring(e, { sx: 1, sy: 1 }, 'release', { kick: { sx: 6, sy: 6 } }); }
@@ -219,16 +222,16 @@ window.Motion = (() => {
   function tally(b) { const t = b.textContent; if (/^[\d,]{2,}$/.test(t) && !still()) count(b, +t.replace(/,/g, ''))?.eventCallback('onComplete', () => b.textContent = t); }
   let barWas;
   function progress(i, rank, pct) { // fills up; on a new rank it fills to the end, flashes, and starts again
-    const was = barWas; barWas = { rank, pct }; i.style.width = pct + '%'; if (still() || !was || (was.rank == rank && was.pct == pct)) return; g.killTweensOf(i);
+    const was = barWas; barWas = { rank, pct }; i.style.width = pct + '%'; if (quiet('level') || !was || (was.rank == rank && was.pct == pct)) return; g.killTweensOf(i);
     if (rank > was.rank) g.timeline().fromTo(i, { width: was.pct + '%' }, { width: '100%', duration: .4, ease: 'power2.in' }).fromTo(i, { filter: 'brightness(3)' }, { filter: 'brightness(1)', duration: .3, clearProps: 'filter' }).fromTo(i, { width: '0%' }, { width: pct + '%', duration: .7, ease: 'arcOut' }, '<');
     else g.fromTo(i, { width: was.pct + '%' }, { width: pct + '%', duration: .8, ease: 'arcOut' });
   }
 
   /* ---------- notices ---------- */
-  function noteIn(c, special) { if (still()) return; track([c]); g.fromTo(c, { x: 140, rotation: 4, opacity: 0 }, { x: 0, rotation: 0, opacity: 1, duration: .7, ease: 'arcSoft', clearProps: 'transform,opacity', onComplete: free([c]) }); g.fromTo(c.firstElementChild, { scale: 0, rotation: -50 }, { scale: 1, rotation: 0, duration: .8, delay: .14, ease: 'arcSpring', clearProps: 'transform' }); if (special) { const i = document.createElement('u'); i.className = 'glint'; c.append(i); g.fromTo(i, { xPercent: -130 }, { xPercent: 130, duration: 1, delay: .3, ease: 'power2.inOut', onComplete: () => i.remove() }); } }
-  const noteOut = (c, done) => out(c, done, { x: 90, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -10, duration: .3, ease: 'arcIn' });
+  function noteIn(c, special) { if (!quiet('slide')) { track([c]); g.fromTo(c, { x: 140, rotation: 4, opacity: 0 }, { x: 0, rotation: 0, opacity: 1, duration: .7, ease: 'arcSoft', clearProps: 'transform,opacity', onComplete: free([c]) }); } if (quiet('notes')) return; g.fromTo(c.firstElementChild, { scale: 0, rotation: -50 }, { scale: 1, rotation: 0, duration: .8, delay: .14, ease: 'arcSpring', clearProps: 'transform' }); if (special) { const i = document.createElement('u'); i.className = 'glint'; c.append(i); g.fromTo(i, { xPercent: -130 }, { xPercent: 130, duration: 1, delay: .3, ease: 'power2.inOut', onComplete: () => i.remove() }); } }
+  const noteOut = (c, done) => out(c, done, { x: 90, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -10, duration: .3, ease: 'arcIn', kind: 'slide' });
   function banner(o) {
-    if (still()) return setTimeout(() => o.remove(), 2400);
+    if (quiet('notes')) return setTimeout(() => o.remove(), 2400);
     const s = scope(o); s.timeline({ onComplete: () => { o.remove(); s.kill(); } }).set(o, { xPercent: -50 }).fromTo(o, { y: -110, scale: .7, rotationX: -70, transformPerspective: 700, opacity: 0 }, { y: 0, scale: 1, rotationX: 0, opacity: 1, duration: .8, ease: 'arcSpring' }).fromTo(o.children, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: .4, stagger: .08, ease: 'arcOut' }, .12).call(() => { const r = o.getBoundingClientRect(); burst(r.left + r.width / 2, r.bottom - 8, ['spark'], 22, false, ['#ffd34d', '#fff', '#ff8a5c']); }, null, .2).to(o, { y: -120, scale: .9, opacity: 0, duration: .35, ease: 'arcIn' }, 2.5);
   }
   function loading(e) { const d = document.createElement('i'); d.className = 'dots'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<i></i><i></i><i></i>'; e.prepend(d); return e; }
@@ -239,7 +242,7 @@ window.Motion = (() => {
   const lamp = () => { if (!sheen) { sheen = document.createElement('i'); sheen.className = 'sheen'; } return sheen; };
   const drop = () => { if (card) { spring(card, { y: 0, x: 0, rx: 0, ry: 0 }); sheen?.remove(); card = null; } };
   document.addEventListener('pointerover', e => {
-    if (!mouse(e) || still()) return; const t = e.target; if (!t.closest || t.closest(NOT)) return;
+    if (!mouse(e) || quiet('hover')) return; const t = e.target; if (!t.closest || t.closest(NOT)) return;
     const c = t.closest(CARD) || t.closest(ROW), b = t.closest('button:not(:disabled)');
     if (c != card) { drop(); if (c) { card = c; const row = c.matches(ROW); spring(c, row ? { x: 5 } : { y: config.lift.card }); if (!row && level.tilt) { lamp().className = 'sheen r' + tierOf(c); c.prepend(sheen); } } }
     if (b != hoverBtn) { if (hoverBtn) spring(hoverBtn, { x: 0, y: 0 }); hoverBtn = b && b != c ? b : null; if (hoverBtn) spring(hoverBtn, hoverBtn.closest('header') ? { x: 4 } : { y: config.lift.button }); }
@@ -247,11 +250,11 @@ window.Motion = (() => {
   document.documentElement.addEventListener('pointerleave', () => { drop(); if (hoverBtn) { spring(hoverBtn, { x: 0, y: 0 }); hoverBtn = null; } });
   document.addEventListener('pointermove', e => {
     if (!mouse(e) || still() || !level.tilt) return;
-    if (ambient?.isConnected) spring(ambient, { x: (e.clientX / innerWidth - .5) * -50, y: (e.clientY / innerHeight - .5) * -36 }, 'drift');
-    if (!card || card.matches(ROW)) return; const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5, soft = Math.min(1, 260 / r.width);
+    if (ambient?.isConnected && on('world')) spring(ambient, { x: (e.clientX / innerWidth - .5) * -50, y: (e.clientY / innerHeight - .5) * -36 }, 'drift');
+    if (!card || card.matches(ROW) || !on('hover')) return; const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5, soft = Math.min(1, 260 / r.width);
     spring(card, { rx: -y * config.tilt * soft, ry: x * config.tilt * soft, y: config.lift.card }, 'tilt'); if (sheen) sheen.style.transform = `translate(${(x * r.width).toFixed(1)}px,${(y * r.height).toFixed(1)}px)`;
   }, { passive: true });
-  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('button:not(:disabled)'); if (!b || e.button || b.closest(NOT)) return; held = b; spring(b, { sx: .95, sy: .92 }, 'press'); });
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('button:not(:disabled)'); if (!b || e.button || b.closest(NOT) || quiet('press')) return; held = b; spring(b, { sx: .95, sy: .92 }, 'press'); });
   const letGo = () => { if (held) { spring(held, { sx: 1, sy: 1 }, 'release'); held = null; } };
   for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, letGo);
 
@@ -285,7 +288,7 @@ window.Motion = (() => {
       const isFresh = performance.now() < freshUntil, near = []; let gone = false;
       for (const r of records) { if (r.removedNodes.length) gone = true; for (const node of r.addedNodes) {
         if (node.nodeType != 1 || !node.isConnected || node.closest('.stage') || node.matches('.sheen,.glint,.pill')) continue;
-        for (const e of [node, ...node.querySelectorAll('svg,.r5,' + selector)]) { if (e.tagName == 'svg' ? e.querySelector('.ca,.fx,.az-dash,.az-twinkle,[class*=cf-]') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !still() && e.matches(selector)) near.push(e); }
+        for (const e of [node, ...node.querySelectorAll('svg,.r5,' + selector)]) { if (e.tagName == 'svg' ? e.querySelector('.ca,.fx,.az-dash,.az-twinkle,[class*=cf-]') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !quiet('page') && e.matches(selector)) near.push(e); }
       } }
       if (near.length) { const rects = near.map(e => e.getBoundingClientRect().top), now = near.filter((e, i) => rects[i] < innerHeight); near.forEach((e, i) => rects[i] >= innerHeight && seen.observe(e)); now.forEach(e => e.querySelectorAll(':scope>b').forEach(tally)); reveal(now, { delay: .05 }); }
       if (gone && g) sweep();
@@ -296,6 +299,6 @@ window.Motion = (() => {
   let loading3d;
   const load3d = () => loading3d = loading3d || new Promise((done, no) => { if (still() || !level.webgl || !window.THREE) { loading3d = null; return done(); } const s = document.createElement('script'); s.src = 'motion3d.js?v=3'; s.onload = done; s.onerror = () => { loading3d = null; s.remove(); no(new Error('Could not load motion3d.js')); }; document.head.append(s); }); // no time limit here: a slow connection must not switch 3D off
 
-  return { config, calm, still, setQuality, get level() { return level; }, cap: fps => g?.ticker.fps(fps || 240), eases, cssSpring, scope, sweep, anim, spring, burst, coins, middle, reveal, pop, glint, modal, out, fadeCopy, leave, enter, fresh, shuffle, tabs, count, progress, noteIn, noteOut, banner, loading, inspect, watch, load3d,
+  return { config, calm, still, on, quiet, prefs, get device() { return calmQuery.matches; }, setQuality, get level() { return level; }, cap: fps => g?.ticker.fps(fps || 240), eases, cssSpring, scope, sweep, anim, spring, burst, coins, middle, reveal, pop, glint, modal, out, fadeCopy, leave, enter, fresh, shuffle, tabs, count, progress, noteIn, noteOut, banner, loading, inspect, watch, load3d,
     stats: () => ({ tweens: g ? g.globalTimeline.getChildren().length : 0, springs: awake.size, particles: parts.length, scopes: scopes.size, tracked: tracked.size }) };
 })();

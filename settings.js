@@ -24,7 +24,7 @@ function themeRoom(box) {
       const b = el('button', grid), scr = el('span', b), cv = el('canvas', scr), mini = el('span', scr); b.className = 'set-theme'; b.setAttribute('aria-pressed', S.site == t.id); scr.className = 'scr'; mini.className = 'mini'; mini.innerHTML = '<i></i><i></i><i></i>'; el('span', b, t.name).className = 'nm';
       cv.width = 320; cv.height = 190; cv.setAttribute('aria-hidden', 'true'); scr.style.cssText = `--tb:${t.bg};--tb2:${t.bg2};--tc:${t.card};--ta:${t.a}`; const x = { t, b, cv }; cards.push(x); if (!t.live) cv.remove();
       b.onclick = () => { S.site = t.id; save(); hud(); cards.forEach(c => c.b.setAttribute('aria-pressed', c.t.id == S.site)); };
-      if (t.live) { let raf = 0, clock = 40, last = 0; const go = () => { if (!raf && !Motion.still()) { last = performance.now(); raf = requestAnimationFrame(step); } }, step = now => { raf = 0; if (!b.isConnected || !(b.matches(':hover') || b.matches(':focus-visible'))) return; if (now - last > 30) { clock += Math.min(.1, (now - last) / 1000); last = now; paint(x, clock); } raf = requestAnimationFrame(step); }; b.onpointerenter = b.onfocus = go; }
+      if (t.live) { let raf = 0, clock = 40, last = 0; const go = () => { if (!raf && !Motion.quiet('world')) { last = performance.now(); raf = requestAnimationFrame(step); } }, step = now => { raf = 0; if (!b.isConnected || !(b.matches(':hover') || b.matches(':focus-visible'))) return; if (now - last > 30) { clock += Math.min(.1, (now - last) / 1000); last = now; paint(x, clock); } raf = requestAnimationFrame(step); }; b.onpointerenter = b.onfocus = go; }
     }
   };
   group('Live themes', Motion.still() ? 'These move on Medium graphics and higher. On Low graphics or with reduced motion you see a still picture.' : 'The whole background moves, and follows your pointer a little. It pauses while you play.', Themes.all.filter(t => t.live));
@@ -36,7 +36,7 @@ function themeRoom(box) {
 function gfxRoom(box) {
   const p = el('section', box); p.className = 'panel set-panel'; el('h3', p, 'Graphics quality'); const row = el('div', p); row.className = 'set-levels'; const keys = Object.keys(GFX);
   keys.forEach((k, i) => { const b = el('button', row), bars = el('span', b); bars.className = 'bars'; bars.setAttribute('aria-hidden', 'true'); keys.forEach((_, j) => el('i', bars).className = j <= i ? 'lit' : ''); el('b', b, GFX[k].name); el('small', b, GFX[k].text); b.setAttribute('aria-pressed', k == S.gfx); b.onclick = () => { setGfx(k); [...row.children].forEach((c, j) => c.setAttribute('aria-pressed', keys[j] == k)); }; });
-  if (Motion.calm()) el('p', p, 'Your device asks for reduced motion, so animations stay minimal at every level.').className = 'set-hint';
+  if (Motion.calm()) el('p', p, (Motion.device ? 'Your device asks for reduced motion' : 'Reduced Motion is on') + ', so animations stay minimal at every level.').className = 'set-hint';
   const f = el('section', box); f.className = 'panel set-panel'; el('h3', f, 'Frame rate'); const last = FPS_STEPS.length - 1, allowed = v => !v || !hz || v <= hz * 1.05;
   const at = Math.max(0, FPS_STEPS.indexOf(S.fps)), fd = fader(f, 'Limit in games', 'Lower saves battery.', at, last, i => FPS_STEPS[i] ? FPS_STEPS[i] + ' FPS' : 'No limit', (i, r) => { if (!allowed(FPS_STEPS[i])) { const top = FPS_STEPS.findLastIndex(v => v && allowed(v)); r.value = i > (top + last) / 2 ? last : top; } S.fps = FPS_STEPS[r.value]; }, () => save());
   const info = el('p', f, 'Checking your screen…'); info.className = 'set-hint'; info.id = 'hz'; rocker(f, 'Show FPS during games', '', S.showFps, v => { S.showFps = v; save(); });
@@ -53,9 +53,32 @@ function soundRoom(box) {
   rocker(x, 'Mute all sound', '', S.mute, v => { S.mute = v; save(); hud(); show(); }).id = 'muteAll'; show();
 }
 
+/* Every kind of animation a player can switch off. A kind listed here is checked in motion.js (Motion.quiet) or in the data-off rules of motion.css. */
+const KINDS = [
+  ['Level', [['level', 'Count the level up', 'The number and the bar run to your new level.'], ['tier', 'Fade to a new level color', 'Off: the color changes at once.'], ['rainbow', 'Rainbow from level 200', 'Off: the rainbow stays and stands still.']]],
+  ['Rewards and balance', [['money', 'Count ARC and Gems', 'Balances run up or down when they change.'], ['pack', 'Pack opening', 'Off: you see your item straight away.'], ['reward', 'Reward reveals', 'Gifts, daily rewards, challenges and the pass.'], ['bits', 'Particles', 'Sparks, confetti, flying coins and light sweeps.']]],
+  ['Characters and cosmetics', [['idle', 'Characters at rest', 'Breathing and moving parts of what they wear.'], ['show', 'Character showcase', 'The slow turn in 3D. You can still drag it.'], ['preview', 'Cosmetic previews', 'Items that move in shops and on your racks.'], ['equip', 'Putting items on and off', '']]],
+  ['Notifications', [['slide', 'Slide in and out', 'Off: they appear and disappear at once.'], ['notes', 'Effects on notifications', 'Bouncing icons, light sweeps and the level up banner.']]],
+  ['Pages and buttons', [['page', 'Page changes', 'Pages and cards that glide into place.'], ['hover', 'Pointing at things', 'Cards and buttons that lift, tilt or play a clip.'], ['press', 'Pressing buttons', ''], ['other', 'Everything else', 'Tabs, windows, sorting, switches and loading dots.']]],
+  ['Friends and background', [['friends', 'Friends and messages', 'Online dots, sorting, folding and new messages.'], ['profile', 'Profiles', 'Numbers that count and level rings that fill.'], ['world', 'Background', 'Themes, light and scenery that move by themselves.']]],
+];
+function motionRoom(box) {
+  const p = el('section', box); p.className = 'panel set-panel'; el('h3', p, 'Reduced Motion'); const say = el('p', p); say.className = 'set-hint'; say.setAttribute('role', 'status');
+  const hint = () => say.textContent = Motion.device && !S.calm ? 'Your device already asks for reduced motion, so nearly everything rests.' : S.calm ? 'Everything below rests. Your own choices are kept for when you turn this off.' : S.gfx == 'low' ? 'Low graphics switches most animations off. Pick a higher level under Graphics to see them.' : 'You can also switch single animations off below.';
+  rocker(p, 'Rest all animations', 'Rests transitions, decoration and particles. Games still show what happens.', S.calm, v => { S.calm = v; save(); hud(); hint(); }).id = 'calm'; hint();
+  const g = el('div', box); g.className = 'set-kinds'; for (const [title, list] of KINDS) { const s = el('section', g); s.className = 'panel set-panel'; el('h3', s, title); for (const [k, t, h] of list) rocker(s, t, h, !S.off[k], v => { S.off = { ...S.off, [k]: !v }; if (v) delete S.off[k]; save(); hud(); }).dataset.kind = k; }
+}
+function privacyRoom(box) {
+  const p = el('section', box); p.className = 'panel set-panel'; el('h3', p, 'Friend requests');
+  const c = rocker(p, 'Allow friend requests', 'Off: nobody can send you new ones. Your friends and open requests stay.', true, async v => { c.disabled = true; const r = await Live.ask('set_friend_asks', { allow: v }); c.disabled = false; c.checked = r === undefined ? !v : r; }), l = c.parentNode, say = el('p', p, 'Loading…'); c.id = 'asks'; c.disabled = true; say.className = 'set-hint'; l.hidden = true;
+  Live.call('profile_of', { who: Live.id || S.uid }).then(r => { c.checked = r.privacy.ask != 'nobody'; c.disabled = false; l.hidden = false; say.remove(); }, () => say.textContent = 'This setting is kept on the server, which cannot be reached right now.');
+  const q = el('section', box); q.className = 'panel set-panel'; el('h3', q, 'Notifications'); rocker(q, 'Do Not Disturb', 'No pop-ups or sounds for requests, invitations, gifts and rewards. Everything waits under Alerts, and nothing is declined. Security and platform notices still show.', S.dnd, v => { S.dnd = v; save(); badge(); }).id = 'dnd';
+  const m = el('section', box); m.className = 'panel set-panel'; el('h3', m, 'What others see'); el('p', m, 'Who can see your level, character, achievements and online status is set on your profile.').className = 'set-hint'; el('button', m, 'Open my profile').onclick = () => visit(me, 'me');
+}
+
 function settings() {
   const app = $('#app'); app.replaceChildren(); el('h2', app, 'Settings'); const bar = el('div', app); bar.className = 'set-tabs'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Settings sections'); const room = el('div', app); room.className = 'set-room';
-  const ROOMS = { look: ['Themes', themeRoom], gfx: ['Graphics', gfxRoom], sound: ['Sound', soundRoom] };
+  const ROOMS = { look: ['Themes', themeRoom], gfx: ['Graphics', gfxRoom], motion: ['Appearance & Animations', motionRoom], social: ['Privacy & Social', privacyRoom], sound: ['Sound', soundRoom] };
   const open = k => { setTab = k; room.replaceChildren(); const box = el('div', room); ROOMS[k][1](box); [...bar.querySelectorAll('button')].forEach(b => { b.classList.toggle('go', b.dataset.k == k); b.setAttribute('aria-pressed', b.dataset.k == k); }); Motion.tabs(bar, bar.querySelector('.go'), 'settings'); };
   for (const k in ROOMS) { const b = el('button', bar, ROOMS[k][0]); b.dataset.k = k; b.onclick = () => { if (k == setTab) return; open(k); Motion.pop(room.querySelectorAll('.set-panel')); }; } open(setTab);
   checkOwner().then(ok => { if (!ok || !room.isConnected || $('#free')) return; const p = el('section', app); p.className = 'panel set-panel'; el('h3', p, 'Owner'); rocker(p, 'Test mode', 'Cosmetics, vehicles, packs and the premium pass are free.', S.free, v => { S.free = v; save(); }).id = 'free'; });

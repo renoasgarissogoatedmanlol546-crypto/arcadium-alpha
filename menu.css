@@ -37,3 +37,5 @@ header{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap
 header>button,header>.dock{position:relative;flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:6px 0;font-size:.655rem;letter-spacing:-.01em;text-align:center}header>button .ic,header>.dock .ic{width:33px;height:33px}header>button .ic svg,header>.dock .ic svg{width:20px;height:20px}
 header>button[data-n]:not([data-n=""])::after{position:absolute;top:2px;right:calc(50% - 26px);margin:0!important;min-width:17px;line-height:17px;font-size:.64rem}header>.pill::after{display:none}
 }
+/* Do Not Disturb: a small moon on Alerts */
+#bell.dnd .ic{position:relative}#bell.dnd .ic::after{content:"";position:absolute;right:-4px;bottom:-4px;width:13px;height:13px;border-radius:50%;background:var(--side,var(--card));box-shadow:inset -4px -1px 0 0 #b9a6ff}

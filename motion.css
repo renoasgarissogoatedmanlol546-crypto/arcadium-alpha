@@ -69,3 +69,26 @@ header>.pill{background:linear-gradient(135deg,#7f5cff,#6d4aff);box-shadow:0 8px
 #cine .wave{position:absolute;left:50%;top:45%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid var(--c);opacity:0;z-index:1;pointer-events:none}
 #cine .rc{perspective:1000px}#cine .flip{transition:none}#cine .pk .top,#cine .pk .seam{transition:none}
 #cine .face{box-shadow:0 30px 60px -20px #000}#cine.lit .rc{animation:none}
+
+/* Kinds of animation the player switched off (KINDS in settings.js, Motion.prefs). The end state always stays. */
+:root[data-off~=level] #lv .bar i{transition:none!important}
+:root[data-off~=tier] #lv .hud-lv b{transition:none!important}
+:root[data-off~=rainbow] #lv .hud-lv b{animation:none!important}
+:root[data-off~=money] #lv .purse b{transition:none!important}
+:root[data-off~=hover] :is(.cab svg,.art>svg,.pal-main .face,.shot video,.buy,.buy .cur,header>button .ic svg){transform:none!important;transition:none!important}
+:root[data-off~=hover] :is(.cab,.buy):is(::before,::after){transition:none!important}:root[data-off~=hover] .buy:hover:not(.busy)::before,:root[data-off~=hover] .cab:hover::after{display:none}
+:root[data-off~=hover] :is(button,input,select,.cab,.item,.rank,.tier,.pal,.most li){transition:none!important}
+:root[data-off~=press] .buy:active{transform:none!important}:root[data-off~=press] .buy::after{animation:none!important}
+:root[data-off~=idle] svg:not(:is(.closet,.cab,.pt-tile,.pt-view,.room-scene) *){--play:paused!important}
+:root[data-off~=idle] svg :is(.ca,.ca-d>*,.bob,.fx *,.az *,[class*=cf-],.az-dash,.az-twinkle):not(:is(.closet,.cab,.pt-tile,.pt-view,.room-scene) *){animation:none!important}
+:root[data-off~=preview] :is(.closet,.cab,.pt-tile,.pt-view) svg{--play:paused!important}
+:root[data-off~=preview] :is(.closet,.cab,.pt-tile,.pt-view) svg :is(.ca,.ca-d>*,.bob,.fx *,.az *,[class*=cf-],.az-dash,.az-twinkle){animation:none!important}:root[data-off~=preview] .room-cam{transition:none!important}
+:root[data-off~=show] .doll3d{animation:none!important}
+:root[data-off~=pack] :is(#cine,#cine *,.shaking){animation:none!important;transition:none!important}
+:root[data-off~=reward] :is(.cal-art,.pt-tile,.stamp::after,.gb-lid){animation:none!important;transition:none!important}:root[data-off~=reward] .stamp::after{animation:none!important}
+:root[data-off~=friends] :is(.bub,.chat-typing i){animation:none!important}:root[data-off~=friends] .face .dot::after{animation:none!important;display:none}:root[data-off~=friends] :is(.pal-more,.fold .ico){transition:none!important}
+:root[data-off~=profile] :is(.ring .up,.pf-level .meter i,.split,.split *){animation:none!important;transition:none!important}
+:root[data-off~=world] :is(#ambient i,.room-scene svg *){animation:none!important}:root[data-off~=world] .room-scene svg{--play:paused!important}:root[data-off~=world] body:is(::before,::after){animation:none!important}
+:root[data-off~=other] :is(.dots i,.eq i,.x2-mark,.rar,.inspect,details>*,.rocker,.sheet){animation:none!important}:root[data-off~=other] :is(.item.r5,.room-grid .arcx,.buy)::before{animation:none!important}:root[data-off~=other] .rocker::before{transition:none!important}
+/* Reduced Motion from the Settings page: the same as the device setting, except inside a running game, where movement tells the player what happened. */
+.calm :not(#box,#box *){animation:none!important;transition:none!important}.calm :not(#box,#box *):is(::before,::after){animation:none!important;transition:none!important}.calm svg{--play:paused!important}.calm button:active:not(:disabled){filter:brightness(.85)}

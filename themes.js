@@ -90,7 +90,7 @@ on=min(on,1.)*step(.28,h(vec2(row,lane)+5.));vec3 col=ty<1.?vec3(.2,.8,.95):ty<2
 
   /* ---------- the background ---------- */
   let art, now = '', raf = 0, nap = 0, clock = 40, last = 0, mx = 0, my = 0, tx = 0, ty = 0, drawn = false; const FPS = { medium: 24, high: 30, ultra: 60 }, SIZE = { low: .45, medium: .5, high: .7, ultra: 1 };
-  const busy = () => document.hidden || document.body.classList.contains('playing') || !!document.querySelector('#cine'), moves = () => !Motion.calm() && !!FPS[S.gfx];
+  const busy = () => document.hidden || document.body.classList.contains('playing') || !!document.querySelector('#cine'), moves = () => !Motion.calm() && Motion.on('world') && !!FPS[S.gfx];
   function frame(time) {
     raf = 0; if (!now || !art) return; if (art.lost) return drop(); const gap = 1000 / (FPS[S.gfx] || 30); if (time - last < gap - 2) return loop();
     if (!art.ready(now)) return loop(); if (busy() && drawn) { if (!nap) nap = setTimeout(() => { nap = 0; wake(); }, 400); return; }
