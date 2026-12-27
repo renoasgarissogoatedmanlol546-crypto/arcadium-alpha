@@ -121,7 +121,7 @@ function shop() {
     const grid = el('div', body); grid.className = 'grid'; limited().forEach(i => offer(grid, i, costOf(i), shop, () => limited().includes(i)));
     el('small', body, 'Chance per refresh: a Legendary 20%, of which an animated Legendary 10%. An ARCADIUM item 1%. These are market chances, not pack chances.').className = 'sub';
     const old = el('details', body); el('summary', old, 'Earlier markets'); old.ontoggle = async () => { if (!old.open || old.children.length > 1) return; const p = el('p', old, 'Loading…'); try { const { data, error } = await sb.from('market_refreshes').select('slot,items').order('slot', { ascending: false }).range(1, 8); if (error) throw error; p.remove(); data.forEach(m => el('p', old, new Date(m.slot * SLOT).toISOString().slice(0, 16).replace('T', ' ') + ' UTC: ' + m.items.map(nameOf).join(', '))); if (!data.length) el('p', old, 'This is the first one.'); } catch (e) { p.textContent = 'Could not load the list.'; } };
-    const hist = el('details', body); el('summary', hist, 'Transaction history'); S.log.forEach(l => el('p', hist, `${l[0]}: ${l[1]}, ${l[2] > 0 ? '+' : ''}${l[2]} ARC (balance ${l[3]})`)); tickHub();
+    const hist = el('details', body); el('summary', hist, 'Transaction history'); S.log.forEach(l => el('p', hist, `${l[0]}: ${l[1]}, ${l[2] > 0 ? '+' : ''}${(+l[2] || 0).toLocaleString()} ARC (balance ${(+l[3] || 0).toLocaleString()})`)); tickHub();
   });
 }
 // Everything in the market that is not owned yet, in one purchase. The server refuses it if the total is not the one shown here.

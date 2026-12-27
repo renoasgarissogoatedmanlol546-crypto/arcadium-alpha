@@ -5,6 +5,7 @@ window.GameKit = (() => {
   'use strict';
   const W = 480, H = 360, TAU = Math.PI * 2;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), any = list => list[Math.random() * list.length | 0];
+  const commas = t => String(t).replace(/\d{4,}/g, n => (+n).toLocaleString());
   const shuffle = list => { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 
   /* ---------- glow: one small picture per colour, far cheaper than canvas shadows ---------- */
@@ -21,7 +22,7 @@ window.GameKit = (() => {
   function view(a, label) {
     const c = document.createElement('canvas'), stills = {}; let x = c.getContext('2d'), scale = 0, wide = W;
     c.className = 'gamecanvas'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); a.box.append(c);
-    const fit = () => { const k = S.lite ? 1 : clamp(wide / W * (window.devicePixelRatio || 1), 1, 3); if (Math.abs(k - scale) < .02) return; scale = k; c.width = Math.round(W * k); c.height = Math.round(H * k); };
+    const fit = () => { const k = S.lite ? 1 : clamp(wide / W * (window.devicePixelRatio || 1), 1, { medium: 2, high: 2.5 }[S.gfx] || 3); if (Math.abs(k - scale) < .02) return; scale = k; c.width = Math.round(W * k); c.height = Math.round(H * k); };
     fit(); new ResizeObserver(() => { wide = c.clientWidth || W; fit(); a.redraw(); }).observe(c); // collected together with the canvas
 
     const p = { x: W / 2, y: H * .8, down: false, moved: 0 };
@@ -46,9 +47,9 @@ window.GameKit = (() => {
       line(f, w, ...q) { x.strokeStyle = f; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) x.lineTo(q[i], q[i + 1]); x.stroke(); },
       fade(X0, Y0, X1, Y1, ...stops) { const q = x.createLinearGradient(X0, Y0, X1, Y1); stops.forEach((s, i) => q.addColorStop(i / (stops.length - 1), s)); return q; },
       glow(X, Y, r, color, alpha = 1) { if (S.lite) return; x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = clamp(alpha, 0, 1); x.drawImage(glowOf(color), X - r, Y - r, r * 2, r * 2); x.restore(); },
-      text(t, X, Y, size = 14, f = '#fff', align = 'center', edge) { x.font = `700 ${size}px Sora,Inter,sans-serif`; x.textAlign = align; x.textBaseline = 'middle'; if (edge) { x.strokeStyle = edge; x.lineWidth = size / 5; x.lineJoin = 'round'; x.strokeText(t, X, Y); } x.fillStyle = f; x.fillText(t, X, Y); },
+      text(t, X, Y, size = 14, f = '#fff', align = 'center', edge) { t = commas(t); x.font = `700 ${size}px Sora,Inter,sans-serif`; x.textAlign = align; x.textBaseline = 'middle'; if (edge) { x.strokeStyle = edge; x.lineWidth = size / 5; x.lineJoin = 'round'; x.strokeText(t, X, Y); } x.fillStyle = f; x.fillText(t, X, Y); },
       // rounded label in a corner; returns its width
-      chip(t, X, Y, f = '#fff', align = 'left') { x.font = '700 12px Sora,Inter,sans-serif'; const w = x.measureText(t).width + 16, l = align == 'right' ? X - w : align == 'center' ? X - w / 2 : X; g.box(l, Y, w, 22, '#070514b8', 11); g.text(t, l + 8, Y + 11.5, 12, f, 'left'); return w; },
+      chip(t, X, Y, f = '#fff', align = 'left') { t = commas(t); x.font = '700 12px Sora,Inter,sans-serif'; const w = x.measureText(t).width + 16, l = align == 'right' ? X - w : align == 'center' ? X - w / 2 : X; g.box(l, Y, w, 22, '#070514b8', 11); g.text(t, l + 8, Y + 11.5, 12, f, 'left'); return w; },
       bar(X, Y, w, h, part, f) { g.box(X, Y, w, h, '#070514b8', h / 2); if (part > .01) g.box(X, Y, Math.max(h, w * clamp(part, 0, 1)), h, f, h / 2); },
       burst(X, Y, o = {}) {
         const room = Motion.level.bits ? Math.round((o.n || 12) * Math.min(1.5, Motion.level.bits)) : 0, colors = [].concat(o.color || '#fff');
@@ -96,7 +97,7 @@ window.GameKit = (() => {
   /* ---------- the bar above board games ---------- */
   function hud(a, names) {
     const bar = el('div', a.box), out = {}; bar.className = 'ghud';
-    for (const n of names) { const d = el('div', bar); el('small', d, n); const b = el('b', d, '–'); out[n] = v => { if (b.textContent != v) { b.textContent = v; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }; }
+    for (const n of names) { const d = el('div', bar); el('small', d, n); const b = el('b', d, '–'); out[n] = v => { v = commas(v); if (b.textContent != v) { b.textContent = v; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }; }
     const track = el('div', a.box), fill = el('i', track); track.className = 'gtime'; track.hidden = true;
     out.time = part => { track.hidden = false; fill.style.transform = `scaleX(${clamp(part, 0, 1)})`; track.classList.toggle('low', part < .25); }; return out;
   }
