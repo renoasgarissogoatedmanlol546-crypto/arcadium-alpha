@@ -37,7 +37,9 @@ The owner can warn, suspend and ban from the player list, a player's page and a 
 
 ## Match chat and reports
 
-`online/play.js` has the chat in two-player matches, drawing rooms and tournaments, and the Report page. Rules: `20261231010000_match_chat_reports.sql`. Only the players of a match can read or write its chat (tables `match_chat` and `match_seats`). Messages are deleted after 30 days, when someone next writes. In a drawing room, whoever knows the word cannot write until the round is over. A report from a match carries the last 20 messages, copied by the server. Each player can send 10 reports a day.
+`online/safety.js` also has the first visit: the Community Guidelines once in each browser, then a username for everyone who has none (`askUsername`). Nothing can be opened or played before that, except the account page.
+
+`online/play.js` has the chat in two-player matches, drawing rooms, and the Report page. Rules: `20261231010000_match_chat_reports.sql`. Only the players of a match can read or write its chat (tables `match_chat` and `match_seats`). Messages are deleted after 30 days, when someone next writes. In a drawing room, whoever knows the word cannot write until the round is over. A report from a match carries the last 20 messages, copied by the server. Each player can send 10 reports a day.
 
 ## Moderation
 

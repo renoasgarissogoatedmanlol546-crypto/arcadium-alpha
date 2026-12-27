@@ -6,6 +6,10 @@
 
   add('skin', [['s1', 'Light', 0, '#ffd9b8'], ['s2', 'Tan', 0, '#e8ae7e'], ['s3', 'Brown', 0, '#a86b42'], ['s4', 'Deep', 0, '#6b4029']].map(r => [...r, null, { price: 0 }]));
 
+  // Eye and lip colors are free, like skin. glow is the light part of the eye. A lip color without paint is the natural one, made from the skin.
+  add('iris', [['i_violet', 'Violet', '#4b2a9e', '#8f6bff'], ['i_brown', 'Brown', '#5a2f16', '#a8683a'], ['i_dark', 'Dark brown', '#2e1a10', '#6b432b'], ['i_hazel', 'Hazel', '#6d5a1e', '#b79a45'], ['i_amber', 'Amber', '#a35a0c', '#f0ab3c'], ['i_green', 'Green', '#23693a', '#6cc47e'], ['i_teal', 'Teal', '#0c6a6f', '#4cc9c6'], ['i_blue', 'Blue', '#1f55a8', '#6fb0f5'], ['i_ice', 'Ice blue', '#5b9fc4', '#c4ecff'], ['i_grey', 'Grey', '#5b6472', '#aab5c4']].map(([id, n, c, glow]) => [id, n, 0, c, null, { price: 0, glow }]));
+  add('lip', [['l_natural', 'Natural', '#d98a86'], ['l_nude', 'Nude', '#b9745f'], ['l_rose', 'Rose', '#d9536f'], ['l_coral', 'Coral', '#f2694f'], ['l_pink', 'Hot pink', '#f03d93'], ['l_cherry', 'Cherry red', '#cf1730'], ['l_berry', 'Berry', '#9c1d56'], ['l_wine', 'Wine', '#6b1430'], ['l_plum', 'Plum', '#6d2b86'], ['l_cocoa', 'Cocoa', '#6e3a2a']].map(([id, n, c], k) => [id, n, 0, c, null, { price: 0, paint: k ? c : '' }]));
+
   add('bg', [
     ['studio', 'Studio lights', 0, '#4b3a9e', () => sky('#6a55d0', '#4b3a9e', '#2f2370') + P('M20 -5L-20 215H90ZM180 -5L110 215H220Z', '#ffffff14') + floor('#2a1f66', 220) + E(100, 240, 82, 15, '#ffffff14') + both(KR(10, -4, 24, 14, '#1d1548', 3) + E(22, 11, 9, 3, '#fff6c0')), { price: 0 }],
     ['sunset', 'Beach sunset', 0, '#ff7a59', () => sky('#5b2a8f', '#e0527a 0.4', '#ffb14a 0.72', '#ffd98a') + C(100, 168, 44, '#ffe9a0') + I(4, i => R(56, 172 + i * 9, 88, 3 + i, '#ff9a5a', 0)) + R(0, 192, 200, 70, '#7a2f7a', 0) + I(6, i => R(60 + i * 5, 198 + i * 8, 80 - i * 9, 2.4, '#ffd98a99', 1)) + floor('#4a1d52', 232)],

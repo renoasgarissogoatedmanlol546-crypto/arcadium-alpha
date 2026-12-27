@@ -21,6 +21,8 @@
   const tiles = (x, y, n, m, dx, dy, fn) => I(m, j => I(n, i => fn(x + i * dx + (j % 2 ? dx / 2 : 0), y + j * dy, i, j)));
   const wave = (y, c, h = 8, x = 'opacity=".9"') => P(`M-20 ${y}${I(8, i => `q15 ${-h} 30 0t30 0`)}V260H-20Z`, c, x);
 
+  // Outfits shaped like a dress or gown are for female characters. The server has the same list (catalog.body).
+  const DRESSES = ['e_honey', 'e_crane', 'l_peacock', 'l_glass', 'l_sand', 'l_kitsune', 'l_carousel', 'l_koi', 'l_garden', 'a_library', 'a_city', 'a_sun', 'a_moth', 'a_theatre', 'a_seasons', 'a_porcelain', 'a_cards'];
   add('top', [
     /* ---------- Epic: strong shapes, one calm movement at most ---------- */
     ['e_ronin', 'Crimson lamellar', 3, '#a3202f', ({ sk }) => {
@@ -246,5 +248,5 @@
           + both(cloth('M80 137Q56 124 40 142L36 158L48 152L52 164L62 152L72 160L78 150Z', '#ffd86b', L('M44 146Q60 134 78 142', '#a86f08', 1.8), '') + KC(60, 143, 5, '#fffdf6', 'stroke-width="1.6"')) + heart(60, 143.4, .56, '#e8293f') + mir(spade(60, 143, .56, '#17121f'))
           + KR(86, 146, 28, 38, '#fffdf6', 3) + `<path d="M89 149H111V181H89Z" fill="none" stroke="#e0b64a" stroke-width="1.3"/>` + T(91.6, 156, 'A', 7, '#e8293f') + `<g transform="rotate(180 100 165)">` + T(91.6, 156, 'A', 7, '#e8293f') + '</g>' + A('g', heart(100, 165, 1.45, '#e8293f') + P('M95 160q2 -3 4 -1', '#fff', 'opacity=".8"'), { s: 1.18, t: .7, o: '100 165' }) + K('M84 133Q100 144 116 133L122 140L112 148L100 142L88 148L78 140Z', '#ffd86b') + KC(100, 141, 3.4, '#e8293f', 'stroke-width="1.4"') };
     }]
-  ].map(r => [...r, { full: 1 }]));
+  ].map(r => [...r, { full: 1, ...DRESSES.includes(r[0]) && { body: 'female' } }]));
 })();

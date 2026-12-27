@@ -7,11 +7,11 @@ for (const f of ['kit', 'hair', 'tops', 'legs', 'outfits', 'head', 'makeup', 'be
 const C = globalThis.Cosmetics, RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'ARCADIUM'], q = s => "'" + String(s).replace(/'/g, "''") + "'", bad = [];
 
 // Rules every item must meet.
-const real = C.items.filter(i => i.slot != 'skin' && !/^no(hat|eyes|back|aura|pet|makeup|beard|ear)$/.test(i.id)), table = {}, seen = new Map();
+const real = C.items.filter(i => !['skin', 'iris', 'lip'].includes(i.slot) && !/^no(hat|eyes|back|aura|pet|makeup|beard|ear)$/.test(i.id)), table = {}, seen = new Map();
 for (const i of real) {
   (table[i.slot] = table[i.slot] || [0, 0, 0, 0, 0, 0])[i.r]++;
   if (!i.name || !i.color || !(i.r >= 0 && i.r < 6)) bad.push(i.id + ' is missing a name, colour or rarity');
-  const art = C.hero({ body: i.slot == 'makeup' ? 'female' : 'male', [i.slot]: i.id }).replace(/k[0-9a-z]+(?=["#)])/g, 'ID');
+  const art = C.hero({ body: C.bodyFor(i) || 'male', [i.slot]: i.id }).replace(/k[0-9a-z]+(?=["#)])/g, 'ID');
   if (/NaN|undefined|\[object/.test(art)) bad.push(i.id + ' draws a broken shape');
   // Two items that differ only in colour have the same drawing once colours are removed.
   const shape = i.slot + art.replace(/#[0-9a-f]{3,8}\b/gi, 'COL'); if (seen.has(shape)) bad.push(i.id + ' is a recolour of ' + seen.get(shape)); seen.set(shape, i.id);
@@ -57,7 +57,9 @@ const worth = i => i.price > 0 ? i.price : i.cost || C.PRICE[i.r];
 put('20261228010000_secure_economy.sql', 'CATALOG', 'insert into public.catalog (item, name, slot, rarity, value, bound) values\n' + [...real.map(i => [C.key(i), i.name, i.slot, i.r, worth(i), !!(i.bp || i.prem)]), ...C.extras.map(i => [C.key(i), i.name, i.kind, i.r, worth(i), !!(i.bp || i.prem)]), ...CARS.map(i => [i.id, i.name, 'car', 2, i.price, false]), ...BIKES.map(i => [i.id, i.name, 'bike', 2, i.price, false])].filter(r => r[4] > 0 && !C.items.some(i => i.price === 0 && C.key(i) == r[0])).map(([k, n, s, r, v, b]) => `  (${q(k)}, ${q(n)}, ${q(s)}, ${r}, ${v}, ${b})`).join(',\n') + ';\n');
 const names2 = [...page.match(/const perGame=`([\s\S]+?)`;/)[1].split('\n').flatMap(l => { const p = l.split('|'); return [p[1], p[4], p[7], p[9]]; }), ...page.match(/const site=`([\s\S]+?)`;/)[1].split('\n').map(l => l.split(',')[3])];
 if (new Set(names2).size != names2.length || names2.some(n => !n)) throw new Error('Achievement names must be unique');
-put('20261228010000_secure_economy.sql', 'ACHIEVEMENTS', 'insert into public.achievements (name) values ' + names2.map(n => `(${q(n)})`).join(', ') + ';\n');
+put('20270103010000_items_by_body.sql', 'ACHIEVEMENTS', 'insert into public.achievements (name) values ' + names2.map(n => `(${q(n)})`).join(', ') + ' on conflict do nothing;\ndelete from public.achievements where name not in (' + names2.map(q).join(', ') + ');\n');
+// Who can wear what. A whole category by its slot, single items by their id.
+put('20270103010000_items_by_body.sql', 'BODY', ['female', 'male'].map(b => { const l = real.filter(i => C.bodyFor(i) == b), one = l.filter(i => i.body).map(i => q(C.key(i))); return `update public.catalog set body = ${q(b)} where slot in (${[...new Set(l.filter(i => !i.body).map(i => q(i.slot)))].join(', ')})${one.length ? ` or item in (${one.join(', ')})` : ''};\n`; }).join(''));
 // Collections that can be given as one gift, 10% cheaper than their pieces.
 put('20261228030000_trades_gifts.sql', 'BUNDLES', 'insert into public.bundles (id, name, items, price) values\n' + Object.entries(C.SETS).filter(([k]) => !C.EXCLUSIVE.includes(k)).map(([k, s]) => { const l = real.filter(i => i.set == k && !i.bp && !i.prem); return `  (${q(k)}, ${q(s[0])}, array[${l.map(i => q(C.key(i))).join(', ')}], ${Math.round(l.reduce((a, i) => a + worth(i), 0) * .009) * 100})`; }).join(',\n') + ';\n');
 const [a, b] = ['-- CATALOG START (made by tools/build-catalog.cjs)\n', '-- CATALOG END'], sql = fs.readFileSync(file, 'utf8'), at = sql.indexOf(a), end = sql.indexOf(b); if (at < 0 || end < 0) throw new Error('Catalog markers not found');

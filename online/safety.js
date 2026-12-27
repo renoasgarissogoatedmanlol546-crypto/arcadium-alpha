@@ -30,6 +30,36 @@ function record(to) {
   }
 }
 
+// Once in each browser, on the first visit.
+const firstVisit = () => new Promise(done => {
+  const KEY2 = 'arcadium.guidelines'; try { if (localStorage.getItem(KEY2)) return done(); } catch (e) { return done(); }
+  sheet('Welcome to ARCADIUM', (b, close) => {
+    b.className = 'welcome'; el('p', b, 'These are the Community Guidelines. Everyone who plays here follows them. You can read them again under Report.'); const box = el('div', b); box.className = 'welcome-rules'; box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Community Guidelines'); guidelines(box);
+    const k = el('button', b, 'I understand'); k.className = 'go'; k.onclick = close; setTimeout(() => k.focus({ preventScroll: true }));
+  }).addEventListener('close', () => { try { localStorage.setItem(KEY2, '1'); } catch (e) { } done(); });
+});
+
+/* Everyone chooses a username before playing. nameless is the own profile while there is none. visit() and play() ask holdForName() first; only the account page stays open, to sign in to an account that already has one.
+   shortcut: this is a rule of the page, not of the server. Add it to need_player() if someone gets around it and it matters. */
+let nameless = null;
+async function askUsername() {
+  for (let k = 0; k < 3; k++) try { const n = await net; if (!n || !sb) return; const p = await Live.call('profile_of', { who: S.uid }); if (p && !p.username) { nameless = p; holdForName(view); } return; } catch (e) { if (e.code) return; await new Promise(r => setTimeout(r, 4000)); } // offline: ask again, but never lock the page without a server
+}
+function holdForName(to) {
+  if (!nameless || to == 'account' || $('.barred')) return false; if ($('.pickname')) return true; if (document.body.classList.contains('playing')) { const p = nameless; nameless = null; visit(home, 'home'); nameless = p; }
+  const d = el('dialog', document.body), f = el('form', d); d.className = 'sheet pickname'; el('h2', f, 'Choose your username'); el('p', f, 'You need one before you can play. Other players see it, and friends can add you with it.');
+  const l = el('label', f, 'Username'), i = el('input', l), hint = el('p', f, '3 to 16 letters, numbers or underscores.'), err = el('p', f), a = el('p', f), b = el('button', a, 'Start playing'), old = el('button', a, 'I already have an account');
+  i.maxLength = 16; i.autocomplete = 'username'; i.spellcheck = false; i.autocapitalize = 'off'; hint.className = 'sub'; hint.id = 'nameHint'; i.setAttribute('aria-describedby', hint.id); err.className = 'warn'; err.setAttribute('role', 'alert'); a.className = 'acts'; b.className = 'go'; old.type = 'button';
+  old.onclick = () => { d.remove(); visit(account, 'account'); };
+  f.onsubmit = async e => {
+    e.preventDefault(); const name = i.value.trim(); if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { err.textContent = explain({ message: 'odd username' }); return i.focus(); } b.disabled = true; err.textContent = '';
+    try { await Live.call('save_profile', { username: name, bio: nameless.bio || '', privacy: {} }); } catch (x) { err.textContent = explain(x); b.disabled = false; return i.focus(); }
+    nameless = null; if (/^Player\b/.test(S.name)) try { S.name = await Live.call('set_name', { name }); save(); publish(); } catch (x) { } // a player without a name of their own is called by the username
+    hud(); d.close(); d.remove(); toast('Welcome, ' + S.name + '!');
+  };
+  d.oncancel = e => e.preventDefault(); d.onclose = () => { d.remove(); holdForName(view); }; d.showModal(); Motion.pop(d); i.focus(); return true;
+}
+
 function guidelines(to) {
   const G2 = [
     ['What is not allowed', ['Harassment and bullying: insults aimed at someone, unwanted contact again and again, or getting others to join in.', 'Hate speech: attacking people for where they come from, their religion, a disability, their gender or who they love.', 'Threats, or telling someone to hurt themselves.', 'Names, profile texts and looks with hate, sexual content or insults.', 'Cheating and exploiting: bots, impossible scores, or using a bug to win or earn.', 'Scams, pretending to be someone else, spam, and asking for or sharing private information.']],
