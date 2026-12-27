@@ -1,6 +1,9 @@
 /* What every player can use to stay safe: pictures as evidence, their own record, appeals and the Community Guidelines.
    The rules are in supabase/migrations/20270102010000_moderation.sql. */
-const PENALTY = { warning: 'Warning', mute: 'Chat paused', restrict: 'Playing with others paused', rename: 'Name removed', suspend: 'Suspension', ban: 'Ban', hold: 'Waiting for a check' };
+const PENALTY = { warning: 'Warning', mute: 'Chat ban', social: 'Social ban', trade: 'Trade ban', ranked: 'Leaderboard ban', restrict: 'Online ban', rename: 'Name removed', suspend: 'Suspension', ban: 'Ban', hold: 'Waiting for a check' };
+// Bans for one part only: what stops. The owner can also call one a suspension. The server decides in need_player().
+const LIMIT = { social: 'You cannot chat, send friend requests, trade, send gifts or change your profile text and status.', mute: 'You cannot send messages, write in match chat or change your status.', trade: 'You cannot trade or send gifts.', restrict: 'You cannot join online matches, chat, send friend requests, trade or send gifts.', ranked: 'You are not shown on the leaderboard.' };
+const penaltyName = p => p.soft ? PENALTY[p.kind].replace('ban', 'suspension') : PENALTY[p.kind];
 const REPORT_STATE = { submitted: 'Submitted', reviewing: 'Under review', ai_reviewed: 'AI reviewed', await_mod: 'Awaiting moderator review', await_owner: 'Awaiting owner review', action: 'Action taken', no_violation: 'No violation found', no_evidence: 'Insufficient evidence', closed: 'Closed' };
 const APPEAL_STATE = { submitted: 'Submitted', reviewing: 'Under review', more: 'More information requested', accepted: 'Accepted', rejected: 'Rejected', closed: 'Closed' };
 
@@ -19,7 +22,7 @@ function record(to) {
   function draw(r) {
     if (!r.penalties.length) return void empty(box, 'Nothing on your record', 'Warnings and restrictions would appear here.');
     r.penalties.forEach(p => {
-      const over = p.ended_at || p.until && Date.parse(p.until) < serverNow(), d = el('section', box); d.className = 'rec' + (over ? ' over' : ''); const h = el('p', d); el('strong', h, PENALTY[p.kind]); el('span', h, new Date(p.at).toLocaleDateString()); el('em', h, p.ended_at ? 'Lifted' : over ? 'Over' : p.until ? 'Until ' + new Date(p.until).toLocaleString() : 'Active'); el('p', d, 'Reason: ' + p.reason);
+      const over = p.ended_at || p.until && Date.parse(p.until) < serverNow(), d = el('section', box); d.className = 'rec' + (over ? ' over' : ''); const h = el('p', d); el('strong', h, penaltyName(p)); el('span', h, new Date(p.at).toLocaleDateString()); el('em', h, p.ended_at ? 'Lifted' : over ? 'Over' : p.until ? 'Until ' + new Date(p.until).toLocaleString() : p.kind in LIMIT || p.kind == 'suspend' || p.kind == 'ban' ? 'Permanent' : 'Active'); if (LIMIT[p.kind]) el('p', d, LIMIT[p.kind]); el('p', d, 'Reason: ' + p.reason);
       const a = p.appeal; if (a) { const x = el('div', d); x.className = 'rec-appeal'; el('p', x, 'Your appeal: ' + APPEAL_STATE[a.state] + '.'); if (a.answer) el('p', x, 'Answer: ' + a.answer); if (a.state == 'more') write(x, 'Question: ' + a.need, 'Your answer', (w, f) => Live.call('appeal_more', { appeal: a.id, words: w, files: f }, 60000)); return; }
       if (!over) { const b = act(d, 'edit', p.kind == 'hold' ? 'Tell us why this is wrong' : 'Appeal this', () => { b.remove(); write(d, 'Say what is wrong with this decision. Someone reads every appeal, and you can appeal once. Appeals against bans are always decided by the owner.', 'Your appeal', (w, f) => Live.call('appeal_send', { penalty: p.id, words: w, files: f }, 60000)); }); }
     });
@@ -52,6 +55,15 @@ function notice(r, leave) {
     el('button', foot, 'Sign out').onclick = leave;
   };
   draw(); d.oncancel = e => e.preventDefault(); d.showModal(); Live.call('my_record').then(x => x.main && draw(x)).catch(() => { });
+}
+// A ban for one part. The player can close it and play on.
+function partBan(p) {
+  const name = penaltyName(p), d = sheet('You have a ' + (p.until ? 'temporary ' : 'permanent ') + name.toLowerCase(), (b, close) => {
+    const now = el('section', b); now.className = 'nt-time'; if (p.until) { el('strong', now, Live.left(p.until)).dataset.end = p.until; el('span', now, 'left'); } else el('strong', now, 'No end date');
+    el('p', now, p.until ? 'It ends by itself on ' + new Date(p.until).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' }) + '.' : 'It stays until ARCADIUM lifts it.');
+    const dl = el('dl', b); [['What stops', LIMIT[p.kind]], ['What stays', 'You can play' + (p.kind == 'restrict' ? ' alone' : '') + ' and keep your cosmetics, ARC, Gems and progress.'], ['Reason', p.reason], ['Case number', caseNo(p.id)]].forEach(([n, v]) => { const x = el('div', dl); el('dt', x, n); el('dd', x, v); });
+    const f = el('p', b); f.className = 'acts'; const k = el('button', f, 'I understand'); k.className = 'go'; k.onclick = close; el('button', f, 'Appeal this decision').onclick = () => { close(); safeTab = 'record'; visit(reportPage, 'report'); }; setTimeout(() => k.focus({ preventScroll: true }));
+  }); d.classList.add('verdict', 'part'); if (p.soft) d.classList.add('nt-suspend');
 }
 // For someone whose report was right.
 function thanks(d) {
@@ -97,7 +109,7 @@ function guidelines(to) {
     ['Reporting someone', ['Use Report on a profile, a message, in a match, or here. The player is never told who reported them.', 'Blocking is separate and works at once. A report does not block, and blocking does not report.', 'You can follow every report on this page. For privacy we say whether we took action, not which.', 'If your report was right, ARCADIUM sends you a gift. Reports made up to get one break these rules.', 'Many reports about one player do not make someone guilty. Reporting without a reason, or as a group, breaks these rules too.']],
     ['What counts as evidence', ['Reported messages, match chat and profiles are copied by the server, so you do not need a picture of them.', 'For names, profiles, looks, cheating and exploits, add a screenshot. If one is not possible, say why and describe what happened.', 'Show the whole situation. Edited or cut pictures count against a report.', 'What you send is stored safely. Only the owner and the moderators working on it can open it.']],
     ['How reports are reviewed', ['An AI service, Claude by Anthropic, can read a report first: the reason, your description, the copied messages and the pictures, without account details. It gives a recommendation.', 'It may close clear, small cases by rules the owner sets. Anything unclear goes to a person.', 'Suspensions and bans are never given by the AI.']],
-    ['What can happen', ['Usually it goes step by step: a warning, then a pause from chat or from playing with others, then a suspension, then a ban. Suspensions and bans can end by themselves or be permanent.', 'Serious violations such as threats can skip steps.', 'Your items, ARC and progress are kept during a suspension. Playing on with another account during a suspension or ban is not allowed.']],
+    ['What can happen', ['Usually it goes step by step: a warning, then a ban for one part, then a suspension or ban of the whole account. All of them can end by themselves or be permanent.', 'A ban for one part can be a chat ban, a social ban, a trade ban, an online ban or a leaderboard ban. You can still play.', 'Serious violations such as threats can skip steps.', 'Your items, ARC and progress are kept during a suspension. Playing on with another account during a suspension or ban is not allowed.']],
     ['Moderators', ['Moderators are players chosen by the owner. They cannot give out ARC or items, and cannot work on reports about themselves or that they sent.', 'Everything they do is recorded, and the owner can check and undo it.', 'If a moderator treats you unfairly, report them. The owner reads those reports.']],
     ['Appeals', ['You can appeal every warning, restriction, suspension or ban once, with your reason and pictures, also while you are suspended.', 'The person who gave a punishment never decides the appeal against it, unless it was the owner. The owner decides all appeals against bans.']]];
   const w = el('div', to); w.className = 'guide'; G2.forEach(([t, l]) => { const s = el('section', w); el('h3', s, t); const u = el('ul', s); l.forEach(x => el('li', u, x)); });
