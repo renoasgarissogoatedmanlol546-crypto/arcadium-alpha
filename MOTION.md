@@ -50,6 +50,18 @@ Curves: `arcOut`, `arcIn`, `arcInOut`, `arcSoft` (slight overshoot), `arcSpring`
 - Particle limits and 3D per graphics level are in `GFX` in `index.html`.
 - `Motion.stats()` in the browser console shows what is running. An idle page should show zeros.
 
+- Pause cosmetic art with `--play: paused` on its container (see `cosmetics/cosmetics.css`). Mirrored halves are `<use>` copies, which ordinary selectors cannot reach.
+
+## Themes, menu, Settings and sound
+
+| File | Holds |
+|---|---|
+| `themes.js` | Every theme and the WebGL pictures behind the live ones. Add an entry (and a picture in `ART`) and it shows up in Settings |
+| `menu.js`, `menu.css` | Pictures, colours and layout of the left tabs |
+| `settings.js`, `settings.css` | The Settings page |
+| `sound/engine.js`, `sound/engine-worklet.js` | Which engine each vehicle has, its gearbox, and the sound itself |
+| `sound/music.js`, `tools/compose.cjs` | Plays the menu songs; the script that composes them. After changing a song, run it and raise `?v=` in `sound/music.js` |
+
 ## Blender models
 
 Export with **File > Export > glTF 2.0**, format **glTF Binary (.glb)**, with **Apply Modifiers** on. Draco compression is supported. Aim for under 50,000 triangles, 1024 px textures and 2 MB. Then:

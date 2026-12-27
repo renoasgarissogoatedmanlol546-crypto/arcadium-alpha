@@ -149,7 +149,7 @@ window.Motion = (() => {
   const free = els => () => els.forEach(e => tracked.delete(e));
   function reveal(els, o = {}) {
     els = [...els]; if (still() || !els.length) return;
-    track(els); els.forEach((e, i) => g.fromTo(e, { y: o.y ?? 26, scale: .965, ...(o.solid ? {} : { opacity: 0 }) }, { y: 0, scale: 1, opacity: 1, duration: config.dur.slow, delay: (o.delay || 0) + Math.min(i, config.staggerMax) * config.stagger, ease: 'arcOut', overwrite: true, clearProps: 'transform,opacity', onComplete: () => { tracked.delete(e); glint(e); } }));
+    track(els); els.forEach((e, i) => g.fromTo(e, { willChange: 'transform' /* one layer: scaling must not repaint the drawing on each frame */, y: o.y ?? 26, scale: .965, ...(o.solid ? {} : { opacity: 0 }) }, { y: 0, scale: 1, opacity: 1, duration: config.dur.slow, delay: (o.delay || 0) + Math.min(i, config.staggerMax) * config.stagger, ease: 'arcOut', overwrite: true, clearProps: 'transform,opacity,willChange', onComplete: () => { tracked.delete(e); glint(e); } }));
   }
   function pop(els, o = {}) {
     els = [...(els.length === undefined || els.nodeType ? [els] : els)]; if (still() || !els.length) return;
@@ -199,12 +199,14 @@ window.Motion = (() => {
     if (still() || !active) return;
     const pill = document.createElement('i'), box = () => ({ x: active.offsetLeft, y: active.offsetTop, width: active.offsetWidth, height: active.offsetHeight }); pill.className = 'pill'; pill.setAttribute('aria-hidden', 'true');
     bar.classList.add('gliding'); bar.append(pill); const to = box(), from = old && old.at;
-    if (from && (from.x != to.x || from.y != to.y)) { g.set(pill, from); g.to(pill, { ...to, duration: .5, ease: 'arcSoft' }); const side = Math.abs(to.x - from.x) > Math.abs(to.y - from.y); g.fromTo(pill, { [side ? 'scaleY' : 'scaleX']: .82 }, { [side ? 'scaleY' : 'scaleX']: 1, duration: .5, ease: 'arcSpring' }); } else g.set(pill, to);
+    if (from && (from.x != to.x || from.y != to.y)) { g.set(pill, from); const move = { ...to }; /* an unchanged size is left alone: writing it costs a layout on every frame */ for (const k in move) if (move[k] == from[k]) delete move[k]; g.to(pill, { ...move, duration: .5, ease: 'arcSoft' }); const side = Math.abs(to.x - from.x) > Math.abs(to.y - from.y); g.fromTo(pill, { [side ? 'scaleY' : 'scaleX']: .82 }, { [side ? 'scaleY' : 'scaleX']: 1, duration: .5, ease: 'arcSpring' }); } else g.set(pill, to);
     const entry = { bar, active, pill, at: to }, watch = new ResizeObserver(() => { if (!bar.isConnected) return watch.disconnect(); const b = box(); if (b.width && (b.x != entry.at.x || b.y != entry.at.y || b.width != entry.at.width || b.height != entry.at.height)) { g.killTweensOf(pill); g.set(pill, { ...b, scaleX: 1, scaleY: 1 }); entry.at = b; } });
     entry.watch = watch; watch.observe(bar); for (const c of bar.children) if (c != pill) watch.observe(c); pills.set(key, entry);
   }
 
   /* ---------- numbers and bars ---------- */
+  // 1,000,000 looks the same on every computer, whatever its language. The counting below depends on the commas.
+  const plain = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function (l, o) { return plain.call(this, l && l.length !== 0 ? l : 'en-US', o); };
   const shown = {}, running = {};
   function count(e, to, key, format = n => Math.round(n).toLocaleString()) {
     const from = key in shown ? shown[key] : key ? to : 0; if (key) { running[key]?.kill(); shown[key] = to; }
@@ -283,7 +285,7 @@ window.Motion = (() => {
       const isFresh = performance.now() < freshUntil, near = []; let gone = false;
       for (const r of records) { if (r.removedNodes.length) gone = true; for (const node of r.addedNodes) {
         if (node.nodeType != 1 || !node.isConnected || node.closest('.stage') || node.matches('.sheen,.glint,.pill')) continue;
-        for (const e of [node, ...node.querySelectorAll('svg,.r5,' + selector)]) { if (e.tagName == 'svg' ? e.querySelector('.ca,.fx') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !still() && e.matches(selector)) near.push(e); }
+        for (const e of [node, ...node.querySelectorAll('svg,.r5,' + selector)]) { if (e.tagName == 'svg' ? e.querySelector('.ca,.fx,.az-dash,.az-twinkle,[class*=cf-]') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !still() && e.matches(selector)) near.push(e); }
       } }
       if (near.length) { const rects = near.map(e => e.getBoundingClientRect().top), now = near.filter((e, i) => rects[i] < innerHeight); near.forEach((e, i) => rects[i] >= innerHeight && seen.observe(e)); now.forEach(e => e.querySelectorAll(':scope>b').forEach(tally)); reveal(now, { delay: .05 }); }
       if (gone && g) sweep();

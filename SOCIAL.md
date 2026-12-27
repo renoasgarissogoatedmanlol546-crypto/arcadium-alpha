@@ -1,0 +1,51 @@
+# Players, trading, events and the owner
+
+The pages are in `online/`. The rules are in the database: every action goes through a function that checks who asks. The page only shows the answer.
+
+| Page | Code | Rules (`supabase/migrations/`) |
+|---|---|---|
+| Shared parts | `online/core.js`, `online/online.css` | `20261228010000_secure_economy.sql` |
+| Profiles, friends, messages | `online/social.js` | `20261228020000_social.sql` |
+| Trades, gifts | `online/trade.js` | `20261228030000_trades_gifts.sql` |
+| Events | `online/events.js` | `20261228040000_live_events.sql` |
+| Owner Dashboard | `online/owner.js` | `20261228050000_owner_tools.sql` |
+| Account, passwords, devices | `online/security.js` | `20261228060000_account_security.sql` |
+
+## Going live
+
+1. Publish the site.
+2. Apply `20261227060000_face_items.sql`, then the six `20261228…` files, in order.
+3. Choose the owner (below).
+
+## Choosing the owner
+
+The address is never in the code. Run this once in the Supabase SQL editor, with the real address in small letters:
+
+```sql
+update public.site_owner set email_hash = encode(sha256(convert_to('YOUR ADDRESS', 'UTF8')), 'hex');
+```
+
+Then add that address on the Account page and open the link in the email. The first account that confirms it becomes the owner. If the address was already confirmed before, run this too:
+
+```sql
+update auth.users set email_confirmed_at = email_confirmed_at where email = 'YOUR ADDRESS';
+```
+
+## Money
+
+Every change of ARC or Gems is a row in `ledger`, which can only grow. What players spend goes to the owner treasury in the same step. Real money has its own table, `payments`, and is never counted as ARC. No payment provider is connected, so that table stays empty.
+
+## Known limits
+
+- Scores and achievements are judged in the browser. The server limits what they can pay, but cannot see whether they are real.
+- The limits on sign-in attempts, the emails and their text are settings in the Supabase dashboard.
+
+## Test on this PC
+
+```
+cd tools && npm install        once
+node tools/test-db.cjs         checks the rules
+node tools/test-server.cjs     then open http://localhost:4173
+```
+
+The test copy signs you in as the owner. Add `?as=nova`, `kai`, `mira`, `leo` or `guest` to be someone else. Nothing in it touches the live site. Live updates are off there, so pages ask again every few seconds.

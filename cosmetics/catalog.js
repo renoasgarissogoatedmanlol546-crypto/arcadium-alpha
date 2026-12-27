@@ -1,8 +1,8 @@
-/* Where every item comes from: prices, collections, the market, the gem exchange and the Battle Pass.
+/* Where every item comes from: prices, collections, the market, the gem exchange and the Arcadium Pass.
    The server has a copy of these lists. After any change here run: node tools/build-catalog.cjs */
 Object.assign(Cosmetics, (() => {
   const { items } = Cosmetics, PRICE = [300, 750, 1500, 3500, 8000, 25000], WEIGHT = [40, 30, 20, 10];
-  const PREMIUM = 10000, LEVELS = 200;
+  const PREMIUM = 50000, LEVELS = 200;
   /* One pack per rarity: price and sell-back. Cheaper than buying one item of that rarity, because the item is a surprise. */
   const PACKS = [[250, 50], [600, 120], [1200, 240], [2800, 560], [6400, 1280], [25000, 5000]].map(([price, sell]) => ({ price, sell }));
   const SETS = {
@@ -10,7 +10,7 @@ Object.assign(Cosmetics, (() => {
     storm: ['Storm Caller', 'Bring your own weather.'], ember: ['Ember Forge', 'Still warm from the anvil.'], arcade: ['Retro Arcade', 'One more coin. Always one more.'],
     od: ['Overdrive', 'Hazard stripes that never stop running.'], lc: ['Liquid Chrome', 'Metal that forgot how to be solid.'], ec: ['Eclipse', 'The minute the sun goes out.'], frost: ['Frostbound', 'Cut from ice that does not melt.'], royal: ['Royal Court', 'Velvet, gold and bad manners.']
   };
-  /* These seven outfits come from the premium Battle Pass and nowhere else. The build tool and the server both enforce it. */
+  /* These seven outfits come from the premium Arcadium Pass and nowhere else. The build tool and the server both enforce it. */
   const EXCLUSIVE = ['cc', 'dragon', 'clock', 'tide', 'storm', 'ember', 'arcade'];
 
   const extras = [
@@ -19,7 +19,7 @@ Object.assign(Cosmetics, (() => {
     ['Premium Pilot', 'Title: Premium Pilot', 2, 'title'], ['\u26A1', 'Thunder avatar', 3, 'av'], ['\u{1F48E}', 'Diamond avatar', 4, 'av'], ['Eye of the Storm', 'Title: Eye of the Storm', 4, 'title'], ['ARCADIUM Elite', 'Title: ARCADIUM Elite', 5, 'title']
   ].map(([id, name, r, kind]) => ({ id, name, r, kind }));
 
-  /* The Battle Pass: level, then item. Wearables start with w: like in the save. Every level also pays ARC on both tracks.
+  /* The Arcadium Pass: level, then item. Wearables start with w: like in the save. Every level also pays ARC on both tracks.
      Premium is built as seven chapters, one exclusive outfit each, in rising rarity. The outfit's main piece is the milestone. */
   const key = i => i.slot ? 'w:' + i.id : i.id;
   const PASS = {
@@ -33,7 +33,7 @@ Object.assign(Cosmetics, (() => {
 |173 w:prism|176 w:blades|180 w:c_cc_shoes|184 w:livingflame|188 w:c_cc_pants|192 w:c_cc_eyes|195 ARCADIUM Elite|197 w:c_cc_hat|200 w:c_cc_top`
   };
   const byKey = new Map([...items, ...extras].map(i => [key(i), i])), tracks = { free: {}, premium: {} };
-  for (const t in PASS) for (const row of PASS[t].split('|')) { const [, l, k] = row.trim().match(/^(\d+) (.+)$/), i = byKey.get(k); if (!i || tracks[t][l] || i.bp || i.prem || l > LEVELS) throw new Error('Battle Pass row "' + row.trim() + '" is wrong'); tracks[t][l] = i; i[t == 'free' ? 'bp' : 'prem'] = +l; }
+  for (const t in PASS) for (const row of PASS[t].split('|')) { const [, l, k] = row.trim().match(/^(\d+) (.+)$/), i = byKey.get(k); if (!i || tracks[t][l] || i.bp || i.prem || l > LEVELS) throw new Error('Arcadium Pass row "' + row.trim() + '" is wrong'); tracks[t][l] = i; i[t == 'free' ? 'bp' : 'prem'] = +l; }
   const passArc = (t, l) => t == 'free' ? (l % 50 == 0 ? l * 20 : l % 10 == 0 ? l * 10 : 40 + l) : l % 50 == 0 ? l * 40 : l % 10 == 0 ? 500 + l * 10 : l % 5 == 0 ? 250 + l * 3 : 100 + l;
 
   /* These are drawn without motion, so animated Epics stay special and the market has Legendaries of both kinds. */
@@ -57,6 +57,6 @@ Object.assign(Cosmetics, (() => {
   };
 
   /* The categories inside each rarity's pack. */
-  const packCat = i => ({ hair: 'Hair', hc: 'Hair', top: 'Outfits', pants: 'Gear', shoes: 'Gear', hat: 'Gear', eyes: 'Gear' }[i.slot] || 'Accessories'), PCATS = ['All', 'Hair', 'Outfits', 'Gear', 'Accessories'];
+  const packCat = i => ({ hair: 'Hair', hc: 'Hair', top: 'Outfits', pants: 'Gear', shoes: 'Gear', hat: 'Gear', eyes: 'Gear', makeup: 'Makeup', beard: 'Beards' }[i.slot] || 'Accessories'), PCATS = ['All', 'Hair', 'Outfits', 'Gear', 'Makeup', 'Beards', 'Accessories'];
   return { PRICE, WEIGHT, PACKS, PREMIUM, LEVELS, SETS, EXCLUSIVE, extras, vehicles, byKey, key, tracks, passArc, packCat, PCATS };
 })());

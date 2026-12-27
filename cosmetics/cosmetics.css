@@ -1,6 +1,7 @@
 /* Motion for cosmetics. Every moving part is a group inside the garment or creature it belongs to. */
-.ca{animation:var(--n) var(--t,4s) linear infinite;animation-delay:var(--d,0s)}
-.ca-m{--n:ca-m}.ca-s{--n:ca-s}.ca-d>*{animation:ca-d var(--t,4s) linear infinite;animation-delay:var(--d,0s)}.ca-d{animation:none}.ca-r{--n:ca-r}.ca-h{--n:ca-h}.ca-k{--n:ca-k;--t:5s}.ca-f{--n:ca-f;animation-timing-function:steps(1)}.ca-o{--n:ca-o;animation-timing-function:steps(1)}
+/* --play: mirrored halves are <use> copies. Selectors from outside cannot match inside a copy, but a variable is inherited, so pausing goes through this one. */
+.ca{animation:var(--n) var(--t,4s) linear infinite;animation-delay:var(--d,0s);animation-play-state:var(--play,running)}
+.ca-m{--n:ca-m}.ca-s{--n:ca-s}.ca-d>*{animation:ca-d var(--t,4s) linear infinite;animation-delay:var(--d,0s);animation-play-state:var(--play,running)}.ca-d{animation:none}.ca-r{--n:ca-r}.ca-h{--n:ca-h}.ca-k{--n:ca-k;--t:5s}.ca-f{--n:ca-f;animation-timing-function:steps(1)}.ca-o{--n:ca-o;animation-timing-function:steps(1)}
 .ca-w{--n:ca-w;animation-direction:alternate;animation-timing-function:ease-in-out}.ca-p{--n:ca-p;animation-direction:alternate;animation-timing-function:ease-in-out}.ca-g{--n:ca-g;animation-direction:alternate;animation-timing-function:ease-in-out}.ca-b{--n:ca-b;animation-direction:alternate;animation-timing-function:ease-in-out}
 @keyframes ca-m{to{transform:translate(var(--x,0),var(--y,0))}}
 @keyframes ca-s{to{transform:rotate(360deg)}}
@@ -22,10 +23,18 @@
 [data-gfx=ultra] .closet button svg .ca,[data-gfx=ultra] .closet button svg .ca-d>*{animation-play-state:running}
 .lite svg .ca,.lite svg .ca-d>*{animation:none!important}
 @media(prefers-reduced-motion:reduce){svg .ca,svg .ca-d>*{animation:none!important}}
+.closet button:not(:hover):not(.sel):not(:focus-visible) svg,.rank svg,.pt-tile:not(:hover):not(.sel) svg{--play:paused}[data-gfx=ultra] .closet button svg{--play:running}
+svg.offscreen,.offscreen svg,.asleep svg,.hidden-tab svg,.lite svg{--play:paused!important}@media(prefers-reduced-motion:reduce){svg{--play:paused!important}}
 .asleep .ca,.asleep .ca-d>*{animation-play-state:paused!important}
+/* One layer per card and picture: a moving card or a moving part then never repaints its neighbours. */
+:root:not(.lite) :is(.closet .item,.closet .pic){will-change:transform}
+/* Resting pictures keep their pose without an animation (pose() in shop.js). Ultra rests only what is off the screen. */
+:root:not([data-gfx=ultra]) .closet button:not(:hover):not(.sel):not(:focus-visible) .posed svg *,.rank .posed svg *,.pt-tile:not(:hover):not(.sel) .posed svg *,.posed svg.offscreen *{animation:none!important}
 
 /* Pictures: a fixed box, filled when it comes near the screen. */
 .pic{display:block;width:100%;aspect-ratio:200/260;border-radius:12px;background:#ffffff0a;overflow:hidden}.pic>svg{display:block;width:100%!important;height:100%}.pic.flat{aspect-ratio:1;background:none}.art>.pic{width:130px}.art>.pic.flat{margin:20px 0}
+
+.bodies{display:flex;justify-content:center;gap:8px;margin:0 0 14px}.bodies button{min-width:104px}
 
 /* 3D preview: the character's layers stand at real depths. */
 .stand{position:relative;perspective:900px;width:min(100%,300px);aspect-ratio:200/260;margin:auto;touch-action:pan-y;cursor:grab;user-select:none}
@@ -38,7 +47,7 @@
 .preview{gap:36px}.preview>.stand{margin:0 20px;width:min(100%,260px)}.preview>div:last-child{flex:1;min-width:220px}.preview button{margin:0 8px 8px 0}
 .closet.sets{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:128px;overflow-x:auto;padding:8px 2px 14px}
 
-/* Battle Pass */
+/* Arcadium Pass */
 .pt-top{display:flex;gap:28px;align-items:center;flex-wrap:wrap}.pt-head{flex:1;min-width:240px}.pt-head p{margin:4px 0 10px}.pt-bar{width:100%;height:12px;margin-bottom:12px}
 .pt-ring{width:132px;height:132px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--card) 80%,transparent 81%),conic-gradient(var(--a) var(--p),color-mix(in srgb,var(--ink) 16%,transparent) 0)}.pt-ring b{font:700 2.3rem/1 Sora,sans-serif}.pt-ring small{letter-spacing:.18em;opacity:.7}
 .pt-up{display:grid;grid-template-columns:minmax(190px,250px) 1fr;gap:44px;align-items:center;color:#fff7e8;--ink:#fff7e8;background:radial-gradient(600px 340px at 16% 40%,#8b46f066,transparent),linear-gradient(120deg,#24104f,#0d1433 60%,#3a1a06);border:1px solid #ffd34d88;overflow:hidden}.pt-up h2{margin:4px 0 8px}.pt-up ul{padding-left:18px;margin:0 0 14px}.pt-up.own{border-color:#ffd34d}.pt-up strong{color:#ffd34d}
@@ -74,7 +83,7 @@
 .buy.busy{opacity:1}.buy.busy::before{animation:buywait 1.1s linear infinite}@keyframes buywait{to{transform:translateX(110%)}}
 /* Gems: cool, cut corners like a stone */
 .buy-gem{--ac:#58cdf0;--s1:#132a3c;--s2:#0b1522;border-radius:4px 14px 4px 14px}.buy-gem>b{border-radius:3px 9px 3px 9px}
-/* Battle Pass: plum and old gold with a double border */
+/* Arcadium Pass: plum and old gold with a double border */
 .buy-pass{--ac:#e6bd62;--s1:#43204a;--s2:#1c0d24;min-height:54px;padding:8px 9px 8px 15px;border-radius:14px;outline:1px solid color-mix(in srgb,var(--ac) 34%,transparent);outline-offset:3px;font-size:1.04rem}.buy-pass .cur{width:26px;height:26px}
 /* Packs: brushed steel with a sealed edge */
 .buy-pack{--ac:#a9b7e6;--s1:#2b3150;--s2:#13172a;min-height:54px;padding:8px 9px 8px 26px;font-size:1.04rem;border-radius:6px 14px 14px 6px;background:repeating-linear-gradient(180deg,#0a0c18 0 4px,#4c5681 4px 7px) 0 0/9px 100% no-repeat,linear-gradient(180deg,var(--s1),var(--s2))}.buy-pack.sure{background:linear-gradient(180deg,#dbe3ff,#9dabd8)}.buy-pack .cur{width:26px;height:26px}

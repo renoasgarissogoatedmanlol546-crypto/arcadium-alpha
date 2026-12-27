@@ -1,4 +1,4 @@
-/* The Battle Pass: a free and a premium track over the same 200 levels. Rewards are listed in catalog.js; the server hands them out. */
+/* The Arcadium Pass: a free and a premium track over the same 200 levels. Rewards are listed in catalog.js; the server hands them out. */
 const passLevel = () => Math.min(Cosmetics.LEVELS, level()), TRACK = { free: 'Free', premium: 'Premium' };
 const passItem = (t, l) => Cosmetics.tracks[t][l], passArc = Cosmetics.passArc;
 // got: claimed. ready: can be claimed now. premium: reached, but needs the premium pass. locked: level not reached.
@@ -18,7 +18,7 @@ function pass(from, track, lvl) {
 
   /* top: level, progress, claim everything */
   const top = el('section', app); top.className = 'panel pt-top'; const done = lv >= max, pct = done ? 100 : (S.xp - xpFor(lv)) / (xpFor(lv + 1) - xpFor(lv)) * 100;
-  const ring = el('div', top); ring.className = 'pt-ring'; ring.style.setProperty('--p', pct + '%'); el('b', ring, lv); el('small', ring, 'LEVEL'); const head = el('div', top); head.className = 'pt-head'; el('h2', head, 'Battle Pass');
+  const ring = el('div', top); ring.className = 'pt-ring'; ring.style.setProperty('--p', pct + '%'); el('b', ring, lv); el('small', ring, 'LEVEL'); const head = el('div', top); head.className = 'pt-head'; el('h2', head, 'Arcadium Pass');
   el('p', head, done ? 'You finished the pass!' : (xpFor(lv + 1) - S.xp).toLocaleString() + ' XP to level ' + (lv + 1) + '. Every game you finish gives XP.'); const bar = el('div', head); bar.className = 'bar pt-bar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Progress to the next level'); bar.setAttribute('aria-valuenow', Math.round(pct)); el('i', bar).style.width = pct + '%';
   el('p', head, 'Level ' + lv + ' of ' + max.toLocaleString() + ' · Free track ' + (lv / max * 100).toFixed(1) + '% · Premium ' + (S.prem ? 'active' : 'not owned')).className = 'sub';
   const claimAll = el('button', head, ready ? 'Claim all ' + ready + ' rewards (' + readyArc.toLocaleString() + ' ARC)' : 'Nothing to claim right now'); claimAll.id = 'claimAll'; claimAll.className = 'go'; claimAll.disabled = !ready; claimAll.onclick = () => claim('all', null, claimAll);
@@ -26,7 +26,7 @@ function pass(from, track, lvl) {
   /* premium card */
   const up = el('section', app); up.className = 'panel pt-up' + (S.prem ? ' own' : ''); const booth = el('div', up); booth.className = 'pt-booth'; const model = el('div', booth), picks = el('p', booth); picks.setAttribute('aria-label', 'Exclusive outfits');
   // The seven outfits, tried on one at a time. The level is where the whole outfit is complete.
-  const showSet = k => { model.replaceChildren(); passSet = k; stage3d(model, { skin: S.wear.skin, hair: S.wear.hair, hc: S.wear.hc, ...setLook(k), aura: 'noaura' }); picks.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k == k)); };
+  const showSet = k => { model.replaceChildren(); passSet = k; stage3d(model, { body: S.wear.body, skin: S.wear.skin, hair: S.wear.hair, hc: S.wear.hc, ...setLook(k), aura: 'noaura' }); picks.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k == k)); };
   Cosmetics.EXCLUSIVE.forEach(k => { const b = el('button', picks, Cosmetics.SETS[k][0]), main = setItems(k).find(i => i.slot == 'top'); b.dataset.k = k; el('small', b, 'Level ' + main.prem); b.onclick = () => { showSet(k); show('premium', main.prem); }; });
   const pitch = el('div', up), best = prem.filter(([t, l]) => passItem(t, l).r == 5).length; el('small', pitch, 'PREMIUM TRACK').className = 'pt-kick'; el('h2', pitch, S.prem ? 'Premium is active' : 'Seven outfits found nowhere else'); const facts = el('ul', pitch);
   ['Cosmic Collapse, Dragon Lord, Clock Work, Leviathan Tide, Storm Caller, Ember Forge and Retro Arcade: only here, never sold, never in packs', prem.length + ' cosmetics and titles, ' + best + ' of them ARCADIUM rarity', 'Extra ARC on all ' + max.toLocaleString() + ' levels', S.prem ? 'Your level and everything you claimed stay as they were' : 'Your level stays. ' + (waiting ? waiting + ' rewards you already reached open at once, with ' + waitingArc.toLocaleString() + ' ARC' : 'Rewards open as you level up')].forEach(t => el('li', facts, t));
@@ -47,7 +47,7 @@ function pass(from, track, lvl) {
   const view = () => {
     box.replaceChildren(); const i = passItem(track, lvl), s = passState(track, lvl, claims), arc = passArc(track, lvl), old = track == 'free' && lvl <= S.bp; if (i?.slot) stage3d(box, wearing(i)); else { const p = el('span', box); p.className = 'pic flat big'; p.innerHTML = i ? plaque(i) : coinArt(coinCount(arc), track == 'premium'); }
     const info = el('div', box); el('small', info, TRACK[track].toUpperCase() + ' · LEVEL ' + lvl).className = 'pt-kick ' + track; el('h3', info, i ? i.name : arc.toLocaleString() + ' ARC'); if (i) { tag(info, i); el('p', info, CATS[i.slot || i.kind] + (i.set ? ', ' + Cosmetics.SETS[i.set][0] + ' collection' : '') + (track == 'premium' && Cosmetics.EXCLUSIVE.includes(i.set) ? ', premium exclusive' : '') + (old ? '.' : ', plus ' + arc.toLocaleString() + ' ARC.')); }
-    el('p', info, { got: 'You claimed this reward.', ready: 'You reached this level. The reward is yours.', premium: 'You reached this level. This reward opens with the Premium Battle Pass.', locked: 'Reach level ' + lvl + ' to open this. ' + Math.max(0, xpFor(lvl) - S.xp).toLocaleString() + ' XP to go.' }[s]);
+    el('p', info, { got: 'You claimed this reward.', ready: 'You reached this level. The reward is yours.', premium: 'You reached this level. This reward opens with the Premium Arcadium Pass.', locked: 'Reach level ' + lvl + ' to open this. ' + Math.max(0, xpFor(lvl) - S.xp).toLocaleString() + ' XP to go.' }[s]);
     if (s == 'ready') { const b = el('button', info, 'Claim reward'); b.id = 'claimOne'; b.className = 'go'; b.onclick = () => claim(track, lvl, b); } if (s == 'premium') { const b = buyButton(el('button', info), 'pass', 'Unlock Premium', PREMIUM); b.onclick = () => upgrade(b); } if (i && s == 'got') getButton(info, i, again);
   };
   road(); view(); showSet(passSet);
@@ -57,7 +57,7 @@ function pass(from, track, lvl) {
 
   async function claim(t, l, b) { b.disabled = true; b.textContent = 'Claiming…'; const r = await serverAsk('claim_pass', { track: t, lvl: l }); if (r) { publish(); Motion.coins(b, '#lv button', 18); jingle(true); const m = Motion.middle(b); if (m && r.items.length) burst(...m, ['spark', 'confetti'], 40); } if (onPage(top)) again(); }
   async function upgrade(b) {
-    if (!free() && S.arc < PREMIUM) return broke({ name: 'Premium Battle Pass', price: PREMIUM }); if (!sure(b, 'Confirm Premium')) return; working(b, 'Unlocking…');
+    if (!free() && S.arc < PREMIUM) return broke({ name: 'Premium Arcadium Pass', price: PREMIUM }); if (!sure(b, 'Confirm Premium')) return; working(b, 'Unlocking…');
     const r = await serverAsk('buy_premium', { free: free() }, () => !S.prem && (free() || S.arc >= PREMIUM)); if (r) { jingle(true); burst(innerWidth / 2, 0, ['confetti', 'coin', 'confetti'], 70, true); } if (onPage(top)) again();
   }
   // The server's list of what was bought and claimed wins over this browser's copy.
