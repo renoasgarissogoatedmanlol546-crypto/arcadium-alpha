@@ -1,22 +1,24 @@
 /* Pictures of cosmetics, the closet pages, and everything that asks the server for something: purchases, packs, pass claims.
    Loaded before the main script. The functions use its globals (S, el, toast ...) only when they are called. */
-const SLOTS = { skin: 'Skin', hair: 'Hairstyles', hc: 'Hair colors', top: 'Outfits', hat: 'Headwear', eyes: 'Eyewear', makeup: 'Makeup', beard: 'Beards', ear: 'Earrings', pants: 'Pants', shoes: 'Shoes', back: 'Back accessories', bg: 'Backgrounds', aura: 'Auras', pet: 'Pets' }, CATS = { ...SLOTS, av: 'Avatars', title: 'Titles' };
+const SLOTS = { skin: 'Skin', iris: 'Eye colors', lip: 'Lip colors', hair: 'Hairstyles', hc: 'Hair colors', shirt: 'Shirts', top: 'Outfits', hat: 'Headwear', eyes: 'Eyewear', makeup: 'Makeup', beard: 'Beards', ear: 'Earrings', pants: 'Pants', shoes: 'Shoes', back: 'Back accessories', bg: 'Backgrounds', aura: 'Auras', pet: 'Pets' }, CATS = { ...SLOTS, av: 'Avatars', title: 'Titles' };
 let { PREMIUM } = Cosmetics; const { PACKS, PCATS } = Cosmetics, WEAR = Cosmetics.items, isNone = i => i.name == 'None' && i.price === 0;
-/* Makeup is for female characters and beards are for male ones. Both stay in the save, so switching back brings the old look back. */
-const BODY = { makeup: 'female', beard: 'male' }, bodyOf = w => w?.body == 'female' ? 'female' : 'male', fits = i => !BODY[i.slot] || BODY[i.slot] == bodyOf(S.wear);
+/* rackOf: where an item is shown. A top that brings its own legs and shoes is an outfit, any other top is a shirt. */
+const rackOf = i => i.slot == 'top' && !i.full ? 'shirt' : i.slot || i.kind, { bodyFor } = Cosmetics;
+/* Some items are for one body only (bodyFor in kit.js): makeup, lip colors, earrings and dresses for female characters, beards for male ones. They stay in the save, so switching back brings the old look back. */
+const bodyOf = w => w?.body == 'female' ? 'female' : 'male', fits = i => !bodyFor(i) || bodyFor(i) == bodyOf(S.wear), FACE = ['iris', 'lip', 'makeup', 'beard'];
 // Each body starts with its own free hairstyle.
 const withBody = (w, b) => { w = { ...w, body: b }; if (b == 'female' && (w.hair || 'short') == 'short') w.hair = 'waves'; if (b == 'male' && w.hair == 'waves') w.hair = 'short'; return w; }, setBody = b => S.wear = withBody(S.wear, b);
 
 /* ---------- pictures ---------- */
 // What to wear in the picture of one item: nothing that hides it or distracts from it.
 function tileLook(i) {
-  const w = BODY[i.slot] ? withBody(S.wear, BODY[i.slot]) : { ...S.wear }; for (const k of ['aura', 'pet', 'back', 'makeup', 'beard', 'ear']) if (k != i.slot) delete w[k];
+  const w = bodyFor(i) ? withBody(S.wear, bodyFor(i)) : { ...S.wear }; for (const k of ['aura', 'pet', 'back', 'makeup', 'beard', 'ear']) if (k != i.slot) delete w[k];
   if (i.slot != 'top' && worn(w, 'top').full) delete w.top;
-  if (['hair', 'hc', 'eyes', 'makeup', 'beard', 'ear'].includes(i.slot)) delete w.hat; if (BODY[i.slot]) delete w.eyes; if (i.slot == 'hc') w.hair = 'long'; if (i.slot == 'hat') delete w.eyes; w[i.slot] = i.id; return w;
+  if (['hair', 'hc', 'eyes', 'ear', ...FACE].includes(i.slot)) delete w.hat; if (FACE.includes(i.slot)) delete w.eyes; if (i.slot == 'hc') w.hair = 'long'; if (i.slot == 'hat') delete w.eyes; w[i.slot] = i.id; return w;
 }
 // Putting something on. A full outfit has its own legs and shoes, so other pants or shoes take it off.
 const wearItem = (w, i) => { w = { ...w, [i.slot]: i.id }; if ((i.slot == 'pants' || i.slot == 'shoes') && worn(w, 'top').full) delete w.top; return w; };
-const wearing = i => { const w = wearItem(BODY[i.slot] ? withBody(S.wear, BODY[i.slot]) : S.wear, i); if (['hair', 'hc', 'makeup', 'beard', 'ear'].includes(i.slot)) delete w.hat; if (BODY[i.slot]) delete w.eyes; return w; };
+const wearing = i => { const w = wearItem(bodyFor(i) ? withBody(S.wear, bodyFor(i)) : S.wear, i); if (['hair', 'hc', 'ear', ...FACE].includes(i.slot)) delete w.hat; if (FACE.includes(i.slot)) delete w.eyes; return w; };
 // Pictures are drawn when they come near the screen, a few in each frame, and dropped when they are far away.
 // A paused animation still gives every moving part its own layer, and sorting thousands of layers cost half of each frame. So the pose of each part is written down, and resting pictures have no animation at all (.posed in cosmetics.css). A posed drawing is kept, so it is worked out once.
 const poses = new Map(), due = new Set(), RESTS = '.closet,.rank,.pt-tile'; let drawing = 0;
@@ -47,7 +49,7 @@ const howTo = i => Live.price(i) ? 'In the event now for ' + costOf(i).toLocaleS
 const onSale = i => Live.price(i) || (!i.off && (i.price > 0 || limited().includes(i))) ? i : null;
 // The button that gets you an item: equip, buy, or go to the page where it can be won.
 function getButton(to, i, again) {
-  const sale = !hasIt(i) && onSale(i), b = el('button', to, isOn(i) ? 'Equipped' : hasIt(i) ? (fits(i) ? 'Equip' : 'Switch to ' + BODY[i.slot] + ' and equip') : i.bp || i.prem ? 'See it in the Arcadium Pass' : i.pack ? 'Go to ' + RAR[i.r] + ' Packs' : 'Not in the market right now');
+  const sale = !hasIt(i) && onSale(i), b = el('button', to, isOn(i) ? 'Equipped' : hasIt(i) ? (fits(i) ? 'Equip' : 'Switch to ' + bodyFor(i) + ' and equip') : i.bp || i.prem ? 'See it in the Arcadium Pass' : i.pack ? 'Go to ' + RAR[i.r] + ' Packs' : 'Not in the market right now');
   if (sale) buyButton(b, i.r == 5 ? 'exclusive' : 'arc', 'Buy', costOf(i)); else b.className = 'go'; b.disabled = isOn(i) || !(hasIt(i) || sale || i.bp || i.prem || i.pack);
   b.onclick = () => {
     if (hasIt(i)) return equip(i, again); if (!sale) return i.pack ? (packTab = Cosmetics.packCat(i), packRar = i.r, visit(packs, 'packs')) : visit(() => pass(0, i.bp ? 'free' : 'premium', i.bp || i.prem), 'pass');
@@ -55,27 +57,52 @@ function getButton(to, i, again) {
   }; if (i.gems && !i.off && !hasIt(i)) gemButton(to, i, again); return b;
 }
 
-/* ---------- character page ---------- */
-let lastLook = '';
-function character(slot = 'top', tryId) {
-  if (BODY[slot] && BODY[slot] != bodyOf(S.wear)) { slot = 'top'; tryId = null; }
-  const app = $('#app'); app.replaceChildren(); el('h2', app, 'My character'); const wrap = el('div', app); wrap.className = 'studio';
-  const left = el('div', wrap), right = el('div', wrap), look = { ...S.wear }; if (tryId) look[slot] = tryId; const pick = el('p', left), doll = stage3d(left, look), key = JSON.stringify(look); if (lastLook && lastLook != key) Motion.spring(doll, {}, 'release', { kick: { sx: 3, sy: -3 } }); lastLook = key;
-  pick.className = 'bodies'; pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'Character body'); ['male', 'female'].forEach(b => { const on = bodyOf(S.wear) == b, x = el('button', pick, b == 'male' ? 'Male' : 'Female'); if (on) x.className = 'go'; x.setAttribute('aria-pressed', on); x.onclick = () => { if (on) return; setBody(b); save(); publish(); Motion.fresh(); character(slot); $('.bodies .go')?.focus({ preventScroll: true }); }; }); Motion.tabs(pick, pick.querySelector('.go'), 'body');
-  el('h3', left, S.name + (S.title ? ', ' + S.title : '')); el('p', left, S.arc.toLocaleString() + ' ARC credits'); const i = tryId && Cosmetics.index.get(slot + ':' + tryId);
-  if (i) { el('p', left, 'Trying on: ' + i.name); getButton(left, i, () => character(slot)); }
-  const tabs = el('p', right); Object.entries(SLOTS).filter(([k]) => fits({ slot: k })).forEach(([k, n]) => { const b = el('button', tabs, n); if (k == slot) b.className = 'go'; b.onclick = () => { Motion.fresh(); character(k); }; }); Motion.tabs(tabs, tabs.querySelector('.go'), 'character');
-  const grid = el('div', right); grid.className = 'closet'; WEAR.filter(i => i.slot == slot).forEach((i, n) => {
-    const on = worn(S.wear, slot).id == i.id, b = el('button', grid); b.className = tryId == i.id || (!tryId && on) ? 'sel' : ''; picture(b, tileLook(i), i.full ? 'full' : slot, n < 18); el('strong', b, i.name); if (!isNone(i)) tag(b, i); el('small', b, on ? 'Wearing' : hasIt(i) ? 'Owned' : '🔒 ' + howTo(i));
-    b.onclick = () => hasIt(i) ? equip(i, () => character(slot)) : character(slot, i.id);
-  });
+/* ---------- character page: a dressing room ----------
+   The background you wear fills the room, the camera moves to the part you are changing, and the rack on the right holds the items. */
+const ROOM = { Face: ['skin', 'iris', 'lip', 'makeup', 'beard'], Hair: ['hair', 'hc'], Clothes: ['shirt', 'top', 'pants', 'shoes'], Extras: ['hat', 'eyes', 'ear', 'back'], Scene: ['bg', 'aura', 'pet'] };
+const CAMERA = { skin: 'face', iris: 'face', lip: 'face', makeup: 'face', beard: 'face', eyes: 'face', ear: 'face', hair: 'hair', hc: 'hair', hat: 'hair', shirt: 'body', pants: 'legs', shoes: 'feet' }, CLOSEUP = { Face: 'eyes', Hair: 'hc', Clothes: 'top', Extras: 'hat', Scene: 'full' };
+function character(at = 'shirt', tryId) {
+  const mine = k => fits({ slot: k }); if (!mine(at)) { at = 'shirt'; tryId = null; }
+  const app = $('#app'); app.replaceChildren(); const room = el('section', app), view = el('div', room), scene = el('div', view), nav = el('div', view), set = el('div', view), rack = el('div', room);
+  room.className = 'room'; view.className = 'room-view'; room.setAttribute('aria-label', 'Character'); scene.className = 'room-scene'; nav.className = 'room-nav'; nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'What to change'); set.className = 'room-set'; rack.className = 'room-rack';
+  const who = el('div', view); who.className = 'room-who'; el('h2', who, S.name); if (S.title) el('p', who, S.title);
+  const cam = el('div', set), doll = stage3d(cam, S.wear); cam.className = 'room-cam';
+  const pick = el('div', view); pick.className = 'bodies'; pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'Character body'); ['male', 'female'].forEach(b => { const on = bodyOf(S.wear) == b, x = el('button', pick, b == 'male' ? 'Male' : 'Female'); if (on) x.className = 'go'; x.setAttribute('aria-pressed', on); x.onclick = () => { if (on) return; setBody(b); save(); publish(); Motion.fresh(); character(at); $('.bodies .go')?.focus({ preventScroll: true }); }; }); Motion.tabs(pick, pick.querySelector('.go'), 'body');
+  const kinds = el('div', rack), grid = el('div', rack), foot = el('div', rack); kinds.className = 'room-kinds'; kinds.setAttribute('role', 'group'); kinds.setAttribute('aria-label', 'Category'); grid.className = 'closet room-grid'; foot.className = 'room-foot'; foot.setAttribute('aria-live', 'polite');
+  let trying = tryId && WEAR.find(i => i.id == tryId && rackOf(i) == at), seen = '', back = '';
+  const again = () => { if (!room.isConnected) return; if (trying && isOn(trying)) trying = null; dress(); };
+  // The character, the room, the close-ups and the marks on the items, after anything has changed.
+  function dress() {
+    const w = trying ? wearItem(S.wear, trying) : { ...S.wear }, slot = at == 'shirt' ? 'top' : at, now = worn(S.wear, slot), i = trying || now, covered = (at == 'pants' || at == 'shoes') && worn(S.wear, 'top').full;
+    if (at == 'iris' || at == 'makeup') delete w.eyes; if (['hair', 'hc', 'ear'].includes(at) && worn(w, 'hat').cover) delete w.hat; // nothing may hide what is being chosen
+    const look = JSON.stringify(w), bg = worn(w, 'bg').id; if (look != seen) { doll.innerHTML = Cosmetics.layers(w); if (seen) Motion.spring(doll, {}, 'release', { kick: { sx: 3, sy: -3 } }); seen = look; } if (bg != back) { scene.innerHTML = Cosmetics.backdrop(w); back = bg; }
+    nav.querySelectorAll('button').forEach(b => { b.firstChild.innerHTML = Cosmetics.hero(b.group == 'Hair' ? { ...S.wear, hat: '' } : S.wear, CLOSEUP[b.group]); });
+    grid.querySelectorAll('button').forEach(b => { const on = now == b.item && !covered; b.classList.toggle('sel', trying ? trying == b.item : on); b.setAttribute('aria-pressed', on); if (b.note) b.note.textContent = on ? 'Wearing' : hasIt(b.item) ? '' : b.item.price > 0 ? costOf(b.item).toLocaleString() + ' ARC' : howTo(b.item); });
+    foot.replaceChildren(); const t = el('div', foot); el('strong', t, rackOf(i) == at ? i.name : 'Nothing from this rack'); if (rackOf(i) == at && i.price !== 0) tag(t, i);
+    el('p', t, trying ? (hasIt(i) ? 'You own this.' : howTo(i) + '.') : covered ? 'Your full outfit covers this. Pick something here to take the outfit off.' : isNone(i) ? 'Pick something to try it on.' : rackOf(i) == at ? 'You are wearing this.' : at == 'top' ? 'You are wearing separate clothes.' : 'You are wearing a full outfit.');
+    if (trying) { const a = el('div', foot); a.className = 'acts'; getButton(a, trying, again); el('button', a, 'Take it off').onclick = () => { trying = null; dress(); }; }
+  }
+  function open(k) {
+    at = k; const group = Object.keys(ROOM).find(g => ROOM[g].includes(k)); set.dataset.cam = CAMERA[k] || 'full';
+    nav.querySelectorAll('button').forEach(b => { const on = b.group == group; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    kinds.replaceChildren(); ROOM[group].filter(mine).forEach(x => { const b = el('button', kinds, SLOTS[x]); if (x == k) b.className = 'go'; b.setAttribute('aria-pressed', x == k); b.onclick = () => { trying = null; open(x); kinds.querySelector('.go').focus({ preventScroll: true }); }; }); Motion.tabs(kinds, kinds.querySelector('.go'), 'character');
+    const plain = ['skin', 'iris', 'lip'].includes(k); grid.replaceChildren(); grid.scrollTop = 0; grid.classList.toggle('plain', plain); Motion.fresh();
+    WEAR.filter(i => rackOf(i) == k && fits(i)).forEach((i, n) => {
+      const b = el('button', grid); b.item = i; if (plain) { const s = el('span', b); s.className = 'swatch'; s.style.setProperty('--c', i.color); s.style.setProperty('--g', i.glow || i.color); } else picture(b, tileLook(i), i.full ? 'full' : i.slot, n < 12); el('strong', b, i.name);
+      if (i.market) { b.classList.add('arcx'); b.setAttribute('aria-label', i.name + ', ARC Market exclusive'); } else b.note = el('small', b);
+      b.onclick = () => { if (hasIt(i)) { trying = null; equip(i, again); } else { trying = i; dress(); } };
+    });
+    dress();
+  }
+  Object.keys(ROOM).forEach(g => { const b = el('button', nav); b.group = g; el('span', b).className = 'close-up'; el('b', b, g); b.onclick = () => { trying = null; open(ROOM[g].find(mine)); }; });
+  open(at);
 }
 
 /* ---------- collection page ---------- */
 let cf = { cat: 'all', rar: 'all', sort: 'cat', set: 'all' }, lastSel;
 const setItems = k => WEAR.filter(i => i.set == k), setLook = k => { const w = { body: S.wear.body, skin: S.wear.skin, hair: S.wear.hair, hc: S.wear.hc }; setItems(k).forEach(i => w[i.slot] = i.id); return w; };
 function cosmetics(sel) {
-  const app = $('#app'); app.replaceChildren(); el('h2', app, 'Cosmetics collection'); const all = [...WEAR.filter(i => !isNone(i)), ...Cosmetics.extras], cat = i => i.slot || i.kind, key = i => cat(i) + ':' + i.id, { SETS } = Cosmetics, toPreview = () => $('.preview')?.scrollIntoView?.({ block: 'nearest' });
+  const app = $('#app'); app.replaceChildren(); el('h2', app, 'Cosmetics collection'); const all = [...WEAR.filter(i => !isNone(i)), ...Cosmetics.extras], cat = rackOf, key = i => cat(i) + ':' + i.id, { SETS } = Cosmetics, toPreview = () => $('.preview')?.scrollIntoView?.({ block: 'nearest' });
   el('p', app, all.filter(hasIt).length + ' of ' + all.length + ' owned. ' + S.arc.toLocaleString() + ' ARC');
   const mk = el('p', app); mk.className = 'sub'; live(mk, () => { const top = [...limited()].sort((a, b) => b.r - a.r); mk.textContent = top.length ? 'In the ARC Market now: ' + top.map(i => i.name).join(', ') + '.' : ''; });
   el('h3', app, 'Collections'); el('p', app, 'Pieces that were designed together. Each one can also be worn on its own.').className = 'sub'; const sets = el('div', app); sets.className = 'closet sets';
@@ -83,8 +110,8 @@ function cosmetics(sel) {
   const bar = el('p', app), i = sel && all.find(x => key(x) == sel); [['cat', [['all', 'All categories'], ...Object.entries(CATS)]], ['rar', [['all', 'All rarities'], ...RAR.map((r, i) => [i, r])]], ['set', [['all', 'All collections'], ...Object.entries(SETS).map(([k, s]) => [k, s[0]])]], ['sort', [['cat', 'Sort by category'], ['rar', 'Sort by rarity']]]].forEach(([k, opts]) => { const m = el('select', bar); m.setAttribute('aria-label', opts[0][1]); opts.forEach(([v, t]) => el('option', m, t).value = v); m.value = cf[k]; m.onchange = () => { cf[k] = m.value; Motion.fresh(); cosmetics(); }; });
   if (i || cf.set != 'all') {
     const p = el('div', app); p.className = 'panel banner preview'; stage3d(p, i ? (i.slot ? wearing(i) : S.wear) : setLook(cf.set)); if (sel != lastSel) Motion.pop(p); const info = el('div', p);
-    if (i) { el('h3', info, i.name); tag(info, i); el('p', info, CATS[cat(i)] + (BODY[i.slot] ? ' for ' + BODY[i.slot] + ' characters' : '') + (i.set ? ', ' + SETS[i.set][0] + ' collection' : '') + (i.full ? '. Full outfit: it includes its own legs and shoes' : '') + (Cosmetics.EXCLUSIVE.includes(i.set) ? '. Premium Arcadium Pass exclusive' : '') + '. ' + (isOn(i) ? 'Equipped' : hasIt(i) ? 'Owned' : howTo(i)) + '.'); getButton(info, i, () => cosmetics(sel)); el('button', info, 'Close preview').onclick = () => cosmetics(); }
-    else { const mine = setItems(cf.set).filter(hasIt), b = el('button', info, 'Wear the ' + mine.length + ' I own'); info.prepend(b); const [name, text] = SETS[cf.set]; b.before(Object.assign(document.createElement('h3'), { textContent: name }), Object.assign(document.createElement('p'), { textContent: text })); b.className = 'go'; b.disabled = !mine.length; b.onclick = () => { let w = S.wear; mine.forEach(i => w = wearItem(w, i)); S.wear = w; save(); publish(); beep(600); cosmetics(); }; el('button', info, 'Show everything').onclick = () => { cf.set = 'all'; cosmetics(); }; }
+    if (i) { el('h3', info, i.name); tag(info, i); el('p', info, CATS[cat(i)] + (bodyFor(i) ? ' for ' + bodyFor(i) + ' characters' : '') + (i.set ? ', ' + SETS[i.set][0] + ' collection' : '') + (i.full ? '. Full outfit: it includes its own legs and shoes' : '') + (Cosmetics.EXCLUSIVE.includes(i.set) ? '. Premium Arcadium Pass exclusive' : '') + '. ' + (isOn(i) ? 'Equipped' : hasIt(i) ? 'Owned' : howTo(i)) + '.'); getButton(info, i, () => cosmetics(sel)); el('button', info, 'Close preview').onclick = () => cosmetics(); }
+    else { const mine = setItems(cf.set).filter(i => hasIt(i) && fits(i)), b = el('button', info, 'Wear the ' + mine.length + ' I own'); info.prepend(b); const [name, text] = SETS[cf.set]; b.before(Object.assign(document.createElement('h3'), { textContent: name }), Object.assign(document.createElement('p'), { textContent: text })); b.className = 'go'; b.disabled = !mine.length; b.onclick = () => { let w = S.wear; mine.forEach(i => w = wearItem(w, i)); S.wear = w; save(); publish(); beep(600); cosmetics(); }; el('button', info, 'Show everything').onclick = () => { cf.set = 'all'; cosmetics(); }; }
   }
   lastSel = sel; const list = all.filter(x => (cf.cat == 'all' || cat(x) == cf.cat) && (cf.rar == 'all' || x.r == cf.rar) && (cf.set == 'all' || x.set == cf.set)), order = Object.keys(CATS); list.sort((a, b) => cf.sort == 'rar' ? b.r - a.r : order.indexOf(cat(a)) - order.indexOf(cat(b)));
   const grid = el('div', app); grid.className = 'closet'; let last; list.forEach(x => { if (cf.sort == 'cat' && last != cat(x)) el('h3', grid, CATS[last = cat(x)]).className = 'cat'; const c = el('button', grid); c.className = 'item r' + x.r + (hasIt(x) ? ' have' : ' locked') + (isOn(x) ? ' sel' : ''); c.style.setProperty('--c', RCOL[x.r]); itemArt(c, x); el('strong', c, x.name); tag(c, x); el('small', c, isOn(x) ? '★ Equipped' : hasIt(x) ? '✓ Owned' : '🔒 ' + howTo(x)); c.onclick = () => { cosmetics(key(x)); toPreview(); }; }); if (!list.length) el('p', app, 'Nothing matches those filters.');
@@ -155,7 +182,7 @@ async function buy(it, cost, again, button) {
 /* ---------- packs ---------- */
 // The six packs on the Packs page. The symbol is the same one the rarity tag uses.
 const packIcon = r => { const deep = ['#2a323f', '#0b4a2e', '#0b3470', '#3a1068', '#6b3500', '#2a0a63'][r], c = RCOL[r]; return `<svg viewBox="0 0 80 104" aria-hidden="true"><path d="M10 8l5 4 5-4 5 4 5-4 5 4 5-4 5 4 5-4 5 4 5-4 5 4 5-4v88l-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4z" fill="${deep}" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 20H69M11 84H69" stroke="${c}" stroke-width="1.6" opacity=".7"/><path d="M40 28L56 68H45L40 54L35 68H24Z" fill="${c}"/><path d="M33 60H47" stroke="#fff" stroke-width="3"/><path d="M14 22H34L14 78Z" fill="#fff" opacity=".12"/><path d="${['M40 74m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0', 'M40 70l4 4-4 4-4-4z', 'M40 70l5 8H35z', 'M40 69.5l1.5 3.200 3.5.4-2.600 2.400.7 3.5-3.100-1.700-3.100 1.700.7-3.5-2.600-2.400 3.5-.4z', 'M34.5 71l3 2.5L40 70l2.5 3.5 3-2.5-1 7h-9z', 'M40 68.5l1.300 4.200 4.200 1.300-4.200 1.300L40 79.5l-1.300-4.200-4.200-1.300 4.200-1.300z'][r]}" fill="#fff"/></svg>`; };
-let packTab = 'All', packRar = 5; const packPool = (c, r) => WEAR.filter(i => i.pack && !i.off && i.r == r && (c == 'All' ? fits(i) : Cosmetics.packCat(i) == c)); // an All pack never holds something this character cannot wear. The server has the same rule
+let packTab = 'All', packRar = 5; const packPool = (c, r) => WEAR.filter(i => i.pack && !i.off && i.r == r && (c == 'All' || Cosmetics.packCat(i) == c) && (fits(i) || c == 'Makeup' || c == 'Beards')); // a pack never holds something this character cannot wear, unless the whole category is for the other body. The server has the same rule (pack_pick)
 async function buyPack(cat, r = packRar) {
   const { price } = PACKS[r], b = $('#openPack'); if (b) { working(b, 'Opening…'); }
   await serverAsk('open_pack', { pack: cat, rarity: r, free: free() }, () => { if (S.pend.id) return false; if (!packPool(cat, r).some(i => !ownsIt(i))) return toast(SAY['nothing left']), false; if (!free() && S.arc < price) return broke({ name: RAR[r] + ' Pack', price }), false; return true; });

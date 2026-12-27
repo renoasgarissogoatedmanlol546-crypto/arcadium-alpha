@@ -40,7 +40,9 @@ A pack holds one item of its own rarity that the player does not own yet, each e
 
 ## Rarity rules
 
-- A character is male or female (`S.wear.body`, no value means male). Makeup shows only on female characters and beards only on male ones (`BODY` in `shop.js`, `parts()` in `kit.js`). Both stay in the save when the player switches. All packs skip the category of the other body, on the page (`packPool`) and on the server (`other_body`).
+- A character is male or female (`S.wear.body`, no value means male). `bodyFor()` in `kit.js` says who can wear an item: makeup, lip colors and earrings are for female characters, beards for male ones, and an item can say it itself with `body` (the dresses listed in `outfits.js`). What the other body wears stays in the save but counts as not worn. Packs and login gifts skip it, on the page (`packPool`) and on the server (`catalog.body`, `can_wear`, `pack_pick`), except in a Makeup or Beards pack.
+- Skin, eye colors (`iris`) and lip colors (`lip`) are free and not on the server. A chosen lip color goes over the lips of a makeup item.
+- On the Character page a top without `full` is under Shirts and a full outfit under Outfits (`rackOf` in `shop.js`). Items with `market` have the moving purple tile and no other mark.
 - Every Legendary and ARCADIUM makeup, beard and earring item moves. The build tool checks it.
 - In new items use the outlined shapes from `kit.fine`: they respect a `stroke-width`.
 - Clothing, hair and accessories below Epic never move; `frozen()` in `kit.js` removes the motion. A few Epics move, most Legendaries do, every ARCADIUM item does.

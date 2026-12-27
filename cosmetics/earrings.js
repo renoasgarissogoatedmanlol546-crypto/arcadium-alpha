@@ -1,4 +1,4 @@
-/* Earrings, for everyone. They hang from the ear lobes at (54,101) and (146,101), in front of the hair. Only the left one is drawn; pair() mirrors it. */
+/* Earrings, for female characters. They hang from the ear lobes at (54,101) and (146,101), in front of the hair. Only the left one is drawn; pair() mirrors it. */
 (() => {
   const { add, kit } = Cosmetics, { P, L, C, E, R, I, both, mir, star, spark, gear, bolt, G, GU, RG, Q, A, INK } = kit, { K, KC, KE, KR } = kit.fine;
   const X = 54, Y = 101, thin = 'stroke-width="1.5"', twinkle = (x, y, r, c = '#fff', d = 0) => A('p', spark(x, y, r, c), { t: 1.1, d, s: .08 }), drift = (s, x, y, t, d, a = 0) => A('r', s, { x, y, t, d, a });

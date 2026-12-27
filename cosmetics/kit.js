@@ -52,7 +52,10 @@ globalThis.Cosmetics = (() => {
   const items = [], index = new Map(), first = {};
   /* Each row: id, name, rarity 0-5, main colour, draw function, options {price, lim, col, set, bp, prem, cover, view, over, air}. */
   const add = (slot, rows) => rows.forEach(([id, name, r, color, draw, o = {}]) => { const i = { slot, id, name, r, color, draw, ...o }; if (index.has(slot + ':' + id)) throw new Error('Two items called ' + slot + ':' + id); items.push(i); index.set(slot + ':' + id, i); first[slot] = first[slot] || i; });
-  const worn = (w, k) => (w && index.get(k + ':' + w[k])) || first[k];
+  /* Who can wear an item: 'female', 'male', or undefined for everyone. An item can say it itself (body), else its category does. */
+  const SLOT_BODY = { makeup: 'female', lip: 'female', ear: 'female', beard: 'male' }, bodyFor = i => i.body || SLOT_BODY[i.slot];
+  // What the other body wears stays in the save, but it counts as not worn.
+  const worn = (w, k) => { const i = w && index.get(k + ':' + w[k]), b = i && bodyFor(i); return i && (!b || b == (w.body == 'female' ? 'female' : 'male')) ? i : first[k]; };
 
   /* Body shapes shared by the garments. */
   const TORSO = 'M66 149Q69 134 86 133H114Q131 134 134 149L130 198Q100 203 70 198Z', ARM = 'M70 139Q53 138 51 156L49 188Q49 195 56 195H65Q70 195 71 189L74 152Z', SHORT = 'M70 139Q53 138 51 156L49 168Q58 174 71 171L74 152Z';
@@ -64,11 +67,11 @@ globalThis.Cosmetics = (() => {
   const lips = (fill, inner = '') => P(LIPS, fill) + (inner ? Q(LIPS, inner) : '') + P('M91.6 112.6Q100 115.2 108.4 112.6Q104.4 117.8 100 117.8Q95.6 117.8 91.6 112.6Z', '#6b1833') + L('M96.5 119.5Q100 120.4 103.5 119.5', '#fff', 1.1, 'opacity=".6"');
   const MOUTH = P('M89 112Q100 124 111 112Q100 115 89 112Z', '#7a1f3d') + L('M88 111.5Q100 116 112 111.5', INK, 2.2);
   /* under: eye makeup, painted on the skin below the eyes. */
-  function face(sk, fem, under = '') {
-    const d = dk(sk, .22), eye = x => KE(x, 93, 9, 9.5, '#fff', 'stroke-width="2"') + C(x, 94, 6.4, '#4b2a9e') + C(x, 95, 4, '#1b1033') + P(`M${x - 6} 97a6.4 6.4 0 0 0 12 0q-6 3-12 0z`, '#8f6bff') + C(x + 2.6, 91, 2.5, '#fff') + C(x - 2.4, 97, 1.2, '#fff');
+  function face(sk, fem, under, iris, lip) {
+    const d = dk(sk, .22), eye = x => KE(x, 93, 9, 9.5, '#fff', 'stroke-width="2"') + C(x, 94, 6.4, iris.color) + C(x, 95, 4, '#1b1033') + P(`M${x - 6} 97a6.4 6.4 0 0 0 12 0q-6 3-12 0z`, iris.glow) + C(x + 2.6, 91, 2.5, '#fff') + C(x - 2.4, 97, 1.2, '#fff');
     const lash = fem ? both(L('M72.6 90Q74 82.6 82 82.4Q89 82.6 91.4 88.6', INK, 3) + L('M73.4 87.4L67.4 84.4M75.6 84.4L70.8 79.8M79 82.8L76.4 78', INK, 2)) : '', jaw = fem ? 'M55 84Q55 40 100 40Q145 40 145 84Q145.4 105 130.6 118.4Q117.5 132.5 100 132.5Q82.5 132.5 69.4 118.4Q54.6 105 55 84Z' : HEAD;
-    return K('M88 122H112V142Q100 150 88 142Z', d) + both(KC(55, 92, 8.5, sk) + L('M52 90q4 2 3 6', d, 1.8)) + K(jaw, sk) + Q(jaw, P('M145 84Q145 106 131 119Q117 132 100 132Q92 132 84 129Q124 124 134 70Q143 64 145 84Z', d, 'opacity=".45"')) + under
-      + A('k', eye(82) + eye(118) + lash, { o: '100 94' }) + E(68, 108, 7, 4, '#ff5d7355') + E(132, 108, 7, 4, '#ff5d7355') + L('M98 103q3 2 5 0', d, 2.2) + (fem ? lips(mix(sk, '#d8345f', .55)) : MOUTH);
+    return K('M88 122H112V142Q100 150 88 142Z', d) + both(KC(55, 92, 8.5, sk) + L('M52 90q4 2 3 6', d, 1.8)) + K(jaw, sk) + (fem ? Q(jaw, P('M145 84Q145 106 131 119Q117 132 100 132Q92 132 84 129Q124 124 134 70Q143 64 145 84Z', d, 'opacity=".45"')) : '') + (under || '')
+      + A('k', eye(82) + eye(118) + lash, { o: '100 94' }) + (fem ? both(E(68, 108, 7, 4, '#ff5d7355')) : '') + L('M98 103q3 2 5 0', d, 2.2) + (fem ? lips(lip.paint || mix(sk, '#d8345f', .55)) : MOUTH);
   }
   const brows = (c, fem) => both(fem ? L('M71.6 77.4Q80 71.6 90 76', c, 2.8) : L('M73 79Q81 74 90 78', c, 4.2));
 
@@ -77,13 +80,13 @@ globalThis.Cosmetics = (() => {
   const lock = (s, p) => { const [d, m, k] = Array.isArray(s) ? s : [s], o = K(d, p.fill) + (p.use ? Q(d, p.use) : '') + K(d, 'none'); return m ? A(k || 'w', o, m) : o; };
 
   /* The character stands a little smaller than the frame, so tall hair, hats and wings fit. */
-  const FIT = 'translate(11 29) scale(.89)', VIEW = { hair: '10 -30 180 234', hc: '10 -14 180 234', hat: '10 -30 180 234', eyes: '44 40 112 145.6', makeup: '50 48 100 130', beard: '40 58 120 156', ear: '34 48 132 171.6', top: '38 96 124 161.2', pants: '53 136 94 122.2', shoes: '61 158 78 101.4', pet: '72 80 132 171.6' };
+  const FIT = 'translate(11 29) scale(.89)', VIEW = { hair: '10 -30 180 234', hc: '10 -14 180 234', hat: '10 -30 180 234', eyes: '44 40 112 145.6', iris: '64 58 72 93.6', lip: '72 80 56 72.8', makeup: '50 48 100 130', beard: '40 58 120 156', ear: '34 48 132 171.6', top: '38 96 124 161.2', pants: '53 136 94 122.2', shoes: '61 158 78 101.4', pet: '72 80 132 171.6' };
   for (const k in VIEW) { const [x, y, a, b] = VIEW[k].split(' ').map(Number); VIEW[k] = [x * .89 + 11, y * .89 + 29, a * .89, b * .89].map(v => +v.toFixed(1)).join(' '); }
   /* Parts from back to front. depth is used by the 3D preview. */
   function parts(w) {
     const g = k => worn(w, k), draw = (i, ...a) => { cur = i; const o = i.draw ? i.draw(...a) : ''; cur = {}; return typeof o == 'string' ? { f: o } : o; }, as = (i, f) => { cur = i; const o = f(); cur = {}; return o; };
-    const fem = w?.body == 'female', sk = g('skin').color, hatItem = g('hat'), cover = hatItem.cover || 0, hp = as(g('hc'), () => hairPaint(g('hc'))), h = as(g('hair'), () => g('hair').draw(hp)), ctx = { sk, hp, w };
-    const bg = draw(g('bg'), ctx), aura = draw(g('aura'), ctx), back = draw(g('back'), ctx), pants = draw(g('pants'), ctx), shoes = draw(g('shoes'), ctx), top = draw(g('top'), ctx), eyes = draw(g('eyes'), ctx), hat = draw(hatItem, ctx), pet = draw(g('pet'), ctx), mk = fem ? draw(g('makeup'), ctx) : {}, beard = fem ? {} : draw(g('beard'), ctx), ear = cover > 2 ? {} : draw(g('ear'), ctx);
+    const fem = w?.body == 'female', sk = g('skin').color, lip = g('lip'), hatItem = g('hat'), cover = hatItem.cover || 0, hp = as(g('hc'), () => hairPaint(g('hc'))), h = as(g('hair'), () => g('hair').draw(hp)), ctx = { sk, hp, w };
+    const bg = draw(g('bg'), ctx), aura = draw(g('aura'), ctx), back = draw(g('back'), ctx), pants = draw(g('pants'), ctx), shoes = draw(g('shoes'), ctx), top = draw(g('top'), ctx), eyes = draw(g('eyes'), ctx), hat = draw(hatItem, ctx), pet = draw(g('pet'), ctx), mk = fem ? draw(g('makeup'), ctx) : {}, beard = fem ? {} : draw(g('beard'), ctx), ear = !fem || cover > 2 ? {} : draw(g('ear'), ctx);
     // The female build is slimmer: clothes, legs and shoes are the same drawings, drawn narrower around the same middle.
     const BODY = fem ? 'translate(15.5 13.4) scale(.845 .9)' : 'translate(10 13.4) scale(.9)', LEGS = fem ? 'translate(7 -33.8) scale(.93 1.16)' : 'translate(0 -33.8) scale(1 1.16)', FEET = fem ? 'translate(7 4) scale(.93 1)' : 'translate(0 4)';
     const hide = s => cover == 1 && s ? Q('M-20 ' + (hatItem.y || 62) + 'Q100 ' + ((hatItem.y || 62) - 26) + ' 220 ' + (hatItem.y || 62) + 'V280H-20Z', s) : s;
@@ -96,7 +99,7 @@ globalThis.Cosmetics = (() => {
       { k: 'hairb', z: -2, s: bob((hat.b || '') + (ear.b || '') + `<g transform="${BODY}">${top.b || ''}</g>` + hb) }, // long hair hangs behind the body, in front of wings and capes
       { k: 'legs', z: 0, s: bob(`<g transform="${LEGS}">${top.legs ?? pants.f}</g><g transform="${FEET}">${top.feet ?? shoes.f}</g>`) },
       { k: 'body', z: 8, s: bob(`<g transform="${BODY}">${top.f}${back.b === undefined ? '' : back.f || ''}</g>`) },
-      { k: 'head', z: 16, s: bob(face(sk, fem, mk.u) + (eyes.u || '') + brows(hp.dark, fem) + (mk.f || '') + (beard.f || '')) },
+      { k: 'head', z: 16, s: bob(face(sk, fem, mk.u, g('iris'), lip) + (eyes.u || '') + brows(hp.dark, fem) + (mk.f || '') + (fem && lip.paint && mk.f ? lips(lip.paint) : '') + (beard.f || '')) },
       { k: 'hair', z: 24, s: bob(hatItem.under ? hat.f + hf : hf) },
       { k: 'ear', z: 28, s: bob(ear.f) },
       { k: 'eyes', z: 32, s: bob(eyes.f) },
@@ -105,6 +108,8 @@ globalThis.Cosmetics = (() => {
       { k: 'fx', z: 56, s: aura.f || '' }
     ];
   }
+  /* Only the background, to fill a wide stage. */
+  function backdrop(w) { start(); const i = worn(w, 'bg'); cur = i; const o = i.draw({}), s = typeof o == 'string' ? o : o.f + (o.x || ''), d = defs.join(''); cur = {}; defs = []; return `<svg viewBox="0 0 200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>${d}</defs>${s}</svg>`; }
   const start = () => { defs = []; }, tag = (view, extra = '') => `<svg viewBox="${VIEW[view] || '0 0 200 260'}" role="img" aria-label="Character" ${extra}>`;
   /* The character as one picture. view: a slot name zooms in on that part. */
   function hero(w, view) { start(); const p = parts(w), s = p.map(x => x.s).join(''), d = defs.join(''); defs = []; return `${tag(view)}<defs>${d}</defs>${s}</svg>`; }
@@ -114,5 +119,5 @@ globalThis.Cosmetics = (() => {
   /* Does the item itself move? Used by the market, the build check and the tests. */
   function moving(i) { start(); const sk = '#e8ae7e', hp = { fill: '#000', use: '', dark: '#000', light: '#000', hc: '#000' }; cur = i; let o = i.draw ? i.draw(i.slot == 'hair' ? hp : { sk, hp, w: {} }) : ''; if (o && (o.b || o.f) && i.slot == 'hair') o = [...(o.b || []), ...(o.f || [])].map(s => lock(s, hp)).join('') + (o.x || '') + (o.xb || ''); cur = {}; const d = defs.join(''); defs = []; return /class="ca/.test((typeof o == 'string' ? o : JSON.stringify(o)).replace(/\\"/g, '"') + d); }
 
-  return { moving, frozen, kit: { finish, FOLDS, INK, LINE, P, K, L, C, KC, E, KE, R, KR, T, I, mir, both, at, star, spark, gear, bolt, G, GU, RG, Q, A, mix, dk, lt, uid, TORSO, ARM, SHORT, flip, HEAD, def, lock, lips, LIPS, MOUTH, fine }, add, items, index, worn, hero, layers };
+  return { moving, frozen, kit: { finish, FOLDS, INK, LINE, P, K, L, C, KC, E, KE, R, KR, T, I, mir, both, at, star, spark, gear, bolt, G, GU, RG, Q, A, mix, dk, lt, uid, TORSO, ARM, SHORT, flip, HEAD, def, lock, lips, LIPS, MOUTH, fine }, add, items, index, worn, bodyFor, hero, layers, backdrop };
 })();

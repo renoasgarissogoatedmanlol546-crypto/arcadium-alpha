@@ -34,7 +34,31 @@ svg.offscreen,.offscreen svg,.asleep svg,.hidden-tab svg,.lite svg{--play:paused
 /* Pictures: a fixed box, filled when it comes near the screen. */
 .pic{display:block;width:100%;aspect-ratio:200/260;border-radius:12px;background:#ffffff0a;overflow:hidden}.pic>svg{display:block;width:100%!important;height:100%}.pic.flat{aspect-ratio:1;background:none}.art>.pic{width:130px}.art>.pic.flat{margin:20px 0}
 
-.bodies{display:flex;justify-content:center;gap:8px;margin:0 0 14px}.bodies button{min-width:104px}
+/* The dressing room (character page). The scene lies behind the character, the rack is the solid part on the right. */
+.room{--rack:min(44%,430px);position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--rack);height:clamp(560px,calc(100vh - 110px),860px);border-radius:26px;overflow:clip;background:var(--card)}
+.room-view{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);min-height:0;overflow:clip;isolation:isolate}
+.room-scene{position:absolute;inset:0;z-index:-1;overflow:hidden}.room-scene svg{display:block;width:100%;height:100%}
+.room-nav{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:12px 0 12px 14px}
+.room-nav button{display:grid;justify-items:center;gap:3px;min-height:0;padding:0;border:0;background:none;color:#fff}.room-nav b{padding:0 9px;border-radius:9px;background:#0e0a1fd9;font-size:.8rem;line-height:1.55}
+.close-up{display:block;width:62px;height:62px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #0e0a1fd9;transition:box-shadow .2s}.close-up svg{display:block;width:100%!important;height:auto!important;margin-top:-9px}.close-up svg *{animation:none!important}
+.room-nav .on .close-up{box-shadow:0 0 0 4px var(--a)}.room-nav .on b{background:var(--a);color:var(--on)}
+.room-set{position:relative;min-width:0;overflow:clip}.room-who{position:absolute;z-index:1;top:20px;left:18px;right:236px;pointer-events:none;color:#fff;text-shadow:0 2px 0 #0e0a1f,0 0 14px #0e0a1fcc}.room-who h2{margin:0;font-size:1.7rem;line-height:1.1;overflow-wrap:anywhere}.room-who p{margin:2px 0 0}
+.room-cam{position:absolute;left:50%;bottom:3%;height:88%;aspect-ratio:200/260;translate:-50% 0;transition:transform .7s cubic-bezier(.22,1,.36,1)}.room-cam .stand{width:100%;height:100%}.room-cam .d3-bg svg{box-shadow:none}.room-cam .d3-bg svg>g{display:none}
+[data-cam=face]>.room-cam{transform:scale(1.75) translateY(9%)}[data-cam=hair]>.room-cam{transform:scale(1.4) translateY(11%)}[data-cam=body]>.room-cam{transform:scale(1.3) translateY(-9%)}[data-cam=legs]>.room-cam{transform:scale(1.4) translateY(-10%)}[data-cam=feet]>.room-cam{transform:scale(1.6) translateY(-14%)}
+.bodies{position:absolute;z-index:2;top:14px;right:14px;display:flex;gap:4px;padding:4px;border-radius:16px;background:#0e0a1fd9}.bodies button{min-width:92px;border:0}.bodies button:not(.go){background:none;color:#fff}
+.room-rack{display:flex;flex-direction:column;min-width:0;min-height:0}
+.room-kinds{display:flex;flex-wrap:wrap;gap:6px;padding:16px 16px 12px}.room-kinds button{padding:6px 13px}
+.room .room-grid{flex:1;min-height:0;overflow-y:auto;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;padding:6px 16px 16px;scrollbar-width:thin}
+.room .room-grid button{position:relative;isolation:isolate;overflow:hidden;gap:0;min-height:0;padding:6px 6px 9px;border:0;border-radius:16px;background:color-mix(in srgb,var(--ink) 7%,transparent)}.room .room-grid button.sel{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--a);overflow:visible}
+.room-grid strong{margin-top:7px;font-size:.84rem;line-height:1.2}.room-grid small{font-size:.76rem;line-height:1.3;opacity:.8}.room-grid small:empty{display:none}
+.swatch{width:74px;height:74px;margin:8px;border-radius:50%;background:radial-gradient(circle at 50% 78%,var(--g),var(--c) 62%);box-shadow:inset 0 0 0 3px #00000038}
+/* ARC Market exclusive: moving purple, and nothing else. */
+.room .room-grid .arcx{background:#6d28d9;color:#fff}.room-grid .arcx::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-100%;width:200%;border-radius:inherit;background:linear-gradient(100deg,#5b21b6,#8b3df0 30%,#d59bff 50%,#8b3df0 70%,#5b21b6) 0 0/50% 100%;animation:arcx 2.8s linear infinite}@keyframes arcx{to{transform:translateX(50%)}}
+.room .room-grid .arcx.sel{overflow:hidden}
+.room-foot{display:grid;gap:10px;padding:14px 16px 16px;border-top:1px solid var(--line)}.room-foot strong{margin-right:10px;font:700 1.12rem Sora,sans-serif}.room-foot p{margin:4px 0 0;font-size:.9rem;opacity:.85}.room-foot .acts{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:899px){.room{display:block;height:auto;border-radius:20px}.room-view{position:sticky;top:0;z-index:2;grid-template-columns:66px minmax(0,1fr);height:clamp(340px,46vh,460px)}.room-nav{gap:5px;padding:34px 0 0 8px}.close-up{width:38px;height:38px}.close-up svg{margin-top:-5px}.room-nav b{font-size:.7rem}.room-who{top:12px;left:12px;right:190px}.room-who h2{font-size:1.3rem}.room-who p{display:none}.room .room-grid{overflow:visible}.room-foot{position:sticky;bottom:0;z-index:2;background:var(--card)}.bodies{top:8px;right:8px}.bodies button{min-width:78px;min-height:36px;padding:4px 10px}}
+.lite .arcx::before,.asleep .arcx::before{animation:none}.lite .room-cam{transition:none}@media(prefers-reduced-motion:reduce){.arcx::before{animation:none!important}.room-cam{transition:none}}
+.welcome-rules{max-height:min(46vh,420px);overflow-y:auto;margin:12px 0 16px;padding:2px 16px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 
 /* 3D preview: the character's layers stand at real depths. */
 .stand{position:relative;perspective:900px;width:min(100%,300px);aspect-ratio:200/260;margin:auto;touch-action:pan-y;cursor:grab;user-select:none}
