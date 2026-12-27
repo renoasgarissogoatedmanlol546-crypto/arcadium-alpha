@@ -74,6 +74,13 @@ Rules: `20270101010000_wallet_gift_center.sql`.
 - `owner_gift` sends ARC, Gems, XP, items, packs and the premium pass in one step: all of it arrives or none of it. Packs wait under Friends, Gifts. The history is the table `owner_gifts`, and each gift is also in `ledger` and in the owner log.
 - The owner is on no ranking. A trigger refuses the owner's leaderboard row, and `xp_rank` does not count the owner. A new owner is taken off the leaderboard at once.
 
+## Finding players, friend requests and Do Not Disturb
+
+- `playerSearch()` in `online/social.js` is the live search. It calls `find_players` (`20270105010000_live_search.sql`), which returns at most 8 players whose username starts with the letters typed. Blocked and banned players are left out, and hidden levels and online status stay hidden.
+- "Allow friend requests" is the `ask` setting in a player's privacy. `friend_ask` refuses requests when it is off, so changing the page cannot get around it.
+- Do Not Disturb (`S.dnd`) only hides pop-ups. `hushed()` in `index.html` decides which ones; everything is still listed under Alerts.
+- The level number's color comes from `TIERS` in `wallet.js` and the XP the server sends with each balance.
+
 ## Known limits
 
 - Scores and achievements are judged in the browser. The server limits what they can pay, but cannot see whether they are real.

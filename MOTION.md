@@ -43,9 +43,17 @@ s.add(() => cleanUp());
 
 Curves: `arcOut`, `arcIn`, `arcInOut`, `arcSoft` (slight overshoot), `arcSpring` (bouncy), `arcWind` (pulls back first). Speeds, spring strengths and rarity effects are in `Motion.config`.
 
+## Switches in Settings
+
+Each kind of animation has its own switch under Settings, Appearance & Animations. The list is `KINDS` in `settings.js`. The choices are saved with the account as `S.off`, Reduced Motion as `S.calm`, and `Motion.prefs(S.off, S.calm)` applies them.
+
+- In JavaScript, ask `Motion.quiet('pack')` before starting that kind, or pass the kind: `Motion.count(e, v, 'name', format, 'money')`, `Motion.pop(list, { kind: 'reward' })`.
+- In CSS, use `:root[data-off~=pack]`. The rules are at the end of `motion.css`.
+- A new kind needs a line in `KINDS` and one of the two checks above. Without a check the switch does nothing.
+
 ## Rules
 
-- `Motion.still()` is true on Low graphics, with reduced motion, or if GSAP did not load. Every call then goes straight to its end state, so never put game logic inside an animation.
+- `Motion.still()` is true on Low graphics, with reduced motion (from the device or from Settings), or if GSAP did not load. Every call then goes straight to its end state, so never put game logic inside an animation.
 - `motion.js` owns `transform` on buttons and cards. Don't add CSS transform transitions to them.
 - Particle limits and 3D per graphics level are in `GFX` in `index.html`.
 - `Motion.stats()` in the browser console shows what is running. An idle page should show zeros.
