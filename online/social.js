@@ -16,12 +16,7 @@ const Pal = {
   async answer(p, yes) { const r = await Live.ask('friend_answer', { who: p.id, yes }); if (r && yes) { notify('You and ' + r.name + ' are now friends.', 'friend'); jingle(true); } Live.beat(); return r; },
   async remove(p) { const r = await Live.ask('friend_remove', { who: p.id }); if (r) toast(p.name + ' was removed from your friends.'); return r; },
   async block(p, on) { const r = await Live.ask('block_player', { who: p.id, on_off: on }); if (r !== undefined) toast(on ? p.name + ' is blocked. They cannot see you, message you or send requests.' : p.name + ' is no longer blocked.'); return r; },
-  report(p, message) {
-    sheet('Report ' + p.name, (box, close) => {
-      el('p', box, message ? 'The message is sent along with your report, so it can be checked: “' + message.body.slice(0, 120) + '”' : 'The owner of ARCADIUM reads every report. ' + p.name + ' will not know who sent it.'); const l = el('label', box, 'What is wrong?'), s = el('select', l); [['harassment', 'Harassment or hate'], ['spam', 'Spam'], ['cheating', 'Cheating'], ['name', 'Offensive name or profile'], ['scam', 'Scam or unfair trade'], ['other', 'Something else']].forEach(([v, t]) => el('option', s, t).value = v);
-      const l2 = el('label', box, 'Details (optional)'), t = el('textarea', l2); t.maxLength = 400; t.rows = 3; const b = el('button', box, 'Send report'); b.className = 'go'; b.onclick = async () => { b.disabled = true; const r = await Live.ask('report_player', { who: p.id, reason: s.value, detail: t.value, message: message?.id || null }); b.disabled = false; if (r) { close(); toast('Report sent. Thank you.'); } };
-    });
-  },
+  report: (p, message) => reportSheet({ p, message }),
   async invite(p) { const n = await net, r = Math.random().toString(36).slice(2, 7).toUpperCase(); try { await n.db.doc('matches/G_' + r).set({ host: codeOf(n.id), phase: 'lobby', round: 0, order: [] }); await n.db.doc('matches/I_' + p.code).set({ room: r, from: S.name.slice(0, 16) }); visit(() => room(r), 'net'); } catch (e) { toast('The invitation could not be sent.'); } },
 };
 
@@ -97,12 +92,12 @@ function pal(list, p, refresh) {
 async function playTogether(body){const mark=wait(body,'Connecting…'),n=await Promise.race([net,new Promise(r=>setTimeout(r,10000))]);if(!onPage(mark))return;if(!n){offline(mark);return}mark.remove();
 let offMatch;stop=()=>{closeMenu();$('#banner').textContent='';offMatch&&offMatch();stop=()=>{}};
 const mp=el('section',body);mp.className='panel';el('h3',mp,'Play a friend');el('p',mp,'Create a match and send your friend the code, or type in the code you were sent.').className='sub';const bar=el('p',mp);const pick=el('select',bar);[['ttt','Tic-Tac-Toe'],['four','Connect Four'],['memory','Memory Match']].forEach(([v,t])=>el('option',pick,t).value=v);
-const create=el('button',bar,'Create match'),inp=el('input',bar);inp.placeholder='Match code';inp.maxLength=5;const join=el('button',bar,'Join match'),area=el('div',mp);area.id='match';
+const create=el('button',bar,'Create match'),inp=el('input',bar);inp.placeholder='Match code';inp.maxLength=5;const join=el('button',bar,'Join match'),area=el('div',mp),talk=el('div',mp);area.id='match';
 const fail=()=>toast('That did not work. You may only have view access.');
-const watch=code=>{offMatch&&offMatch();const ref=n.db.doc('matches/'+code);offMatch=ref.onSnapshot(s=>{if(!s.exists)return;if(s.data().game=='memory')return mem(area,s.data(),ref,n.id,fail);const m=s.data(),C=m.game=='four'?7:3,Rw=m.game=='four'?6:3,K=m.game=='four'?4:3,v=Array.from(m.cells);
+const watch=code=>{offMatch&&offMatch();talk.replaceChildren();matchChat(talk,code);const ref=n.db.doc('matches/'+code);offMatch=ref.onSnapshot(s=>{if(!s.exists)return;if(s.data().game=='memory')return mem(area,s.data(),ref,n.id,fail);const m=s.data(),C=m.game=='four'?7:3,Rw=m.game=='four'?6:3,K=m.game=='four'?4:3,v=Array.from(m.cells);
 const side=m.p1==n.id?'X':m.p2==n.id?'O':'';const won=p=>v.some((_,i)=>[[1,0],[0,1],[1,1],[-1,1]].some(([dx,dy])=>[...Array(K).keys()].every(j=>{const x=i%C+dx*j,y=(i/C|0)+dy*j;return x>=0&&x<C&&y<Rw&&v[y*C+x]===p})));
 const w=won('X')?'X':won('O')?'O':'',done=w||v.every(Boolean);area.replaceChildren();$('#banner').textContent=m.pausedBy&&m.pausedBy!=side?String(m.pausedName).slice(0,16)+' has paused the game.':'';
-el('button',area,'Menu').onclick=()=>{const mine=side&&!m.pausedBy;if(mine)ref.update({pausedBy:side,pausedName:S.name.slice(0,16)}).catch(fail);openMenu(()=>{offMatch&&offMatch();offMatch=null;area.replaceChildren();$('#banner').textContent=''},()=>{if(mine)ref.update({pausedBy:'',pausedName:''}).catch(fail)})};el('button',area,'Fullscreen').onclick=fullscreen;
+el('button',area,'Menu').onclick=()=>{const mine=side&&!m.pausedBy;if(mine)ref.update({pausedBy:side,pausedName:S.name.slice(0,16)}).catch(fail);openMenu(()=>{offMatch&&offMatch();offMatch=null;area.replaceChildren();talk.replaceChildren();$('#banner').textContent=''},()=>{if(mine)ref.update({pausedBy:'',pausedName:''}).catch(fail)})};el('button',area,'Fullscreen').onclick=fullscreen;
 el('p',area,'Match '+code+'. '+(!m.p2?'Send this code to your friend.':!(m.r1&&m.r2)?'Lobby: both players press Ready.':done?(w?(w==side?'You win!':'Your friend wins'):'Draw'):m.turn==side?'Your turn':'Their turn'));
 const tag=(name,ready)=>String(name).slice(0,16)+(ready?' ✅ ready':' ⏳ not ready');el('p',area,tag(m.n1||'Host',m.r1)+'  vs  '+(m.p2?tag(m.n2||'Guest',m.r2):'waiting for a player…'));
 if(side&&!(side=='X'?m.r1:m.r2))el('button',area,'Ready').onclick=()=>ref.update(side=='X'?{r1:true}:{r2:true}).catch(fail);

@@ -166,13 +166,13 @@ button:active:not(:disabled){transform:scale(.97)}
 .note i{grid-row:span 2;font-style:normal;font-size:1.4rem}.note b{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;opacity:.7}.note span{grid-column:2;overflow-wrap:anywhere}.note .x{grid-column:3;grid-row:1;min-height:28px;padding:0 8px}.note button:not(.x){grid-column:2;justify-self:start}
 @keyframes notein{from{opacity:0;transform:translateX(110%)}}[data-gfx=low] .note{animation:fadein .15s}[data-gfx=low] .note.out{transform:none}
 .notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid #ffffff1a}.notice.new{border-left:4px solid var(--a)}.notice span{margin-right:auto}.notice i{font-style:normal}
-</style><link rel="stylesheet" href="motion.css?v=4"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=5"><link rel="stylesheet" href="games/games.css?v=1"><link rel="stylesheet" href="menu.css?v=1"><link rel="stylesheet" href="settings.css?v=1"><link rel="stylesheet" href="online/online.css?v=2"></head><body>
-<header><div class="brand"><strong>ARCADIUM</strong><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="tour">Tournaments</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button><span id="lv"></span></header>
+</style><link rel="stylesheet" href="motion.css?v=4"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=5"><link rel="stylesheet" href="games/games.css?v=1"><link rel="stylesheet" href="menu.css?v=1"><link rel="stylesheet" href="settings.css?v=1"><link rel="stylesheet" href="online/online.css?v=3"></head><body>
+<header><div class="brand"><strong>ARCADIUM</strong><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="tour">Tournaments</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="report">Report</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button><span id="lv"></span></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
 <script src="lib/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
-<script src="menu.js?v=1"></script>
+<script src="menu.js?v=2"></script>
 <script src="motion.js?v=6"></script>
 <script src="themes.js?v=1"></script>
 <script src="cosmetics/kit.js?v=4"></script>
@@ -188,14 +188,15 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="cosmetics/scenes.js?v=3"></script>
 <script src="cosmetics/pets.js?v=3"></script>
 <script src="cosmetics/catalog.js?v=5"></script>
-<script src="cosmetics/shop.js?v=6"></script>
+<script src="cosmetics/shop.js?v=7"></script>
 <script src="cosmetics/rewards.js?v=4"></script>
 <script src="cosmetics/pass.js?v=5"></script>
 <script src="sound/engine.js?v=1"></script>
 <script src="sound/music.js?v=1"></script>
 <script src="settings.js?v=1"></script>
-<script src="online/core.js?v=3"></script>
-<script src="online/social.js?v=1"></script>
+<script src="online/core.js?v=4"></script>
+<script src="online/play.js?v=1"></script>
+<script src="online/social.js?v=2"></script>
 <script src="online/trade.js?v=1"></script>
 <script src="online/events.js?v=1"></script>
 <script src="online/security.js?v=2"></script>
@@ -333,7 +334,7 @@ const host=el('div',app);host.className='panel';el('h3',host,'Host');const gs=el
 el('button',host,'Create tournament').onclick=async()=>{const c=Math.random().toString(36).slice(2,7).toUpperCase();try{await n.db.doc('matches/T_'+c).set({host:me,game:gs.value,d:+ds.value,started:false,ids:[]});tourney(c)}catch(e){fail()}};
 const j=el('div',app);j.className='panel';el('h3',j,'Join');const inp=el('input',j);inp.placeholder='Tournament code';inp.maxLength=5;
 el('button',j,'Join').onclick=async()=>{const c=inp.value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c))return toast('Enter the 5-character code');try{(await n.db.doc('matches/T_'+c).get()).exists?tourney(c):toast('No tournament with that code')}catch(e){fail()}};return}
-const ref=n.db.doc('matches/T_'+code),box=el('div',app);box.className='panel';let t,ready=false,seen={},off;
+const ref=n.db.doc('matches/T_'+code),box=el('div',app);box.className='panel';matchChat(app,'T_'+code);let t,ready=false,seen={},off;
 const beat=()=>{if(t&&!t.started)ref.update({['p_'+me]:{name,ready,at:Date.now()}}).catch(fail)};
 const active=c=>c==me||(seen[c]&&seen[c].live&&performance.now()-seen[c].when<12000);
 const players=()=>Object.keys(t).filter(k=>k.startsWith('p_')&&t[k]).map(k=>({c:k.slice(2),...t[k]}));
@@ -453,7 +454,7 @@ const me=codeOf(n.id),name=S.name.slice(0,16),fail=()=>{status.textContent='Conn
 if(!code){status.textContent='Create a room, or enter a friend’s code.';el('button',app,'Create room').onclick=async()=>{const c=Math.random().toString(36).slice(2,7).toUpperCase();try{await n.db.doc('matches/G_'+c).set({host:me,phase:'lobby',round:0,order:[]});room(c)}catch(e){fail()}};const i=el('input',app);i.placeholder='Room code';i.maxLength=5;el('button',app,'Join').onclick=async()=>{const c=i.value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c))return toast('Enter the 5-character code');try{(await n.db.doc('matches/G_'+c).get()).exists?room(c):toast('No room with that code')}catch(e){fail()}};return}
 const ref=n.db.doc('matches/G_'+code),up=o=>ref.update(o).catch(fail);
 el('button',app,'Copy invite link').onclick=()=>{const u='https://claude.ai/artifact/DsK7o9LaR1uNKSeSz7Z5Fy#draw-'+code;navigator.clipboard?.writeText(u).then(()=>toast('Invite link copied'),()=>toast('Room code: '+code))};
-const word=el('h3',app),go=el('button',app,'Start game'),tools=el('p',app),g=pad(app),form=el('p',app),guess=el('input',form),send=el('button',form,'Guess'),board=el('ol',app);
+const word=el('h3',app),go=el('button',app,'Start game'),tools=el('p',app),g=pad(app),form=el('p',app),guess=el('input',form),send=el('button',form,'Guess'),board=el('ol',app),chat=matchChat(app,'G_'+code);
 let t,mine=[],color='#111111',size=5,dirty=false,cur=null,secret=null,seen={},revealAt=0,shownRound=0,shownAt=0;
 ['#111111','#e3212f','#1557d6','#2faa55','#ffb300','#8b2fd0'].forEach(c=>{const b=el('button',tools,'●');b.style.color=c;b.style.background='#fff';b.onclick=()=>color=c});[3,6,14].forEach(w=>el('button',tools,w+'px').onclick=()=>size=w);
 el('button',tools,'Eraser').onclick=()=>{color='#ffffff';size=20};el('button',tools,'Undo').onclick=()=>{mine.pop();dirty=true;g.draw(mine)};el('button',tools,'Clear').onclick=()=>{mine=[];dirty=true;g.draw(mine)};
@@ -465,7 +466,7 @@ send.onclick=()=>{const v=guess.value.trim().toLowerCase().slice(0,24);if(v&&t?.
 const live=c=>c==me||(seen[c]?.live&&performance.now()-seen[c].when<12000),people=()=>Object.keys(t).filter(k=>k.startsWith('p_')).map(k=>k.slice(2));
 const advance=()=>{const order=[...new Set([...(t.order||[]),...people().filter(live)])],r=t.round+1;if(r>order.length*2||order.filter(live).length<2)return up({phase:t.round?'over':'lobby'});let i=(r-1)%order.length;while(!live(order[i]))i=(i+1)%order.length;const o={phase:'draw',round:r,order,drawer:order[i],strokes:[],word:''};if(r==1)o.pts={};o.ok={};up(o)};
 go.onclick=()=>{if(people().filter(live).length<2)return toast('2 players are needed');t.round=0;t.order=[];advance()};
-const render=()=>{if(!t)return;const ok=t.ok||{},pts=t.pts||{},d=drawing(),left=Math.max(0,75-(performance.now()-shownAt)/1000|0);tools.hidden=!d;form.hidden=t.phase!='draw'||d||!!ok[me];go.hidden=!(t.host==me&&(t.phase=='lobby'||t.phase=='over'));
+const render=()=>{if(!t)return;const ok=t.ok||{},pts=t.pts||{},d=drawing(),left=Math.max(0,75-(performance.now()-shownAt)/1000|0);tools.hidden=!d;form.hidden=t.phase!='draw'||d||!!ok[me];go.hidden=!(t.host==me&&(t.phase=='lobby'||t.phase=='over'));chat.hush(t.phase!='draw'?'':d?'No chat while you draw':ok[me]?'You know the word. Chat opens after this round':'');
 status.textContent='Room '+code+'. '+(t.phase=='lobby'?'Waiting for players.':t.phase=='over'?'Game over!':'Round '+t.round+', '+(t.phase=='draw'?left+' s left':'time to reveal'));
 word.textContent=t.phase=='reveal'?'The word was '+t.word:t.phase=='draw'?(d?'Draw: '+(secret?.w||'…'):ok[me]?'You got it!':'Guess the word'+(t.len?' ('+t.len+' letters)':'')):'';
 board.replaceChildren();people().sort((p,q)=>(pts[q]||0)-(pts[p]||0)).forEach(c=>el('li',board,String(t['p_'+c].name).slice(0,16)+': '+(pts[c]||0)+(c==t.drawer&&t.phase=='draw'?' ✏️ drawing':ok[c]?' ✅':t['g_'+c]?.r==t.round&&t.phase=='draw'?' 🤔 guessed':'')+(live(c)?'':' (disconnected)')))};
@@ -686,14 +687,14 @@ if(!paused||fresh||(over&&(after-=dt)>0)){fresh=false;const d=paused&&!over?0:dt
 n++;if(t-since>=1000){meter.textContent=S.showFps?Math.round(n*1000/(t-since))+' FPS':'';n=0;since=t}};raf=requestAnimationFrame(frame);
 stop=()=>{live=false;closeMenu();document.body.classList.remove('playing');cancelAnimationFrame(raf);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',away);document.removeEventListener('visibilitychange',away);stop=()=>{}};
 $('#pause').onclick=menu;document.body.classList.add('playing');$('#again').onclick=()=>play(g);$('#full').onclick=()=>fullscreen();
-loader(g);if(!again)Motion.enter($('#app'));
+if(tour)matchChat($('#app'),'T_'+tour.code);loader(g);if(!again)Motion.enter($('#app'));
 if($('#garage'))$('#garage').onclick=()=>{stop();garage(g)};
 if($('#net'))$('#net').onclick=()=>{stop();g.id=='draw'?room():friendsPage('play')};
 $('#diff').onchange=e=>{PICK={id:g.id,d:+e.target.value};play(g)};
 panel(g.name,g.how+' '+DIFF[diff]+': '+mult+'× points and ARC. Press P or Esc for the menu.','Start',()=>{tour&&tour.ref.update({['s_'+tour.me]:-1}).catch(()=>{});S.st['m.'+g.id]=(S.st['m.'+g.id]??S.st['p.'+g.id]??0)+1;run=startRun(g,diff);save();resume()})}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.v){PICK=null;visit(()=>d.v=='me'?me():d.v=='set'?settings():d.v=='net'?friendsPage():d.v=='msgs'?messages():d.v=='events'?eventsPage():d.v=='shop'?shop():d.v=='board'?leaders():d.v=='char'?character():d.v=='pass'?pass():d.v=='ach'?achievements():d.v=='cos'?cosmetics():d.v=='packs'?packs():d.v=='rewards'?rewards():d.v=='notes'?noteCenter():d.v=='account'?account():d.v=='owner'?dashboard():d.v=='fav'?favorites():d.v=='tour'?tourney():home(),d.v)}else if(d.play)PICK=null,play(G.find(g=>g.id==d.play));
+if(d.v){PICK=null;visit(()=>d.v=='me'?me():d.v=='set'?settings():d.v=='net'?friendsPage():d.v=='msgs'?messages():d.v=='events'?eventsPage():d.v=='shop'?shop():d.v=='report'?reportPage():d.v=='board'?leaders():d.v=='char'?character():d.v=='pass'?pass():d.v=='ach'?achievements():d.v=='cos'?cosmetics():d.v=='packs'?packs():d.v=='rewards'?rewards():d.v=='notes'?noteCenter():d.v=='account'?account():d.v=='owner'?dashboard():d.v=='fav'?favorites():d.v=='tour'?tourney():home(),d.v)}else if(d.play)PICK=null,play(G.find(g=>g.id==d.play));
 else if(d.fav){S.fav=S.fav.includes(d.fav)?S.fav.filter(x=>x!=d.fav):[...S.fav,d.fav];save();refresh();document.querySelectorAll(`#app [data-fav="${d.fav}"]`).forEach(x=>Motion.spring(x,{},'release',{kick:{sx:8,sy:8}}))}
 else if(d.drop){S.recent=S.recent.filter(x=>x!=d.drop);save();refresh()}
 else if(d.clear){S.recent=[];S.hist=[];save();refresh()}
