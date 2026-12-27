@@ -33,7 +33,7 @@ update auth.users set email_confirmed_at = email_confirmed_at where email = 'YOU
 
 Display names and usernames share the table `names`, so a name in use belongs to one player. Capitals, spaces, dots, dashes and invisible characters do not make a name different. When a player changes their name, the old one is free again. Rules: `20261229010000_unique_names_warnings.sql`.
 
-The owner can warn, suspend and ban from the player list, a player's page and a report. A warning opens in the player's game. All of it is written to the owner log.
+The owner can warn, suspend and ban from the player list, a player's page and a report. A warning opens in the player's game. All of it is written to the owner log. After a suspension or ban ends, the player sees one window about it on the next visit (`welcome_back`, in `20261230010000_welcome_back.sql`).
 
 ## Money
 

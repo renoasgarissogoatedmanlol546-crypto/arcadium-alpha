@@ -169,11 +169,11 @@ button:active:not(:disabled){transform:scale(.97)}
 </style><link rel="stylesheet" href="motion.css?v=4"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=5"><link rel="stylesheet" href="games/games.css?v=1"><link rel="stylesheet" href="menu.css?v=1"><link rel="stylesheet" href="settings.css?v=1"><link rel="stylesheet" href="online/online.css?v=2"></head><body>
 <header><div class="brand"><strong>ARCADIUM</strong><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="tour">Tournaments</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button><span id="lv"></span></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
 <script src="menu.js?v=1"></script>
-<script src="motion.js?v=5"></script>
+<script src="motion.js?v=6"></script>
 <script src="themes.js?v=1"></script>
 <script src="cosmetics/kit.js?v=4"></script>
 <script src="cosmetics/hair.js?v=4"></script>
@@ -194,7 +194,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="sound/engine.js?v=1"></script>
 <script src="sound/music.js?v=1"></script>
 <script src="settings.js?v=1"></script>
-<script src="online/core.js?v=2"></script>
+<script src="online/core.js?v=3"></script>
 <script src="online/social.js?v=1"></script>
 <script src="online/trade.js?v=1"></script>
 <script src="online/events.js?v=1"></script>
@@ -544,14 +544,14 @@ at(3.6,()=>{for(let i=0;i<8;i++)note(500+i*90,.09,'sine',1.1,i*(k==5?.18:.11),.5
 at(land,()=>{pack.hidden=true;for(let i=0;i<=k;i++)note(523*[1,1.25,1.5,2,2.5,3][i],.6,'triangle',1,i*.06,.6);flare(Motion.config.rarity[k].sparks/2);if(k>=4)sparks()});t.fromTo(stage,{scale:1.1},{scale:1,duration:.7,ease:'arcSpring',...late},land);
 at(land+.75,()=>{gsap.set([card,flip],{clearProps:'all'});flip.classList.add('shown');choose()})}
 /* Shows an item that is already in the save. 3D lives in cinematic/; Low graphics, reduced motion and devices without 3D get cinemaFlat. */
-async function cinema(item,preview){if($('#cine:not([inert])'))return;if(Motion.still()||!Motion.level.webgl||!window.THREE||cinema.flat)return cinemaFlat(item,preview);
+async function cinema(item,preview){if($('#cine:not([inert])'))return;if(Motion.still()||!Motion.level.webgl||!window.THREE)return cinemaFlat(item,preview);
 const k=rarity(item),id=preview?null:S.pend.id,o=el('div',document.body),page=[$('header'),$('#app')];let show;o.id='cine';o.className='three k'+k;o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Pack opening');o.style.setProperty('--c',RCOL[k]);
 const wait=el('div',o);wait.className='cwait';Motion.loading(el('span',wait,'PREPARING YOUR PACK'));page.forEach(e=>e.inert=true);document.documentElement.classList.add('cine-on');
 const release=()=>{page.forEach(e=>e.inert=false);document.documentElement.classList.remove('cine-on')},shut=()=>{show?.quiet();release();Motion.out(o,()=>showcase(0),{keepId:true,duration:.35})},done=async sell=>{await settlePack(item,id,sell);shut();publish();hud();packs()};
 const actions=preview?[{label:'Back to packs',primary:true,run:shut}]:[{label:fits(item)?'Keep and equip':'Keep, switch to '+BODY[item.slot]+' and equip',primary:true,run:()=>{if(!fits(item))setBody(BODY[item.slot]);S.wear=wearItem(S.wear,item);save();done()}},{label:'Keep',run:()=>done()},{label:S.pend.paid?'Sell for '+(S.pend.sell??PACKS[k].sell).toLocaleString()+' ARC':'Discard (test pack, 0 ARC)',confirm:'Confirm: you lose this item',run:()=>done(true)}];
-try{show=await Promise.race([new Promise((_,no)=>setTimeout(()=>no(new Error('3D took too long to load')),20000)),cine3d().then(m=>m.play(o,{rarity:k,category:preview?packTab:PCATS.includes(S.pend.cat)?S.pend.cat:'All',item:{name:item.name,slot:CATS[item.slot]||'Cosmetic',svg:hero(wearing(item))},info:(CATS[item.slot]||'Cosmetic')+(preview?' · Preview only, not a reward':' · Yours to keep'),actions,onEscape:()=>preview?shut():done(),quality:GFX[S.gfx],
+try{show=await Promise.race([new Promise((_,no)=>setTimeout(()=>no(new Error('3D took too long to load')),45000)),cine3d().then(m=>m.play(o,{rarity:k,category:preview?packTab:PCATS.includes(S.pend.cat)?S.pend.cat:'All',item:{name:item.name,slot:CATS[item.slot]||'Cosmetic',svg:hero(wearing(item))},info:(CATS[item.slot]||'Cosmetic')+(preview?' · Preview only, not a reward':' · Yours to keep'),actions,onEscape:()=>preview?shut():done(),quality:GFX[S.gfx],
 audio:{ctx:audio(),out:bus(),volume:()=>S.mute?0:S.vol/70,get:()=>({mute:S.mute,vol:S.vol}),set:v=>{Object.assign(S,v);save();hud()}}}))]);wait.remove();cinema.show=show}
-catch(e){console.warn('3D pack opening is not available:',e.message);cinema.flat=true;release();o.remove();cinemaFlat(item,preview)}}
+catch(e){console.warn('3D pack opening is not available:',e.message);toast('The 3D opening could not start, so you see the simple one. The next pack tries 3D again.');release();o.remove();cinemaFlat(item,preview)}}
 const noise_burst=()=>{try{whoosh(1)}catch(e){}};
 const GFX={low:{name:'Low',fps:30,art:0,bits:0,max:0,tilt:false,webgl:false,text:'Simple fades. No particles, loading intros, animated cosmetics or moving themes. Games and controls run normally.'},
 medium:{name:'Medium',fps:60,art:30,bits:.6,max:90,tilt:false,webgl:true,text:'Smooth menus at 60 FPS, fewer particles, animated drawings at 30 FPS.'},
