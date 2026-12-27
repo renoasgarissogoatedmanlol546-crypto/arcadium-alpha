@@ -23,12 +23,14 @@ const Menu = (() => {
     account: ['#a9b6d8', '<circle class="f" cx="8" cy="15.500" r="4.800"/><path d="M11.500 12L20.500 3M16.500 7l3 3"/>'],
     notes: ['#a9b6d8', '<path class="f" d="M5.500 17c1.300-1.500 1.500-3 1.500-6a5 5 0 0 1 10 0c0 3 .2 4.500 1.500 6z"/><path d="M10 20.500h4M12 3.500V6"/>'],
     mute: ['#a9b6d8', '<path class="f" d="M3.500 9.500H7l5-4.500v14l-5-4.500H3.500z"/><path class="yes" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.200a8.200 8.200 0 0 1 0 11.600"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/>'],
+    mod: ['#6ee0a8', '<path class="f" d="M12 2.800l7.500 2.800v5.900c0 4.600-3.100 7.900-7.500 9.700-4.400-1.800-7.500-5.100-7.500-9.700V5.600z"/><path d="M8.500 11.800l2.500 2.500 4.600-4.900"/>'],
     owner: ['#ffd05c', '<path class="f" d="M3.500 18.500L2.500 7l5.500 4.500 4-7 4 7L21.500 7l-1 11.500z"/>'],
   };
+  const rows = h => h.style.setProperty('--rows', h.querySelectorAll(':scope>button:not(.dock)').length + 3); // tabs, the player card and the name on top and the row of small keys
   function dress(b, text = b.textContent) {
     const [color, art] = ART[b.dataset.v || b.id], tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = text; b.style.setProperty('--h', color); b.replaceChildren(tx); b.insertAdjacentHTML('afterbegin', `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${art}</svg></span>`);
-    const h = b.parentElement; h.style.setProperty('--rows', h.querySelectorAll(':scope>button:not(.dock)').length + 3); return b; // tabs, the player card and the name on top and the row of small keys
+    const h = b.parentElement; rows(h); return b;
   }
   const tint = b => b && b.parentElement.style.setProperty('--tab', b.style.getPropertyValue('--h'));
-  document.querySelectorAll('header>button').forEach(b => dress(b)); return { dress, tint };
+  document.querySelectorAll('header>button').forEach(b => dress(b)); return { dress, tint, rows };
 })();
