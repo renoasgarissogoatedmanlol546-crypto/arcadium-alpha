@@ -13,9 +13,7 @@ The pages are in `online/`. The rules are in the database: every action goes thr
 
 ## Going live
 
-1. Publish the site.
-2. Apply `20261227060000_face_items.sql`, then the six `20261228…` files, in order.
-3. Choose the owner (below).
+Merging into `main` publishes the site, and Supabase then applies every new file in `supabase/migrations/` to the live database by itself. Test a new migration first: it cannot be taken back by reverting the merge.
 
 ## Choosing the owner
 
@@ -30,6 +28,12 @@ Then add that address on the Account page and open the link in the email. The fi
 ```sql
 update auth.users set email_confirmed_at = email_confirmed_at where email = 'YOUR ADDRESS';
 ```
+
+## Names, warnings and bans
+
+Display names and usernames share the table `names`, so a name in use belongs to one player. Capitals, spaces, dots, dashes and invisible characters do not make a name different. When a player changes their name, the old one is free again. Rules: `20261229010000_unique_names_warnings.sql`.
+
+The owner can warn, suspend and ban from the player list, a player's page and a report. A warning opens in the player's game. All of it is written to the owner log.
 
 ## Money
 
