@@ -9,6 +9,7 @@ The pages are in `online/`. The rules are in the database: every action goes thr
 | Trades, gifts | `online/trade.js` | `20261228030000_trades_gifts.sql` |
 | Events | `online/events.js` | `20261228040000_live_events.sql` |
 | Owner Dashboard | `online/owner.js` | `20261228050000_owner_tools.sql` |
+| Update History and its editor | `online/updates.js`, `online/updates.css`, `online/update-desk.js` | `20270108010000_updates.sql` |
 | Account, passwords, devices | `online/security.js` | `20261228060000_account_security.sql` |
 
 ## Going live
@@ -98,6 +99,16 @@ Owner Dashboard, System Controls. Each row of the table `systems` (`202701060300
 - `earned(who)` in `20270106040000_flair_news.sql` decides which badges and nameplates a player has. `flair_set` refuses the others. `online/flair.js` draws them.
 - Saved outfits are `fits` in the player's save, at most 12. Putting one on leaves out what the player no longer owns, and the server checks what is worn again.
 - "What's happening" on the home page comes from `news_now()`: the owner's news and counts of today's finished games. The owner writes news under Content.
+
+## Update History
+
+The owner writes updates in the Owner Dashboard, Updates. Players read them under Updates in the menu. The preview in the editor is drawn by the same functions as the player's page, so both always look the same.
+
+- An update is out when it is live, not archived and its date has come (`update_out`). Every player function asks that, also for pictures. A draft or a scheduled update cannot be read early, not even by its id.
+- A scheduled update opens by itself. Its notices go out with the first `beat()` of any player after that moment. `told_at` makes sure each publication is told once. Saving a change never tells anyone; unpublishing and publishing again does.
+- Two published updates cannot have the same version. Saving from an old window is refused (`rev`), so nothing is overwritten by accident.
+- Everything is text, never HTML. The server builds the sections again from the parts it knows and drops the rest.
+- Pictures are made smaller in the browser and checked again by the server. They are kept in the database, up to 120 MB together. Pictures that are no longer used are removed at a later save.
 
 ## The Emperor outfit
 

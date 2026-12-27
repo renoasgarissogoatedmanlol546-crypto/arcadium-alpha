@@ -3,7 +3,7 @@
 const Systems = (() => {
   'use strict';
   let off = {}, last = null;
-  const VIEW = { net: 'friends', msgs: 'messages', shop: 'market', packs: 'packs', pass: 'pass', rewards: 'rewards', events: 'events', board: 'board', char: 'cosmetics', cos: 'cosmetics', ach: 'achievements' };
+  const VIEW = { net: 'friends', msgs: 'messages', shop: 'market', packs: 'packs', pass: 'pass', rewards: 'rewards', events: 'events', board: 'board', char: 'cosmetics', cos: 'cosmetics', ach: 'achievements', updates: 'updates' };
   // Animations that rest for everyone: which of the player's own switches they stand for.
   const FX = { 'fx.cosmetics': ['idle', 'show', 'preview', 'equip'], 'fx.background': ['world'], 'fx.pages': ['page', 'other'] };
   const first = (...ids) => ids.find(i => off[i]), game = id => first('games', 'game:' + id), playing = () => document.body.classList.contains('playing');
