@@ -9,7 +9,7 @@ The pages are in `online/`. The rules are in the database: every action goes thr
 | Trades, gifts | `online/trade.js` | `20261228030000_trades_gifts.sql` |
 | Events | `online/events.js` | `20261228040000_live_events.sql`, quests: `20270109030000_event_quests.sql` |
 | Owner Dashboard | `online/owner.js` | `20261228050000_owner_tools.sql` |
-| Holiday themes for everyone | `seasons/seasons.js` (colors, when it shows), `seasons/scenes.js` (the 14 scenes) | `20270110010000_site_theme.sql` |
+| Holiday themes for everyone | `seasons/seasons.js` (colors, when it shows), `seasons/scenes.js` (the 13 scenes) | `20270110010000_site_theme.sql` |
 | Update History and its editor | `online/updates.js`, `online/updates.css`, `online/update-desk.js` | `20270108010000_updates.sql` |
 | Account, passwords, devices | `online/security.js` | `20261228060000_account_security.sql` |
 
@@ -47,7 +47,7 @@ The owner can warn, suspend and ban from the player list, a player's page and a 
 
 `online/play.js` has the chat in two-player matches, drawing rooms, and the Report page. Rules: `20261231010000_match_chat_reports.sql`. Only the players of a match can read or write its chat (tables `match_chat` and `match_seats`). Messages are deleted after 30 days, when someone next writes. In a drawing room, whoever knows the word cannot write until the round is over. A report from a match carries the last 20 messages, copied by the server. Each player can send 10 reports a day.
 
-`online/duel.js` runs online matches in the 3D games (`games/next.js`, `games/stage.js`): lobby, live scores, result, rematch. Everyone plays their own board with the same seed, and the page asks `duel_tell()` every 1.5 seconds. Rules: `20270112010000_arcade_3d.sql`. The server keeps the time and picks the winner; bowling is counted there from the pins, other scores are limited by `duel_rules.pace`. A new 3D game needs a line in `games/next.js`, the same numbers in a migration, and its picture and clip from `node tools/record-previews.cjs <id>`.
+`online/duel.js` runs online matches in the 3D games (`games/next.js`, `games/stage.js`): lobby, live scores, result, rematch. Everyone plays their own board with the same seed, and the page asks `duel_tell()` every 1.5 seconds. Rules: `20270112010000_arcade_3d.sql`. The server keeps the time and picks the winner; bowling is counted there from the pins, other scores are limited by `duel_rules.pace`. Games where players meet (Kart Clash: `games/kart-rules.js` drives, `games/kart.js` shows) also use `a.duel.link()`: a private Realtime channel `duel-<code>` that only the players of the match may join (`duel_here()` and two policies on `realtime.messages`, `20270114010000_kart_clash.sql`). It only carries what is seen. The server counts checkpoints and checks the time. The free Supabase plan allows 100 channel messages a second for the whole site; `link()` keeps one match under about 65. The test copy has its own small version of the channel in `tools/test-server.cjs`. A new 3D game needs a line in `games/next.js`, the same numbers in a migration, and its picture and clip from `node tools/record-previews.cjs <id>`.
 
 ## Moderation
 
@@ -81,7 +81,8 @@ The player card (`wallet.js`, `wallet.css`) shows balances only. Every answer ab
 Rules: `20270101010000_wallet_gift_center.sql`.
 
 - `owner_claim` adds exactly 100,000 ARC to the owner. The amount is in the database, not in the page. The same request number never pays twice.
-- `owner_gift` sends ARC, Gems, XP, items, packs and the premium pass in one step: all of it arrives or none of it. Packs wait under Friends, Gifts. The history is the table `owner_gifts`, and each gift is also in `ledger` and in the owner log.
+- `owner_gift` sends ARC, Gems, XP, items, packs and the premium pass in one step: all of it arrives or none of it. Packs wait under Friends, Gifts. The history is the table `owner_gifts`, and each gift is also in `ledger` and in the owner log. One gift holds up to 999,999,999,999,999,999 ARC and Gems; the page sends such amounts as text, since a browser number is only exact up to about 9 quadrillion.
+- `owner_take` (tab Take away) removes ARC, Gems or XP, never more than the player has. It is in `ledger`, in the owner log, and the player gets a notice.
 - What players spend goes to the owner. `shop_finish` (`20270106020000_owner_sales.sql`) books the price in the treasury and pays it to the owner's balance in the same transaction. Gems are not paid out, and ARC spent before this migration stays in the treasury.
 - The owner is on no ranking. A trigger refuses the owner's leaderboard row, and `xp_rank` does not count the owner. A new owner is taken off the leaderboard at once.
 

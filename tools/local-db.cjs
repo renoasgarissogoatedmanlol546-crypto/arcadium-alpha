@@ -2,12 +2,15 @@
 // It stands in for the parts Supabase adds (roles, auth schema) and the first tables, which were made by hand before there were migrations.
 const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../supabase/migrations');
 const BASE = `
-create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create publication supabase_realtime;
+create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create schema realtime; create publication supabase_realtime;
 create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, encrypted_password text, raw_user_meta_data jsonb default '{}', is_anonymous boolean not null default true, created_at timestamptz not null default now());
 create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, created_at timestamptz not null default now(), updated_at timestamptz, refreshed_at timestamp, user_agent text, ip inet);
 create function auth.uid() returns uuid language sql stable as $$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}') $$;
-grant usage on schema auth, public to anon, authenticated, service_role;
+grant usage on schema auth, public, realtime to anon, authenticated, service_role;
+create table realtime.messages (topic text not null, extension text not null, payload jsonb, event text, private boolean default false, id uuid not null default gen_random_uuid());
+create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '')::text $$;
+alter table realtime.messages enable row level security; grant select, insert on realtime.messages to anon, authenticated;
 create table public.docs (path text primary key, parent text generated always as (split_part(path, '/', 1)) stored, data jsonb not null default '{}');
 create table public.admins (uid uuid not null); create table public.arcadium_admins (user_id uuid primary key references auth.users (id) on delete cascade);
 create table public.profiles (id uuid primary key references auth.users (id) on delete cascade, display_name text not null default 'Guest', avatar text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());

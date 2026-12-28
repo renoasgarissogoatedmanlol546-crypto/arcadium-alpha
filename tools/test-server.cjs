@@ -73,8 +73,28 @@ async function api(req, res, url, body) {
 // Runs in the page before the game starts.
 function start(as, session) {
   const k = 'sb-' + location.hostname.split('.')[0] + '-auth-token'; if (localStorage.testAs != as) { localStorage.clear(); localStorage.testAs = as; if (session) localStorage.setItem(k, JSON.stringify(session)); }
-  const Socket = window.WebSocket; window.WebSocket = function (url, p) { if (!String(url).includes('/realtime/')) return new Socket(url, p); return Object.assign(new EventTarget(), { readyState: 0, send() { }, close() { } }); }; // no live updates here: the pages fall back to asking again
   addEventListener('DOMContentLoaded', () => { document.title = 'TEST COPY - ARCADIUM'; });
+}
+
+/* The live channel of a match (online/duel.js): just enough of a web socket and of Supabase Realtime. Joining asks the real policies on realtime.messages.
+   Every other channel gets no answer: the pages fall back to asking again. */
+const inside = new Map; // topic -> sockets
+async function allowed(topic, jwt) {
+  let who; try { const t = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url')); who = { id: t.sub, session: t.session_id }; } catch (e) { return false; }
+  return D.as(who, "with t as (select set_config('realtime.topic', $1, true)) select public.duel_here($1) ok from t", [topic]).then(r => r[0].ok, () => false);
+}
+function live(req, socket) {
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + require('crypto').createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
+  const send = o => { const d = Buffer.from(JSON.stringify(o)), h = d.length < 126 ? Buffer.from([129, d.length]) : Buffer.from([129, 126, d.length >> 8, d.length & 255]); if (!socket.destroyed) socket.write(Buffer.concat([h, d])); }, mine = new Set, out = t => { mine.delete(t); inside.get(t)?.delete(send); }; let b = Buffer.alloc(0);
+  const got = async m => {
+    const topic = String(m.topic), reply = (status, response = {}) => send({ topic, event: 'phx_reply', ref: m.ref, payload: { status, response } });
+    if (topic == 'phoenix') return reply('ok'); if (!topic.startsWith('realtime:duel-')) return;
+    if (m.event == 'phx_join') { const ok = m.payload.config?.private && await allowed(topic.slice(9), m.payload.access_token); if (!ok) return reply('error', { reason: 'Unauthorized: You do not have permissions to read from this Channel topic: ' + topic.slice(9) }); mine.add(topic); if (!inside.has(topic)) inside.set(topic, new Set); inside.get(topic).add(send); reply('ok', { postgres_changes: [] }); }
+    if (m.event == 'phx_leave') { out(topic); reply('ok'); } if (m.event == 'broadcast' && mine.has(topic)) for (const f of inside.get(topic)) if (f != send) f({ topic, event: 'broadcast', ref: null, payload: m.payload });
+  };
+  socket.on('data', d => { // frames from a page are always masked, and short here
+    b = Buffer.concat([b, d]); for (;;) { if (b.length < 6) return; let n = b[1] & 127, at = 2; if (n == 126) { if (b.length < 8) return; n = b.readUInt16BE(2); at = 4; } else if (n == 127) return socket.destroy(); if (b.length < at + 4 + n) return; const key = b.subarray(at, at + 4), text = Buffer.from(b.subarray(at + 4, at + 4 + n)).map((x, i) => x ^ key[i % 4]), op = b[0] & 15; b = b.subarray(at + 4 + n); if (op == 8) return socket.end(); if (op == 1) try { got(JSON.parse(text)).catch(() => { }); } catch (e) { } }
+  }); socket.on('error', () => { }); socket.on('close', () => [...mine].forEach(out));
 }
 
 http.createServer(async (req, res) => {
@@ -88,5 +108,5 @@ http.createServer(async (req, res) => {
   let data = fs.readFileSync(file); if (file === path.join(root, 'index.html')) { const as = url.searchParams.get('as') || 'tester', s = players[as] ? await session(players[as]) : null; data = data.toString('utf8').replace("'" + LIVE + "'", 'location.origin').replace(/<script/, () => '<script>(' + start + ')(' + JSON.stringify(as + players.tester.session) + ',' + JSON.stringify(s) + ')</script><script'); }
   const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); if (part && +part[1] < data.length) { const from = +part[1], to = Math.min(data.length - 1, +(part[2] || Infinity)); res.writeHead(206, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store', 'content-range': `bytes ${from}-${to}/${data.length}` }); return res.end(data.subarray(from, to + 1)); } // video looping needs this
   res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(data);
-}).listen(PORT, '127.0.0.1');
+}).on('upgrade', (req, socket) => req.url.startsWith('/realtime/') ? live(req, socket) : socket.destroy()).listen(PORT, '127.0.0.1');
 seed().then(functions).then(() => console.log('Test copy: http://localhost:' + PORT), e => { console.error(e.code == 'MODULE_NOT_FOUND' ? 'Run this once first: cd tools && npm install' : e); process.exit(1); });
