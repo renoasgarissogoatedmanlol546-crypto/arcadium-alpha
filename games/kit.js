@@ -19,9 +19,11 @@ window.GameKit = (() => {
   }
 
   /* ---------- canvas ---------- */
-  function view(a, label) {
+  // o: another size (w, h), another parent (box), and clear for a see-through layer over a 3D world
+  function view(a, label, o = {}) {
+    const W = o.w || 480, H = o.h || 360;
     const c = document.createElement('canvas'), stills = {}; let x = c.getContext('2d'), scale = 0, wide = W;
-    c.className = 'gamecanvas'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); a.box.append(c);
+    c.className = 'gamecanvas'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); (o.box || a.box).append(c);
     const fit = () => { const k = S.lite ? 1 : clamp(wide / W * (window.devicePixelRatio || 1), 1, { medium: 2, high: 2.5 }[S.gfx] || 3); if (Math.abs(k - scale) < .02) return; scale = k; c.width = Math.round(W * k); c.height = Math.round(H * k); };
     fit(); new ResizeObserver(() => { wide = c.clientWidth || W; fit(); a.redraw(); }).observe(c); // collected together with the canvas
 
@@ -62,7 +64,7 @@ window.GameKit = (() => {
       // fn(dt, time) paints the game; effects go on top. fn may return a function for things that must stay above them (the score line).
       draw(fn) {
         a.draw(dt => {
-          time += dt; x.setTransform(scale, 0, 0, scale, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.save();
+          time += dt; x.setTransform(scale, 0, 0, scale, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; if (o.clear) x.clearRect(0, 0, W, H); x.save();
           if (shake > .2) { x.translate(rnd(-shake, shake), rnd(-shake, shake)); shake *= Math.exp(-7 * dt); } else shake = 0;
           const top = fn(dt, time);
           for (let i = rings.length; i--;) { const r = rings[i], k = 1 - r.life / r.full; if ((r.life -= dt) <= 0) { rings.splice(i, 1); continue; } x.globalAlpha = 1 - k; x.strokeStyle = r.color; x.lineWidth = 5 * (1 - k) + .5; x.beginPath(); x.arc(r.x, r.y, r.r * (1 - (1 - k) ** 3), 0, TAU); x.stroke(); }
