@@ -73,7 +73,7 @@ canvas.gamecanvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-widt
 .racehud::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .25s;background:radial-gradient(circle at 50% 45%,transparent 45%,#54c8ff66)}.racehud.boost::after{opacity:1}.racehud.hit::after{opacity:1;background:radial-gradient(circle,transparent 30%,#ff335599)}
 
 /* countdown and results */
-.count{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,#0c082499,#0c0824d9)}.count b{font:700 clamp(4rem,18vw,8rem)/1 Sora,sans-serif;color:#fff;text-shadow:0 0 50px var(--c),0 6px 0 color-mix(in srgb,var(--c) 60%,#000);animation:gcount .55s cubic-bezier(.2,1.4,.4,1)}@keyframes gcount{from{transform:scale(2.4);opacity:0}}
+#stage .count{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,#0c082499,#0c0824d9)}#stage .count b{font:700 clamp(4rem,18vw,8rem)/1 Sora,sans-serif;color:#fff;text-shadow:0 0 50px var(--c),0 6px 0 color-mix(in srgb,var(--c) 60%,#000);animation:gcount .55s cubic-bezier(.2,1.4,.4,1)}@keyframes gcount{from{transform:scale(2.4);opacity:0}}
 .res{order:1;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:4px 0}.res>div{min-width:92px;padding:8px 12px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff20}.res small{display:block;font-size:.72rem;opacity:.75}.res b{font:700 1.25rem Sora,sans-serif;font-variant-numeric:tabular-nums}.over>h3{order:-2}.over>p{order:-1}.over>button{order:2}
 
 /* Trivia Clash and Buzzer Battle */
