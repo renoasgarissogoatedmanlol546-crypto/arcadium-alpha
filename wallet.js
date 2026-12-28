@@ -15,11 +15,19 @@ const Wallet = (() => {
     if (shown != l) { shown = l; b.dataset.tier = tier(l); Motion.count(b, l, 'level'); } lv.querySelector('.hud-lv small').textContent = lv.querySelector('.hud-lv').title = S.xp.toLocaleString() + ' XP';
     Motion.progress(lv.querySelector('.bar i'), l, (S.xp - xpFor(l)) / (xpFor(l + 1) - xpFor(l)) * 100);
   }
+  // The width in letters picks the text size that fits.
+  const fit = (b, wide) => b.style.setProperty('--w', wide.length * .66 - wide.split(',').length * .34 + .34);
+  // The same two boxes for a page. amount() keeps them up to date.
+  function boxes(to) {
+    const d = el('div', to); d.className = 'balance'; d.innerHTML = [['arc', COIN, 'ARC Credits'], ['gem', GEM, 'Gems']].map(([k, icon, name]) => `<div class="purse ${k}">${icon}<span><small>${name}</small><b></b></span></div>`).join('');
+    put(d, 'arc', S.arc); put(d, 'gem', hub ? hub.gems : gems);
+  }
+  const put = (to, key, n) => to.querySelectorAll('.balance .purse.' + key + ' b').forEach(b => { fit(b, b.textContent = n == null ? '–' : Math.floor(n).toLocaleString()); });
   function amount(key, to) {
     const b = $('#lv .purse.' + key + ' b'); if (to == null) { if (!b.textContent) b.textContent = '–'; return; } to = Math.floor(to); if (goal[key] === to) return;
     const from = +b.textContent.replace(/,/g, ''), first = goal[key] === undefined; if (!first && hold()) { late = true; return; }
-    goal[key] = to; b.closest('button').setAttribute('aria-label', to.toLocaleString() + (key == 'arc' ? ' ARC Credits. Open the ARC Market' : ' Gems. Open Rewards'));
-    const wide = Math.max(from || 0, to).toLocaleString(); b.style.setProperty('--w', wide.length * .66 - wide.split(',').length * .34 + .34); // the size that fits, chosen before counting so it does not jump
+    goal[key] = to; put(document, key, to); b.closest('button').setAttribute('aria-label', to.toLocaleString() + (key == 'arc' ? ' ARC Credits. Open the ARC Market' : ' Gems. Open Rewards'));
+    fit(b, Math.max(from || 0, to).toLocaleString()); // the size that fits, chosen before counting so it does not jump
     const w = Motion.count(b, to, key); if (first || from == to) return; // a change during the count goes on from the number on screen
     b.classList.remove('up', 'down'); if (Motion.on('money')) b.classList.add(to > from ? 'up' : 'down'); clearTimeout(timers[key]); timers[key] = setTimeout(() => b.classList.remove('up', 'down'), (w ? w.duration() * 1000 : 900) + 350);
   }
@@ -33,5 +41,5 @@ const Wallet = (() => {
   function take(bal) { if (!bal) return; turn++; const changed = S.arc != bal.arc || (bal.xp ?? S.xp) != S.xp; S.arc = bal.arc; S.xp = bal.xp ?? S.xp; gems = bal.gems; if (hub) hub.gems = gems; if (changed) save(); draw(); }
   addEventListener('DOMContentLoaded', () => new MutationObserver(() => { if (late && !hold()) draw(); }).observe(document.body, { childList: true, attributeFilter: ['class'] }));
   addEventListener('online', () => Live.beat());
-  return { draw, dress, take, tier, get turn() { return turn; }, get gems() { return gems; } };
+  return { draw, boxes, dress, take, tier, get turn() { return turn; }, get gems() { return gems; } };
 })();

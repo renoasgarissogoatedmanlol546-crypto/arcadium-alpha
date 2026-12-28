@@ -1,19 +1,21 @@
 /* The player card: character on the left, level and the two balances beside it */
 #lv{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto auto 1fr 1fr;column-gap:9px;row-gap:5px;padding:9px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(150deg,color-mix(in srgb,var(--a) 15%,var(--card)),var(--card) 58%);color:var(--ink)}
-#lv button{margin:0;min-height:0;padding:0;font:inherit;color:inherit;transform:none}
+:is(#lv,.balance) .purse,#lv button{margin:0;min-height:0;padding:0;font:inherit;color:inherit;transform:none}
 #lv .hud-me{grid-area:1/1/5/2;align-self:center;border-radius:13px;background:none;transition:box-shadow .2s}
 #lv .hud-me svg{display:block;width:100%;height:auto;border-radius:13px;box-shadow:0 0 0 2px var(--a),0 8px 18px -8px #000}
 #lv .hud-me svg :is(.ca,.ca-d>*){animation:none!important}/* it breathes; moving parts of the cosmetics rest here, because this card is always on screen */
 @media(hover:hover){#lv .hud-me:hover svg{box-shadow:0 0 0 3px var(--a),0 8px 18px -6px var(--a)}}
 #lv .hud-lv{display:flex;align-items:baseline;justify-content:space-between;gap:4px;font:600 .8rem/1.2 Sora,sans-serif;white-space:nowrap}#lv .hud-lv small{overflow:hidden;text-overflow:ellipsis;font:500 .64rem Inter,sans-serif;opacity:.75}
 #lv .bar{display:block;width:auto;height:5px;margin:0;border:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 16%,transparent);overflow:hidden}#lv .bar i{display:block;height:100%;border-radius:3px;background:var(--a)}
-#lv .purse{--p:#ffc94a;display:flex;align-items:center;gap:7px;min-width:0;padding:4px 7px;border:1px solid color-mix(in srgb,var(--p) 26%,transparent);border-radius:11px;background:color-mix(in srgb,var(--p) 11%,transparent)}#lv .purse.gem{--p:#57c8ee}
-#lv .purse:hover{border-color:var(--p)}#lv .purse .cur{flex:none;width:20px;height:20px}#lv .purse>span{display:block;min-width:0;text-align:left}
-#lv .purse small{display:block;font:500 .61rem/1.15 Inter,sans-serif;opacity:.75;white-space:nowrap}
-#lv .purse b{display:block;width:max-content;transform-origin:0 50%;font:700 min(1.02rem,calc(var(--room,74px)/var(--w,5)))/1.25 Sora,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .6s ease,text-shadow .6s ease}
-#lv .purse b.up{color:#4dff8f;text-shadow:0 0 12px #2fe37a99;transition-duration:.1s}#lv .purse b.down{color:#ff6b74;text-shadow:0 0 12px #ff3b4899;transition-duration:.1s}
-:root:is([data-site=white],[data-site=sky]) #lv .purse b.up{color:#0b8a3e;text-shadow:none}:root:is([data-site=white],[data-site=sky]) #lv .purse b.down{color:#c4182a;text-shadow:none}
+:is(#lv,.balance) .purse{--p:#ffc94a;display:flex;align-items:center;gap:7px;min-width:0;padding:4px 7px;border:1px solid color-mix(in srgb,var(--p) 26%,transparent);border-radius:11px;background:color-mix(in srgb,var(--p) 11%,transparent)}:is(#lv,.balance) .purse.gem{--p:#57c8ee}
+#lv .purse:hover{border-color:var(--p)}:is(#lv,.balance) .purse .cur{flex:none;width:20px;height:20px}:is(#lv,.balance) .purse>span{display:block;min-width:0;text-align:left}
+:is(#lv,.balance) .purse small{display:block;font:500 .61rem/1.15 Inter,sans-serif;opacity:.75;white-space:nowrap}
+:is(#lv,.balance) .purse b{display:block;width:max-content;transform-origin:0 50%;font:700 min(1.02rem,calc(var(--room,74px)/var(--w,5)))/1.25 Sora,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .6s ease,text-shadow .6s ease}
+:is(#lv,.balance) .purse b.up{color:#4dff8f;text-shadow:0 0 12px #2fe37a99;transition-duration:.1s}:is(#lv,.balance) .purse b.down{color:#ff6b74;text-shadow:0 0 12px #ff3b4899;transition-duration:.1s}
+:root:is([data-site=white],[data-site=sky]) :is(#lv,.balance) .purse b.up{color:#0b8a3e;text-shadow:none}:root:is([data-site=white],[data-site=sky]) :is(#lv,.balance) .purse b.down{color:#c4182a;text-shadow:none}
 #lv #x2{grid-column:1/-1;display:block;padding:3px 8px;border-radius:9px;text-align:center;font-size:.74rem;font-weight:700;color:#241300}#lv #x2[hidden]{display:none}
+/* the same two boxes on the ARC Market page */
+.balance{display:grid;grid-template-columns:repeat(2,minmax(0,210px));gap:10px;margin:0 0 14px}.balance .purse>span{flex:1;container-type:inline-size}.balance .purse b{--room:100cqi}:is(#x,.balance) .purse{padding:8px 11px}
 @media(min-width:900px){header>#lv{grid-template-columns:64px minmax(0,1fr);column-gap:8px;padding:8px;position:sticky;top:0;z-index:3;align-self:start;margin:0 -6px 4px;box-shadow:0 0 0 14px var(--side,#121423);clip-path:inset(-14px -14px -6px round 18px)}#lv .hud-lv small{display:none}#lv .hud-lv{font-size:.92rem}#lv .purse{gap:5px;padding:3px 5px}#lv .purse .cur{width:18px;height:18px}}
 @media(max-width:899px){#lv{grid-template-columns:78px repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;padding:10px}#lv .hud-me{grid-area:1/1/4/2}#lv :is(.hud-lv,.bar){grid-column:2/-1}#lv .hud-lv{font-size:1rem}#lv .hud-lv small{font-size:.8rem}#lv .purse{--room:calc((100vw - 260px)/2);padding:6px 9px}}
 
