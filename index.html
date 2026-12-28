@@ -166,7 +166,7 @@ button:active:not(:disabled){transform:scale(.97)}
 @keyframes notein{from{opacity:0;transform:translateX(110%)}}[data-gfx=low] .note{animation:fadein .15s}[data-gfx=low] .note.out{transform:none}
 .notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid #ffffff1a}.notice.new{border-left:4px solid var(--a)}.notice span{margin-right:auto}.notice i{font-style:normal}
 .fresh-games{margin:0 0 26px;padding:20px 22px 14px;border-radius:24px;border:1px solid color-mix(in srgb,var(--a) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--a) 20%,var(--card)),var(--card) 70%)}.fresh-games h2{margin:0;font-size:clamp(1.7rem,4vw,2.4rem)}.fresh-games .sub{margin:4px 0 12px}.fresh-games .shelf{grid-auto-columns:minmax(250px,290px)}.fresh-games .cab{position:relative}.fresh-games .cab::after{content:"New";position:absolute;z-index:3;top:10px;left:10px;padding:3px 12px;border-radius:99px;background:#ffd34d;color:#241500;font-weight:700;font-size:.82rem}@media(max-width:600px){.fresh-games{padding:16px 14px 8px}.fresh-games .shelf{grid-auto-columns:minmax(210px,78%)}}
-</style><link rel="stylesheet" href="motion.css?v=6"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=9"><link rel="stylesheet" href="games/games.css?v=3"><link rel="stylesheet" href="menu.css?v=4"><link rel="stylesheet" href="wallet.css?v=2"><link rel="stylesheet" href="settings.css?v=2"><link rel="stylesheet" href="online/online.css?v=10"><link rel="stylesheet" href="online/updates.css?v=1"><link rel="stylesheet" href="achievements/achievements.css?v=1"><link rel="stylesheet" href="seasons/seasons.css?v=1"></head><body>
+</style><link rel="stylesheet" href="motion.css?v=6"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=9"><link rel="stylesheet" href="games/games.css?v=3"><link rel="stylesheet" href="menu.css?v=4"><link rel="stylesheet" href="wallet.css?v=2"><link rel="stylesheet" href="settings.css?v=2"><link rel="stylesheet" href="online/online.css?v=11"><link rel="stylesheet" href="online/updates.css?v=1"><link rel="stylesheet" href="achievements/achievements.css?v=1"><link rel="stylesheet" href="seasons/seasons.css?v=1"></head><body>
 <header><span id="lv"></span><div class="brand"><strong>ARCADIUM</strong><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="updates">Updates</button><button data-v="report">Report</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
 <script src="lib/three.min.js"></script>
@@ -176,7 +176,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="wallet.js?v=3"></script>
 <script src="motion.js?v=7"></script>
 <script src="themes.js?v=2"></script>
-<script src="seasons/seasons.js?v=1"></script>
+<script src="seasons/seasons.js?v=2"></script>
 <script src="cosmetics/kit.js?v=5"></script>
 <script src="cosmetics/hair.js?v=4"></script>
 <script src="cosmetics/new-hair.js?v=1"></script>
@@ -196,7 +196,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="cosmetics/xmas.js?v=1"></script>
 <script src="cosmetics/emperor.js?v=1"></script>
 <script src="cosmetics/catalog.js?v=7"></script>
-<script src="cosmetics/shop.js?v=15"></script>
+<script src="cosmetics/shop.js?v=16"></script>
 <script src="cosmetics/checkout.js?v=1"></script>
 <script src="cosmetics/rewards.js?v=9"></script>
 <script src="cosmetics/pass.js?v=7"></script>
@@ -204,7 +204,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="sound/music.js?v=1"></script>
 <script src="settings.js?v=4"></script>
 <script src="online/systems.js?v=2"></script>
-<script src="online/core.js?v=14"></script>
+<script src="online/core.js?v=15"></script>
 <script src="online/flair.js?v=2"></script>
 <script src="online/updates.js?v=1"></script>
 <script src="online/safety.js?v=4"></script>
@@ -227,7 +227,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="games/sports.js?v=1"></script>
 <script src="games/pool.js?v=1"></script>
 <script src="games/chess.js?v=1"></script>
-<script src="games/next.js?v=2"></script>
+<script src="games/next.js?v=3"></script>
 <script src="games/stage.js?v=2"></script>
 <script src="games/bowling.js?v=1"></script>
 <script src="games/hoopm.js?v=1"></script>
@@ -239,7 +239,9 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="games/pipes.js?v=1"></script>
 <script src="games/fishing.js?v=1"></script>
 <script src="games/marbles.js?v=1"></script>
-<script src="online/duel.js?v=1"></script>
+<script src="games/kart-rules.js?v=1"></script>
+<script src="games/kart.js?v=1"></script>
+<script src="online/duel.js?v=2"></script>
 <script src="achievements/list.js?v=1"></script>
 <script src="achievements/achievements.js?v=1"></script>
 <script src="games/preview.js?v=4"></script>
@@ -343,7 +345,7 @@ let stop=()=>{},cat='All',q='';
 function hud(){$('header>[data-v=rewards]').dataset.n=claimable()||'';$('#mute').classList.toggle('off',S.mute);$('#mute').lastChild.textContent=S.mute?'Muted':'Sound';$('#mute').setAttribute('aria-label',S.mute?'Turn sound on':'Turn sound off');if($('#muteAll')){$('#muteAll').checked=S.mute;document.dispatchEvent(new Event('song'))}document.documentElement.dataset.look=S.look;if(!GFX[S.gfx]){S.gfx=S.lite?'low':'high';save()}S.lite=S.gfx=='low';document.documentElement.classList.toggle('lite',S.lite);document.documentElement.dataset.gfx=S.gfx;Motion.setQuality(GFX[S.gfx]);Motion.prefs({...S.off,...Systems.fx()},S.calm);const party=Season.apply();document.documentElement.dataset.site=party?'':S.site;Themes.set(party?'':S.site);badge();Wallet.draw()}
 
 // New games go in front of this list.
-const NEWEST=['climb','marbles','fishing','pipes','word','bowling','hoopm','stack','ringtoss','blocks','trivia','pool','chess','maze','ghosts','hoops','golf','hockey','soccer','buzzer','typing','redlight','sudoku','sort','spot','wordsearch'];
+const NEWEST=['kart','climb','marbles','fishing','pipes','word','bowling','hoopm','stack','ringtoss','blocks','trivia','pool','chess','maze','ghosts','hoops','golf','hockey','soccer','buzzer','typing','redlight','sudoku','sort','spot','wordsearch'];
 function happening(d){const plays=id=>S.st['m.'+id]??S.st['p.'+id]??0,top=[...G].sort((p,q)=>plays(q.id)-plays(p.id)).slice(0,5),ach=S.ach[S.ach.length-1];
 const card=(title,body,view,label,c)=>`<article class="cab" style="--c:${c}"><h3>${title}</h3><div><small>${body}</small><button data-v="${view}">${label}</button></div></article>`;
 return `<section class="fresh-games"><h2>New Releases</h2><p class="sub">The newest games in ARCADIUM.</p>${shelf(byId(NEWEST),g=>g.cat+(S.best[g.id]?' · Best: '+S.best[g.id].toLocaleString():' · Not played yet'))}</section>
@@ -395,7 +397,7 @@ const WORDS='apple house tree fish star boat kite sun moon car bicycle guitar pi
 function pad(box){const c=el('canvas',box);c.width=400;c.height=300;const x=c.getContext('2d'),draw=list=>{x.fillStyle='#fff';x.fillRect(0,0,400,300);x.lineCap=x.lineJoin='round';for(const t of list){const[col,w,pts]=String(t).split('|'),n=String(pts).split(' ').map(Number);x.strokeStyle=col;x.lineWidth=+w;x.beginPath();x.moveTo(n[0],n[1]);for(let i=0;i<n.length;i+=2)x.lineTo(n[i],n[i+1]);x.stroke()}};draw([]);return{c,draw}}
 Games.LATER=[...Games.MORE,...Games.NEXT];
 G.push({id:'draw',name:'Guess the Drawing',cat:'Party',c:'#ff8fc7',how:'Solo: name the sketch as early as you can, by click or keys 1 to 4. Use Play online to draw with friends.',start:Games.draw,par:300,art:''},
-{id:'pong',name:'Ping Pong',cat:'Sports',c:'#ff7a4d',how:'Move the bat with the mouse, a finger, arrows or A/D. It hits by itself: meet the ball off-center to aim. Hold the button or Space to smash a high ball. First to 7, two points clear.',start:Games.pong,par:250,art:''},...Games.LATER.map(g=>({id:g.id,name:g.name,cat:g.cat,c:g.c,how:g.how,start:Games[g.id],par:g.par,art:'',duo:g.duo,net:g.net,pic:g.pic})));
+{id:'pong',name:'Ping Pong',cat:'Sports',c:'#ff7a4d',how:'Move the bat with the mouse, a finger, arrows or A/D. It hits by itself: meet the ball off-center to aim. Hold the button or Space to smash a high ball. First to 7, two points clear.',start:Games.pong,par:250,art:''},...Games.LATER.map(g=>({id:g.id,name:g.name,cat:g.cat,c:g.c,how:g.how,race:g.race,start:Games[g.id],par:g.par,art:'',duo:g.duo,net:g.net,pic:g.pic})));
 G.find(g=>g.id=='four').duo=true;Object.assign(G.find(g=>g.id=='word'),{net:true,pic:true});for(const g of Games.LATER){ICON[g.id]=g.icon;FX[g.id]=g.fx;VOICE[g.id]=g.voice;if(g.goal)HARD[g.id]=g.goal}
 async function room(code){stop();const app=$('#app');app.replaceChildren();if(!code&&Systems.first('games','online'))return Systems.screen(app,Systems.first('games','online'),()=>room());el('h2',app,'🎨 Guess the Drawing online');const status=Motion.loading(el('p',app,'Connecting…'));
 const n=await Promise.race([net,new Promise(r=>setTimeout(r,10000))]);if(!onPage(status))return;if(!n){offline(status);return}

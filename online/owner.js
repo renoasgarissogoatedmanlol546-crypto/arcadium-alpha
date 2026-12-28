@@ -22,7 +22,7 @@
 
   /* ---------- pages ---------- */
   function page() {
-    stop(); const app = $('#app'); app.replaceChildren(); const h = el('div', app); h.className = 'own-head'; el('h2', h, 'Owner Dashboard'); const cb = el('button', h); cb.innerHTML = COIN; cb.append('CLAIM 100,000 ARC'); cb.className = 'go own-claim'; cb.onclick = claim; segments(app, [['now', 'Overview'], ['players', 'Players'], ['gifts', 'Gift Center'], ['reports', 'Moderation', Live.state.cases], ['money', 'Transactions'], ['trades', 'Trades'], ['events', 'Events'], ['themes', 'Themes'], ['content', 'Content'], ['updates', 'Updates'], ['systems', 'System Controls'], ['log', 'Owner log']], tab, k => { tab = k; page(); }, 'owner'); const box = el('div', app); ({ now: overview, players, gifts: giftCenter, reports: b => Desk.center(b, person), money, trades: tradeWatch, events, themes, content, updates: UpdateDesk.page, systems, log })[tab](box);
+    stop(); const app = $('#app'); app.replaceChildren(); const h = el('div', app); h.className = 'own-head'; el('h2', h, 'Owner Dashboard'); const cb = el('button', h); cb.innerHTML = COIN; cb.append('CLAIM 100,000 ARC'); cb.className = 'go own-claim'; cb.onclick = claim; segments(app, [['now', 'Overview'], ['players', 'Players'], ['gifts', 'Gift Center'], ['take', 'Take away'], ['reports', 'Moderation', Live.state.cases], ['money', 'Transactions'], ['trades', 'Trades'], ['events', 'Events'], ['themes', 'Themes'], ['content', 'Content'], ['updates', 'Updates'], ['systems', 'System Controls'], ['log', 'Owner log']], tab, k => { tab = k; page(); }, 'owner'); const box = el('div', app); ({ now: overview, players, gifts: giftCenter, take: takeAway, reports: b => Desk.center(b, person), money, trades: tradeWatch, events, themes, content, updates: UpdateDesk.page, systems, log })[tab](box);
   }
   function overview(box) {
     const bar = el('div', box); bar.className = 'own-bar'; const s = pick(bar, 'Period for charts and rankings', [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']], days); s.onchange = () => { days = +s.value; page(); }; const body = el('div', box);
@@ -119,22 +119,32 @@
     });
   }
   const FREE = i => isNone(i) || i.price === 0, THINGS = () => [...new Map([...WEAR, ...Cosmetics.extras, ...ITEMS].filter(i => !FREE(i) && !i.royal).map(i => [Cosmetics.key(i), i])).entries()].map(([key, i]) => ({ key, i, r: i.r ?? 0, cat: i.slot || i.kind || (BIKES.includes(i) ? 'bike' : 'car') })), CAT = { ...CATS, car: 'Cars', bike: 'Motorcycles' };
+  // A whole number with commas while you type. put gets it as text, because a browser number is only exact up to about 9 quadrillion.
+  const MAX = 999999999999999999n; // the server allows no more in one go
+  function sumField(to, label, value, max, put) {
+    const i = field(to, label, '', 'text', { inputMode: 'numeric', placeholder: '0', autocomplete: 'off' }), set = v => { let n = BigInt(String(v).split('.')[0].replace(/\D/g, '') || 0); if (n > max) n = max; i.value = n ? n.toLocaleString('en-US') : ''; put(n ? String(n) : ''); };
+    i.oninput = () => { const end = i.value.length - i.selectionStart; set(i.value); const at = Math.max(0, i.value.length - end); i.setSelectionRange(at, at); }; set(value); return { i, set };
+  }
+  // Search for a player and press one.
+  function finder(to, label, chosen) {
+    const w = el('div', to); w.className = 'gc-find'; const q = field(w, label, '', 'search', { placeholder: 'Name, username, code or account ID' }), out = el('div', w); out.className = 'pals small'; let t, turn = 0;
+    const get = async () => { const me = ++turn, r = await Live.ask('owner_players', { q: q.value, show: 'all', sort: 'seen', page: 0 }); if (!r || me != turn || !out.isConnected) return; out.replaceChildren(); if (!r.rows.length) return empty(out, 'No player matches', 'Check the spelling, or use the account ID.'); r.rows.slice(0, 12).forEach(x => { const b = el('button', out); b.className = 'pal pal-main'; face(b, x, 44); const n = el('span', b); el('strong', n, x.name + (x.id == Live.id ? ' (you)' : '')); el('br', n); el('small', n, (x.username ? '@' + x.username + ', ' : '') + 'level ' + num(x.level)); b.onclick = async () => { b.disabled = true; if (!await chosen(x)) b.disabled = false; }; }); };
+    q.oninput = () => { clearTimeout(t); t = setTimeout(get, 300); }; get();
+  }
   let B = {}, GF = { cat: '', r: '', q: '', max: 20 }; const fresh = p => B = { p, arc: '', gems: '', xp: '', premium: false, packs: {}, items: new Set(), message: '' }; fresh(null);
-  const boxed = () => ({ arc: +B.arc || 0, gems: +B.gems || 0, xp: +B.xp || 0, premium: B.premium, packs: Object.fromEntries(Object.entries(B.packs).filter(([, n]) => n > 0)), items: [...B.items] });
+  const boxed = () => ({ arc: B.arc || 0, gems: B.gems || 0, xp: +B.xp || 0, premium: B.premium, packs: Object.fromEntries(Object.entries(B.packs).filter(([, n]) => n > 0)), items: [...B.items] });
   function tile(to, { i }) { if (!i.top) return itemArt(to, i); const a = el('div', to), c = el('canvas', a); a.className = 'art'; c.width = 200; c.height = 160; drawRide(c.getContext('2d'), 100, 150, 1.15, i); }
   async function recipient(id) { const [r, p] = await Promise.all([Live.ask('owner_players', { q: id }), Live.ask('owner_player', { who: id })]), row = r?.rows.find(x => x.id == id); if (!row || !p) return false; fresh({ ...row, own: new Set(p.own), premium: p.premium }); return true; }
   function giftCenter(box) {
     const top = el('section', box); top.className = 'gc-top panel'; const body = el('div', box), past = el('div', box); let listHistory = () => { };
     const people = () => {
-      top.replaceChildren(); body.replaceChildren(); const w = el('div', top); w.className = 'gc-find'; const q = field(w, 'Who is the gift for?', '', 'search', { placeholder: 'Name, username, code or account ID' }), out = el('div', w); out.className = 'pals small'; let t, turn = 0;
-      const get = async () => { const me = ++turn, r = await Live.ask('owner_players', { q: q.value, show: 'all', sort: 'seen', page: 0 }); if (!r || me != turn || !out.isConnected) return; out.replaceChildren(); if (!r.rows.length) return empty(out, 'No player matches', 'Check the spelling, or use the account ID.'); r.rows.slice(0, 12).forEach(x => { const b = el('button', out); b.className = 'pal pal-main'; face(b, x, 44); const n = el('span', b); el('strong', n, x.name + (x.id == Live.id ? ' (you)' : '')); el('br', n); el('small', n, (x.username ? '@' + x.username + ', ' : '') + 'level ' + num(x.level)); b.onclick = async () => { b.disabled = true; if (await recipient(x.id)) build(); else b.disabled = false; }; }); };
-      q.oninput = () => { clearTimeout(t); t = setTimeout(get, 300); }; get(); listHistory();
+      top.replaceChildren(); body.replaceChildren(); finder(top, 'Who is the gift for?', async x => { const ok = await recipient(x.id); if (ok) build(); return ok; }); listHistory();
     };
     const build = () => {
       const p = B.p; top.replaceChildren(); body.replaceChildren(); const doll = el('div', top); doll.className = 'gc-doll'; const info = el('div', top); info.className = 'gc-info'; el('h3', info, p.name + (p.username ? ' @' + p.username : '')); el('p', info, 'Level ' + num(p.level) + ', ' + num(p.arc) + ' ARC, ' + num(p.gems) + ' Gems, ' + num(p.own.size) + ' items').className = 'sub'; const f = el('p', info); f.className = 'acts'; go(f, 'Someone else', () => { fresh(null); people(); }); go(f, 'Open player', () => person(p.id));
       const wearNow = () => { let w = p.wear || {}; for (const k of B.items) { const i = byKey.get(k); if (i?.slot) w = wearItem(bodyFor(i) ? withBody(w, bodyFor(i)) : w, i); } doll.replaceChildren(); picture(doll, w, 'full', true); };
       const grid = el('div', body), left = el('div', grid), side = el('section', grid); grid.className = 'gc'; side.className = 'panel gc-box';
-      const M = panel(left, 'Currency and XP'), mf = el('div', M); mf.className = 'form'; [['arc', 'ARC Credits', 1e12], ['gems', 'Gems', 1e12], ['xp', 'XP', 1e8]].forEach(([k, t, max]) => { const i = field(mf, t, B[k], 'number', { min: 0, max, step: 1, placeholder: '0' }); i.oninput = () => { B[k] = Math.max(0, Math.min(max, Math.trunc(+i.value || 0))) || ''; if (+i.value != B[k]) i.value = B[k]; sum(); }; });
+      const M = panel(left, 'Currency and XP'), mf = el('div', M); mf.className = 'form'; [['arc', 'ARC Credits', MAX], ['gems', 'Gems', MAX], ['xp', 'XP', 100000000n]].forEach(([k, t, max]) => { let on; sumField(mf, t, B[k], max, v => { B[k] = v; if (on) sum(); }); on = true; });
       const K = panel(left, 'Packs and Arcadium Pass', 'Packs wait for the player under Friends, Gifts. Up to 50 in one gift.'), pg = el('div', K); pg.className = 'gc-packs'; PACKS.forEach((_, r) => { const l = el('label', pg), a = el('span', l); a.innerHTML = packIcon(r); el('span', l, RAR[r]); const i = el('input', l); i.type = 'number'; i.min = 0; i.max = 50; i.placeholder = '0'; i.value = B.packs[r] || ''; i.setAttribute('aria-label', RAR[r] + ' Packs'); i.oninput = () => { B.packs[r] = Math.max(0, Math.min(50, Math.trunc(+i.value || 0))); if (+i.value != B.packs[r]) i.value = B.packs[r]; sum(); }; });
       const pl = el('label', K), pc = el('input', pl); pl.className = 'tick'; pc.type = 'checkbox'; pc.checked = B.premium; pc.disabled = p.premium; pl.append(p.premium ? ' Premium Arcadium Pass (already owned)' : ' Premium Arcadium Pass'); pc.onchange = () => { B.premium = pc.checked; sum(); };
       const I = panel(left, 'Items'), bar = el('div', I), all = THINGS(), cats = [...new Set(all.map(x => x.cat))], q = field(bar, 'Search', GF.q, 'search', { placeholder: 'Name' }), c = pick(bar, 'Category', [['', 'Everything'], ...cats.map(k => [k, CAT[k] || k])], GF.cat), r = pick(bar, 'Rarity', [['', 'Every rarity'], ...RAR.map((n, k) => [String(k), n])], GF.r), count = el('p', I), shelf = el('div', I), more = el('button', I, 'Show more'); bar.className = 'own-bar'; count.className = 'sub'; count.setAttribute('role', 'status'); shelf.className = 'closet';
@@ -164,6 +174,28 @@
       table(rows, r.rows, [['When', x => when(x.at)], ['Player', (x, td) => player(td, x.recipient, x.name)], ['Gift', (x, td) => { td.className = 'gc-what'; td.textContent = giftList(x.gave).join(', '); }], ['Message', (x, td) => { td.className = 'gc-what'; td.textContent = x.message; }], ['Status', x => { const k = Object.values(x.gave.packs).reduce((a, b) => a + b, 0); return (x.seen ? 'Delivered and seen' : 'Delivered, not seen yet') + (k ? '. ' + x.opened + ' of ' + k + (k == 1 ? ' pack' : ' packs') + ' opened' : ''); }]], 'No gifts sent yet.'); pages(rows, r.total, 20, n, k => { n = k; listHistory(); });
     };
     B.p ? build() : people(); Live.poll(rows, () => listHistory(), 20000, 20000);
+  }
+
+  /* ---------- take ARC, Gems or XP away ---------- */
+  let from = null; // the chosen player
+  function takeAway(box) {
+    const top = el('section', box), body = el('div', box); top.className = 'gc-top panel'; const get = async id => { const [r, p] = await Promise.all([Live.ask('owner_players', { q: id }), Live.ask('owner_player', { who: id })]), row = r?.rows.find(x => x.id == id); if (row && p) from = { ...row, xp: p.xp }; return !!row && !!p; };
+    const choose = () => { from = null; top.replaceChildren(); body.replaceChildren(); finder(top, 'Who do you want to take something from?', async x => { const ok = await get(x.id); if (ok && box.isConnected) build(); return ok; }); };
+    const build = () => {
+      const p = from, T = { arc: '', gems: '', xp: '' }; top.replaceChildren(); body.replaceChildren(); const doll = el('div', top), info = el('div', top); doll.className = 'gc-doll'; picture(doll, p.wear || {}, 'full', true); info.className = 'gc-info'; el('h3', info, p.name + (p.username ? ' @' + p.username : '')); el('p', info, 'Level ' + num(p.level) + ', ' + num(p.arc) + ' ARC, ' + num(p.gems) + ' Gems, ' + num(p.xp) + ' XP').className = 'sub'; const a = el('p', info); a.className = 'acts'; go(a, 'Someone else', choose); go(a, 'Open player', () => person(p.id));
+      const P = panel(body, 'Take away', 'You can take at most what the player has. Less XP can also mean a lower level.'), f = el('div', P); f.className = 'form';
+      [['arc', 'ARC Credits'], ['gems', 'Gems'], ['xp', 'XP']].forEach(([k, t]) => { const has = Math.floor(p[k] || 0), max = BigInt(has), cell = el('div', f), s = sumField(cell, t, '', max, v => T[k] = v), b = go(cell, 'All of it', () => s.set(has)); cell.className = 'take'; b.disabled = s.i.disabled = !has; b.setAttribute('aria-label', 'Take all ' + t); });
+      const why = field(f, 'Reason (optional, the player sees it)', '', 'text', { maxLength: 100 }); why.parentNode.className = 'full'; const rq = crypto.randomUUID(); // this form takes once: it is built again afterwards
+      // Everything is asked for as more than anyone has: the server stops at zero, also where the number shown here was rounded.
+      go(P, 'Take away', () => {
+        const l = giftList(T); if (!l.length) return toast('Enter an amount.');
+        sheet('Take this from ' + p.name + '?', (b, close) => {
+          const ul = el('ul', b); ul.className = 'gc-list'; l.forEach(x => el('li', ul, x)); el('p', b, 'It happens at once. The player gets a notice, and it is written to the owner log.').className = 'sub'; const w = el('p', b); w.className = 'acts';
+          go(w, 'Take away', async () => { const r = await Live.ask('owner_take', { request: rq, who: p.id, why: why.value, ...Object.fromEntries(['arc', 'gems', 'xp'].map(k => [k, T[k] && +T[k] == Math.floor(p[k]) ? '9000000000000000000' : T[k] || 0])) }); if (!r) return; close(); toast('Taken from ' + p.name + ': ' + giftList(r.took).join(', ') + '.'); if (p.id == Live.id) { await pull().catch(() => { }); Live.beat(); syncHub(); } if (await get(p.id) && box.isConnected) build(); }, 'bad'); go(w, 'Back', close).focus();
+        });
+      }, 'bad');
+    };
+    from ? get(from.id).then(ok => box.isConnected && (ok ? build() : choose())) : choose();
   }
 
   /* ---------- events ---------- */

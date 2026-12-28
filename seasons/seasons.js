@@ -16,7 +16,6 @@ const Season = (() => {
     halloween: { name: 'Halloween', text: 'Pumpkins, spiders, ghosts and a witch with her bats', card: '#26143f', side: '#180c2b', a: '#ff9d3d', bg: '#2a1248' },
     diwali: { name: 'Diwali', text: 'Oil lamps, marigolds, rangoli and spinning sparks', card: '#33133f', side: '#210b2d', a: '#ffc34d', bg: '#3a1258' },
     thanksgiving: { name: 'Thanksgiving', text: 'Autumn leaves, geese and a turkey out for a walk', card: '#431d1c', side: '#2e1214', a: '#ffbe5c', bg: '#8a3a30' },
-    hanukkah: { name: 'Hanukkah', text: 'A menorah that lights up and a spinning dreidel', card: '#13265e', side: '#0b1843', a: '#ffdc7a', bg: '#0f2566' },
     birthday: { name: 'Birthday party', text: 'Balloons, cake, confetti and a banner plane', card: '#34206e', side: '#221350', a: '#ffd34d', bg: '#4a1f8a' },
   };
   const css = document.createElement('style'), root = document.documentElement; css.textContent = Object.entries(LIST).map(([k, x]) => `:root[data-season=${k}] body{--card:${x.card}f2;--side:${x.side}e0;--a:${x.a};background:${x.bg}}`).join('\n'); document.head.append(css);
@@ -25,7 +24,7 @@ const Season = (() => {
   try { given = JSON.parse(localStorage.arcadiumSeason || 'null'); } catch (e) { } // so the page opens in the right theme
   const good = x => x && LIST[x.id] && !(x.until && Date.parse(x.until) <= serverNow()) ? x.id : '', shown = () => trying ?? (S.noSeason ? '' : good(given)), FPS = { medium: 30, high: 60, ultra: 60 };
   const rests = () => Motion.calm() || !Motion.on('world') || !FPS[S.gfx], away = () => document.hidden || document.body.classList.contains('playing') || !!document.querySelector('#cine');
-  const load = () => window.Scenes || typeof Scenes == 'object' ? Promise.resolve(true) : lost ||= script('seasons/scenes.js?v=1').then(() => typeof Scenes == 'object' || (lost = null, false));
+  const load = () => window.Scenes || typeof Scenes == 'object' ? Promise.resolve(true) : lost ||= script('seasons/scenes.js?v=2').then(() => typeof Scenes == 'object' || (lost = null, false));
 
   // Called by hud() whenever settings change. True: a holiday theme covers the player's own.
   function apply() {
