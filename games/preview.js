@@ -6,7 +6,7 @@
   const over = c => {
     if (c == card) return; off(); const shot = c?.querySelector('.shot'); if (!shot || Motion.calm() || !Motion.on('hover') || Systems.first('fx.previews')) return; card = c;
     timer = setTimeout(() => {
-      const v = video = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.disablePictureInPicture = true; v.src = 'previews/' + shot.dataset.shot + '.mp4?v=2';
+      const v = video = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.disablePictureInPicture = true; v.src = 'previews/' + shot.dataset.shot + '.mp4?v=3';
       v.onplaying = () => v.classList.add('on'); v.onerror = () => v.remove(); shot.append(v); v.play().catch(() => { }); // without a clip the picture simply stays
     }, 140); // a pointer that only passes by loads nothing
   };
