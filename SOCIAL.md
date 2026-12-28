@@ -111,6 +111,7 @@ The owner writes updates in the Owner Dashboard, Updates. Players read them unde
 
 - An update is out when it is live, not archived and its date has come (`update_out`). Every player function asks that, also for pictures. A draft or a scheduled update cannot be read early, not even by its id.
 - A scheduled update opens by itself. Its notices go out with the first `beat()` of any player after that moment. `told_at` makes sure each publication is told once. Saving a change never tells anyone; unpublishing and publishing again does.
+- Every release adds its own entry with `ship_update()` in a migration (`20270111010000_auto_updates.sql`, rules in `CLAUDE.md`). `node tools/check-update.cjs` complains when it is missing.
 - Two published updates cannot have the same version. Saving from an old window is refused (`rev`), so nothing is overwritten by accident.
 - Everything is text, never HTML. The server builds the sections again from the parts it knows and drops the rest.
 - Pictures are made smaller in the browser and checked again by the server. They are kept in the database, up to 120 MB together. Pictures that are no longer used are removed at a later save.
