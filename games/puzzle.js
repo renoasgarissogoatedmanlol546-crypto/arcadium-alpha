@@ -56,21 +56,4 @@
     a.onKey = k => { const z = m.indexOf(0), i = { ArrowLeft: col(z) < 2 && z + 1, a: col(z) < 2 && z + 1, ArrowRight: col(z) > 0 && z - 1, d: col(z) > 0 && z - 1, ArrowUp: z < 6 && z + 3, w: z < 6 && z + 3, ArrowDown: z > 2 && z - 3, s: z > 2 && z - 3 }[k]; if (typeof i == 'number') push(i); };
     draw(); a.loop(dt => { time += dt; h.Time(secs(time)); }); let rest = .3; a.bot = dt => { if ((rest -= dt) > 0) return; rest = .24; const back = steps.pop(); if (back !== undefined) { const n = steps.length; push(back); steps.length = n; } };
   };
-
-  const WORDS5 = {
-    Space: 'PLANET ROCKET COMET GALAXY SATURN ORBIT NEBULA ASTRONAUT TELESCOPE', Animals: 'GIRAFFE DOLPHIN PENGUIN RABBIT MONKEY ZEBRA OCTOPUS CROCODILE BUTTERFLY', Food: 'BURGER PIZZA NOODLE MUFFIN COOKIE BANANA PANCAKE CHOCOLATE SPAGHETTI', Nature: 'ISLAND WINTER VOLCANO RAINBOW FLOWER JUNGLE CACTUS WATERFALL MOUNTAIN',
-    'Around the house': 'PENCIL WINDOW PILLOW BLANKET LADDER CANDLE HAMMER TELEVISION UMBRELLA', Places: 'BRIDGE CASTLE MUSEUM AIRPORT LIBRARY HARBOR TEMPLE RESTAURANT SUPERMARKET', Fun: 'PUZZLE GUITAR DRAGON WIZARD ROBOT TROPHY BALLOON TRAMPOLINE FIREWORKS',
-  };
-  Games.word = a => {
-    const h = hud(a, ['Word', 'Clue', 'Speed bonus']), slots = el('div', a.box), rack = el('div', a.box), tools = el('p', a.box), max = [6, 7, 9, 11][a.d], min = [4, 5, 6, 8][a.d]; slots.className = 'wslots'; rack.className = 'wrack'; slots.setAttribute('aria-live', 'polite');
-    const words = shuffle(Object.entries(WORDS5).flatMap(([c, l]) => l.split(' ').map(w => [w, c])).filter(([w]) => w.length >= min && w.length <= max)).slice(0, 5); let n = 0, sc = 0, typed = [], tiles = [], left = 1, busy = 0, given = 0;
-    const word = () => words[n][0], draw = () => { [...slots.children].forEach((s, i) => { const t = typed[i]; s.textContent = t ? t.c : ''; s.classList.toggle('on', !!t); }); };
-    const next = () => { typed = []; left = 1; given = 0; slots.replaceChildren(); slots.className = 'wslots'; for (let i = 0; i < word().length; i++) el('i', slots); let l = shuffle(word()); while (l.join('') == word()) l = shuffle(l); rack.replaceChildren(); tiles = l.map((c, i) => { const b = el('button', rack, c), t = { c, b }; b.style.setProperty('--i', i); b.onclick = () => use(t); return t; }); h.Word(n + 1 + '/5'); h.Clue(words[n][1]); draw(); };
-    const use = t => { if (a.paused() || busy > 0 || typed.includes(t)) return; typed.push(t); t.b.disabled = true; note(380 + typed.length * 50, .08, 'sine', 1.2); draw(); if (typed.length < word().length) return; if (typed.map(t => t.c).join('') == word()) { const extra = Math.round(20 * left); a.score(sc += 50 + extra); sfx.power(); slots.classList.add('yes'); spray(slots, ['spark', '⭐'], 18); busy = .8; } else { a.score(sc = Math.max(0, sc - [0, 0, 20, 40][a.d])); left = Math.max(0, left - .25); sfx.bad(); again(slots, 'no'); clear(given); } };
-    const clear = keep => { while (typed.length > keep) typed.pop().b.disabled = false; draw(); }, back = () => { if (!a.paused() && !(busy > 0) && typed.length > given) { typed.pop().b.disabled = false; sfx.tick(); draw(); } };
-    const btn = (t, fn) => { const b = el('button', tools, t); b.onclick = () => { if (!a.paused() && !(busy > 0)) fn(); }; }; btn('⌫ Undo', back); btn('🔀 Shuffle', () => { shuffle(tiles).forEach((t, i) => { t.b.style.setProperty('--i', i); rack.append(t.b); again(t.b, 'deal'); }); sfx.tick(); }); btn('💡 Hint (−15)', () => { if (given >= word().length - 1) return; clear(given); const t = tiles.find(t => t.c == word()[given] && !typed.includes(t)); a.score(sc = Math.max(0, sc - 15)); given++; use(t); });
-    a.onKey = k => { if (k == 'Backspace') return back(); const t = k.length == 1 && tiles.find(t => t.c == k.toUpperCase() && !typed.includes(t)); if (t) use(t); }; next();
-    a.loop(dt => { if (busy > 0) { if ((busy -= dt) <= 0) { if (++n == 5) { n = 4; return a.end('All words solved!'); } next(); } return; } left = Math.max(0, left - dt / 25); h.time(left); h['Speed bonus']('+' + Math.round(20 * left)); });
-    let rest = .4; a.bot = dt => { if ((rest -= dt) > 0 || busy > 0) return; rest = .22; const t = tiles.find(t => t.c == word()[typed.length] && !typed.includes(t)); if (t) use(t); };
-  };
 })();

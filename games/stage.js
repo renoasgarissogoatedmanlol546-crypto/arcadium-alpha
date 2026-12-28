@@ -84,7 +84,13 @@ window.Stage3 = (() => {
     c.addEventListener('pointerup', e => { if (q?.id !== e.pointerId) return; const k = q; q = null; if (!a.paused()) fire(k.b[0] - k.a[0], k.b[1] - k.a[1]); }); c.addEventListener('pointercancel', () => q = null);
     return { get: () => q && { dx: q.b[0] - q.a[0], dy: q.b[1] - q.a[1] }, drop: () => q = null };
   }
+  // Round buttons on the picture: {id, x, y, r, t, hide()}. held(id) while a finger is on one, on(id) once per press. always: also for a mouse.
+  function pads(a, s, list, on, always) {
+    const down = new Map, c = s.g.c, show = always || s.tall || matchMedia('(pointer: coarse)').matches, at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * s.W / r.width, (e.clientY - r.top) * s.H / r.height]; }, hit = ([X, Y]) => show ? list.find(p => !p.hide?.() && Math.hypot(X - p.x, Y - p.y) < p.r * 1.3) : null;
+    c.addEventListener('pointerdown', e => { const p = hit(at(e)); if (p && !a.paused()) { down.set(e.pointerId, p.id); on?.(p.id); } }); c.addEventListener('pointermove', e => { if (down.has(e.pointerId)) { const p = hit(at(e)); if (p) down.set(e.pointerId, p.id); } }); for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, e => down.delete(e.pointerId));
+    return { show, held: id => [...down.values()].includes(id), hit: e => !!hit(at(e)), draw() { if (show) for (const p of list) if (!p.hide?.()) { const on = [...down.values()].includes(p.id); s.g.circle(p.x, p.y, p.r, on ? '#ffffff60' : '#0a062099'); s.g.x.strokeStyle = '#ffffff70'; s.g.x.lineWidth = 1.5; s.g.x.beginPath(); s.g.x.arc(p.x, p.y, p.r, 0, 7); s.g.x.stroke(); s.g.text(p.t, p.x, p.y + 1, p.size || p.r * .62, '#fff'); } } };
+  }
   // The chosen look of a game: see Games.LOOKS in games/next.js
   const look = (id, key) => { const n = +S.looks?.[id + '.' + key] || 0, l = Games.LOOKS[id]?.[key]; return l && n < l[1].length ? n : 0; };
-  return { open, dice, hum, pull, look, V };
+  return { open, dice, hum, pull, pads, look, V };
 })();

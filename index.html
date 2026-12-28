@@ -217,27 +217,32 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="games/list.js?v=1"></script>
 <script src="games/arcade.js?v=1"></script>
 <script src="games/racing.js?v=2"></script>
-<script src="games/puzzle.js?v=2"></script>
+<script src="games/puzzle.js?v=3"></script>
 <script src="games/skill.js?v=2"></script>
 <script src="games/board.js?v=2"></script>
 <script src="games/pong.js?v=1"></script>
-<script src="games/quiz.js?v=1"></script>
+<script src="games/quiz.js?v=2"></script>
 <script src="games/logic.js?v=1"></script>
 <script src="games/chase.js?v=1"></script>
 <script src="games/sports.js?v=1"></script>
 <script src="games/pool.js?v=1"></script>
 <script src="games/chess.js?v=1"></script>
-<script src="games/next.js?v=1"></script>
-<script src="games/stage.js?v=1"></script>
+<script src="games/next.js?v=2"></script>
+<script src="games/stage.js?v=2"></script>
 <script src="games/bowling.js?v=1"></script>
 <script src="games/hoopm.js?v=1"></script>
 <script src="games/stack.js?v=1"></script>
 <script src="games/ringtoss.js?v=1"></script>
 <script src="games/blocks.js?v=1"></script>
+<script src="games/words.js?v=1"></script>
+<script src="games/climb.js?v=1"></script>
+<script src="games/pipes.js?v=1"></script>
+<script src="games/fishing.js?v=1"></script>
+<script src="games/marbles.js?v=1"></script>
 <script src="online/duel.js?v=1"></script>
 <script src="achievements/list.js?v=1"></script>
 <script src="achievements/achievements.js?v=1"></script>
-<script src="games/preview.js?v=3"></script>
+<script src="games/preview.js?v=4"></script>
 <script>
 /* Thousands are separated by commas everywhere, whatever language the browser is set to. */
 {const plain=Number.prototype.toLocaleString;Number.prototype.toLocaleString=function(l='en-US',o){return plain.call(this,l,o)}}
@@ -297,7 +302,7 @@ G.push(...[
 ['color','Color Match','Casual','#3ee6b0','Choose the color of the ink, not the word. Keys 1 to 6 work too. Five stages, each with a new twist. A miss costs 3 seconds.',Games.color,200,'<circle cx="60" cy="50" r="24" fill="#ff5d73"/><circle cx="100" cy="50" r="24" fill="#54c8ff" opacity=".8"/>'],
 ['mines','Minesweeper','Puzzle','#8ea2ff','Numbers count nearby mines. Right-click, hold or press F to flag. Click a number whose mines are all flagged to open the rest.',Games.mines,700,'<circle cx="80" cy="50" r="18" fill="#8ea2ff"/><path d="M80 18v64M48 50h64" stroke="#8ea2ff" stroke-width="6"/>'],
 ['slide','Slide Puzzle','Puzzle','#c79bff','Click a tile in line with the gap, or use the arrow keys. Put 1 to 8 in order to complete the picture.',Games.slide,700,'<path d="M45 30h30M85 30h30M45 65h30" stroke="#c79bff" stroke-width="28"/>'],
-['word','Word Scramble','Puzzle','#ffa45c','Click the letters or type to spell the word from the clue. Faster answers score more.',Games.word,250,'<text x="80" y="62" text-anchor="middle" font-size="36" font-weight="700" fill="#ffa45c">BCA</text>'],
+['word','Word Scramble','Puzzle','#ffa45c','Click, type or drag the letters into the tray to spell the word from the clue. Backspace takes one back, Space mixes them, Up gives a hint. Fast answers and words in a row score more.',Games.word,250,'<text x="80" y="62" text-anchor="middle" font-size="36" font-weight="700" fill="#ffa45c">BCA</text>'],
 ['echo','Echo Pads','Skill','#7ee787','Watch the pattern, then repeat it with the pads or keys 1 to 4. It gets faster, and on Hard some rounds go backwards.',Games.echo,100,'<path d="M45 30h30" stroke="#ff5d73" stroke-width="30"/><path d="M85 30h30" stroke="#3ee6b0" stroke-width="30"/><path d="M45 70h30" stroke="#54c8ff" stroke-width="30"/><path d="M85 70h30" stroke="#ffc53d" stroke-width="30"/>'],
 ['four','Connect 4','Strategy','#ffc53d','Click a column or press 1 to 7. Line up four before the computer does. A quicker win scores more.',Games.four,150,'<circle cx="45" cy="65" r="14" fill="#ffc53d"/><circle cx="80" cy="65" r="14" fill="#ff5d73"/><circle cx="80" cy="32" r="14" fill="#ffc53d"/>']
 ].map(([id,name,cat,c,how,start,par,art])=>({id,name,cat,c,how,start,par,art})));
@@ -338,7 +343,7 @@ let stop=()=>{},cat='All',q='';
 function hud(){$('header>[data-v=rewards]').dataset.n=claimable()||'';$('#mute').classList.toggle('off',S.mute);$('#mute').lastChild.textContent=S.mute?'Muted':'Sound';$('#mute').setAttribute('aria-label',S.mute?'Turn sound on':'Turn sound off');if($('#muteAll')){$('#muteAll').checked=S.mute;document.dispatchEvent(new Event('song'))}document.documentElement.dataset.look=S.look;if(!GFX[S.gfx]){S.gfx=S.lite?'low':'high';save()}S.lite=S.gfx=='low';document.documentElement.classList.toggle('lite',S.lite);document.documentElement.dataset.gfx=S.gfx;Motion.setQuality(GFX[S.gfx]);Motion.prefs({...S.off,...Systems.fx()},S.calm);const party=Season.apply();document.documentElement.dataset.site=party?'':S.site;Themes.set(party?'':S.site);badge();Wallet.draw()}
 
 // New games go in front of this list.
-const NEWEST=['bowling','hoopm','stack','ringtoss','blocks','trivia','pool','chess','maze','ghosts','hoops','golf','hockey','soccer','buzzer','typing','redlight','sudoku','sort','spot','wordsearch'];
+const NEWEST=['climb','marbles','fishing','pipes','word','bowling','hoopm','stack','ringtoss','blocks','trivia','pool','chess','maze','ghosts','hoops','golf','hockey','soccer','buzzer','typing','redlight','sudoku','sort','spot','wordsearch'];
 function happening(d){const plays=id=>S.st['m.'+id]??S.st['p.'+id]??0,top=[...G].sort((p,q)=>plays(q.id)-plays(p.id)).slice(0,5),ach=S.ach[S.ach.length-1];
 const card=(title,body,view,label,c)=>`<article class="cab" style="--c:${c}"><h3>${title}</h3><div><small>${body}</small><button data-v="${view}">${label}</button></div></article>`;
 return `<section class="fresh-games"><h2>New Releases</h2><p class="sub">The newest games in ARCADIUM.</p>${shelf(byId(NEWEST),g=>g.cat+(S.best[g.id]?' · Best: '+S.best[g.id].toLocaleString():' · Not played yet'))}</section>
@@ -391,7 +396,7 @@ function pad(box){const c=el('canvas',box);c.width=400;c.height=300;const x=c.ge
 Games.LATER=[...Games.MORE,...Games.NEXT];
 G.push({id:'draw',name:'Guess the Drawing',cat:'Party',c:'#ff8fc7',how:'Solo: name the sketch as early as you can, by click or keys 1 to 4. Use Play online to draw with friends.',start:Games.draw,par:300,art:''},
 {id:'pong',name:'Ping Pong',cat:'Sports',c:'#ff7a4d',how:'Move the bat with the mouse, a finger, arrows or A/D. It hits by itself: meet the ball off-center to aim. Hold the button or Space to smash a high ball. First to 7, two points clear.',start:Games.pong,par:250,art:''},...Games.LATER.map(g=>({id:g.id,name:g.name,cat:g.cat,c:g.c,how:g.how,start:Games[g.id],par:g.par,art:'',duo:g.duo,net:g.net,pic:g.pic})));
-G.find(g=>g.id=='four').duo=true;for(const g of Games.LATER){ICON[g.id]=g.icon;FX[g.id]=g.fx;VOICE[g.id]=g.voice;if(g.goal)HARD[g.id]=g.goal}
+G.find(g=>g.id=='four').duo=true;Object.assign(G.find(g=>g.id=='word'),{net:true,pic:true});for(const g of Games.LATER){ICON[g.id]=g.icon;FX[g.id]=g.fx;VOICE[g.id]=g.voice;if(g.goal)HARD[g.id]=g.goal}
 async function room(code){stop();const app=$('#app');app.replaceChildren();if(!code&&Systems.first('games','online'))return Systems.screen(app,Systems.first('games','online'),()=>room());el('h2',app,'🎨 Guess the Drawing online');const status=Motion.loading(el('p',app,'Connecting…'));
 const n=await Promise.race([net,new Promise(r=>setTimeout(r,10000))]);if(!onPage(status))return;if(!n){offline(status);return}
 const me=codeOf(n.id),name=S.name.slice(0,16),fail=()=>{status.textContent='Connection problem. Check your access and reopen the room.'};
@@ -599,7 +604,7 @@ btn('Sound: '+(S.mute?'off':'on'),()=>{S.mute=!S.mute;save();hud();opts()});btn(
 const v=el('input',menuEl);v.type='range';v.min=0;v.max=100;v.value=S.vol;v.setAttribute('aria-label','Volume');v.onchange=()=>{S.vol=+v.value;save();beep(500)};
 const list=[0,10,30,60,90,120,144,240,360,500,1000].filter(f=>!hz||f<=hz*1.05);
 btn('Frame limit: '+(S.fps||'screen maximum'),()=>{S.fps=list[(list.indexOf(S.fps)+1)%list.length];save();opts()});btn('Back',()=>{main();Motion.pop(menuEl.children)})};main();Motion.modal(menuEl)}
-const CAP={snake:10000,bricks:2600,blast:20000,traffic:20000,draw:550,memory:1260,mole:1500,react:3000,ttt:300,flap:5000,runner:10000,aim:3000,color:3200,mines:1000,slide:1000,word:350,echo:1000,four:235,pong:1000,carhw:100000,motohw:100000};for(const g of Games.LATER)CAP[g.id]=g.cap;
+const CAP={snake:10000,bricks:2600,blast:20000,traffic:20000,draw:550,memory:1260,mole:1500,react:3000,ttt:300,flap:5000,runner:10000,aim:3000,color:3200,mines:1000,slide:1000,word:1100,echo:1000,four:235,pong:1000,carhw:100000,motohw:100000};for(const g of Games.LATER)CAP[g.id]=g.cap;
 const points=r=>G.reduce((t,g)=>t+Math.max(...MULT.map((m,d)=>Math.min(CAP[g.id]*m,Math.max(0,+(r.best&&r.best[bkey(g.id,d)])||0)))),0);
 function play(g){if(holdForName())return;const shut=Systems.game(g.id);if(shut)return visit(()=>Systems.screen($('#app'),shut,()=>play(g)),'home');const again=document.body.classList.contains('playing');stop();if(!again){Motion.leave($('#app'));scrollTo(0,0)}voice=g.id;const match=Duel.ready(g.id),diff=!match&&PICK&&PICK.id==g.id?PICK.d:1,two=!match&&!!g.duo&&PICK?.id==g.id&&!!PICK.two,mult=match?1:MULT[diff],key=bkey(g.id,diff);S.recent=[g.id,...S.recent.filter(x=>x!=g.id)].slice(0,8);S.hist=[...S.hist,[g.id,Date.now()]].slice(-100);save();
 $('#app').innerHTML=`<h2>${g.name}</h2><p>${g.how}</p><p><button id="pause">Menu</button> ${match?'':'<button id="again">Restart</button>'} ${!match&&(g.net||['draw','ttt','four','memory'].includes(g.id))?'<button id="net">🌐 Play online</button>':''} ${g.id.endsWith('hw')?'<button id="garage">🔧 Garage</button>':''} ${Games.LOOKS[g.id]&&!match?'<button id="look">🎨 Look</button>':''} <button id="full">Fullscreen</button> ${two?'<span>Two players on this device</span><b id="sc" hidden>0</b>':`<span>Score <b id="sc">0</b>. Best ${(S.best[key]||0).toLocaleString()}</span>`} ${g.duo&&!match?`<button id="duo" aria-pressed="${two}">${two?'👤 Play the computer':'👥 Two players'}</button>`:''} ${match?'':`<select id="diff" aria-label="Difficulty">${DIFF.map((t,i)=>`<option value="${i}" ${i==diff?'selected':''}>${t} ${MULT[i]}×</option>`).join('')}</select>`}</p><div class="stage" id="stage"><div id="box" style="width:100%;display:grid;justify-items:center"></div><div class="over" id="over"></div></div>`;
@@ -615,12 +620,12 @@ const api={d:diff,two,box:$('#box'),keys:{},paused:()=>paused||!!closing,loop:f=
 finish:(msg,t=.9)=>{if(!over&&!closing)closing={msg,t}},score:n=>{const was=score;score=Math.round(n*mult);api.duel?.score(score);$('#sc').textContent=score.toLocaleString();scoreFx(score-was)},
 end:(msg='Game over')=>{if(over)return;over=paused=true;if(two){jingle(true);return panel(msg,'Nothing is saved when two people play on one device.','Rematch',()=>play(g))}const old=S.best[key]||0,beat=score>old&&old>0;const today=daily();if(today.g.id==g.id){if(S.dd!=today.d){S.dd=today.d;S.ds=0}S.ds=Math.max(S.ds,score)}let done=false;if(score>old)S.best[key]=score;if(score>0&&today.g==g&&score/mult>=today.goal&&S.day!=today.d){done=true;S.day=today.d;S.st.daily=(S.st.daily||0)+1}
 const alone=()=>{if(!window.claude)return{arc:0,xp:0,x:1};/* only the server pays */const from=S.arc;if(beat)pay(40,'New record');pay(Math.round((score>0?15+Math.min(1,score/mult/g.par)*35:5)*mult),g.name+' run ('+DIFF[diff]+')');if(done)pay(100,'Daily challenge');const xp=score>0?10+Math.min(40,Math.round(score/g.par*20))+(done?150:0):0,l=level();S.xp+=xp;if(level()>l)toast('Level '+level().toLocaleString()+'!');return{arc:S.arc-from,xp,x:1}};
-if(!S.played.includes(g.id))S.played.push(g.id);{const st=S.st,add=k=>st[k]=(st[k]||0)+1,raw=score/mult,now=new Date().toDateString();add('runs');add('d'+diff);if(beat)add('rec');if(/^(You|All|Field|Solved)/.test(msg))add('v.'+g.id);if(st.last!=now){st.last=now;add('days')}
-if(/^(You|All|Field|Solved)/.test(msg)){add('wins');add('ws');st.best_ws=Math.max(st.best_ws||0,st.ws)}else if(msg.startsWith('The computer'))st.ws=0;
-if(diff>1)st['h.'+g.id]=Math.max(st['h.'+g.id]||0,raw);if(diff==3)st['x.'+g.id]=Math.max(st['x.'+g.id]||0,raw)}const text=/^(You|All|Field|Solved)/.test(msg)?true:msg.startsWith('The computer')?false:null,tell=(r,first)=>{const p=over$.children[1];if(!first&&(!live||over$.dataset.run!=score+key))return;const t=(r?(rewardText(r)||'No reward, because the server was not reached')+(r.x>1||r.xx>1?' · '+bonusName(r)+' included':''):r===null?'Your reward will be added when the server answers':'Adding up your reward…')+'. Score: '+score.toLocaleString()+(score>old?'. New record!':'');if(first)return t;p.textContent=t;p.classList.toggle('x2text',r?.x>1)};const online=run&&cloud;let r0;if(!online)r0=alone();save();publish();hud();jingle(/^(You|All|Field|Solved|Time|5 )/.test(msg));over$.dataset.run=score+key;if(online)gameReward(run,score,text,beat).then(r=>{if(r===false)r=alone();save();publish();hud();tell(r)});panel(msg,tell(r0,true),'Play again',()=>play(g));results();if(match){over$.querySelector('.go').remove();return Duel.finish(score,api.duel.detail)}if(text)Flair.victory(over$)}};
+if(!S.played.includes(g.id))S.played.push(g.id);const solo=!match&&/^(You|All|Field|Solved)/.test(msg);/* the server counts matches */{const st=S.st,add=k=>st[k]=(st[k]||0)+1,raw=score/mult,now=new Date().toDateString();add('runs');add('d'+diff);if(beat)add('rec');if(solo)add('v.'+g.id);if(st.last!=now){st.last=now;add('days')}
+if(solo){add('wins');add('ws');st.best_ws=Math.max(st.best_ws||0,st.ws)}else if(msg.startsWith('The computer'))st.ws=0;
+if(diff>1)st['h.'+g.id]=Math.max(st['h.'+g.id]||0,raw);if(diff==3)st['x.'+g.id]=Math.max(st['x.'+g.id]||0,raw)}const text=solo?true:msg.startsWith('The computer')?false:null,tell=(r,first)=>{const p=over$.children[1];if(!first&&(!live||over$.dataset.run!=score+key))return;const t=(r?(rewardText(r)||'No reward, because the server was not reached')+(r.x>1||r.xx>1?' · '+bonusName(r)+' included':''):r===null?'Your reward will be added when the server answers':'Adding up your reward…')+'. Score: '+score.toLocaleString()+(score>old?'. New record!':'');if(first)return t;p.textContent=t;p.classList.toggle('x2text',r?.x>1)};const online=run&&cloud;let r0;if(!online)r0=alone();save();publish();hud();jingle(/^(You|All|Field|Solved|Time|5 )/.test(msg));over$.dataset.run=score+key;if(online)gameReward(run,score,text,beat).then(r=>{if(r===false)r=alone();save();publish();hud();tell(r)});panel(msg,tell(r0,true),'Play again',()=>play(g));results();if(match){over$.querySelector('.go').remove();return Duel.finish(score,api.duel.detail)}if(text)Flair.victory(over$)}};
 /* what the run was worth, under the result */
 const results=()=>{const box=el('div',over$);box.className='res';const cell=(t,v)=>{const d=el('div',box);el('small',d,t);const b=el('b',d,v.toLocaleString());return b},n=cell('Score',score);cell('Personal best',S.best[key]||0);cell('Played',S.st['m.'+g.id]??S.st['p.'+g.id]??1);cell('Won',S.st['v.'+g.id]||0);if(score&&!Motion.still()){const t0=performance.now(),go=t=>{const k=Math.min(1,(t-t0)/900);n.textContent=Math.round(score*(1-(1-k)**3)).toLocaleString();if(k<1&&n.isConnected)requestAnimationFrame(go)};requestAnimationFrame(go)}el('button',over$,'All games').onclick=()=>visit(home,'home')};
-const down=e=>{const k=e.key.length==1?e.key.toLowerCase():e.key;if(e.target.matches?.('input,select,textarea')&&k!='Escape')return;if(k=='p'||k=='Escape')return menu();if(paused||menuEl)return;if(k==' '||k.startsWith('Arrow'))e.preventDefault();api.keys[k]=true;api.onKey&&api.onKey(k)};
+const down=e=>{const k=e.key.length==1?e.key.toLowerCase():e.key;if(e.target.matches?.('input,select,textarea')&&k!='Escape')return;if(k=='p'&&!(api.typing&&!paused)||k=='Escape')return menu();if(paused||menuEl)return;if(k==' '||k.startsWith('Arrow'))e.preventDefault();api.keys[k]=true;api.onKey&&api.onKey(k)};
 const up=e=>delete api.keys[e.key.length==1?e.key.toLowerCase():e.key];
 const away=()=>{api.keys={};pause()};
 addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',away);document.addEventListener('visibilitychange',away);
@@ -640,7 +645,7 @@ if(!match)$('#diff').onchange=e=>{PICK={id:g.id,d:+e.target.value,two};play(g)};
 const begin=()=>{if(!two){S.st['m.'+g.id]=(S.st['m.'+g.id]??S.st['p.'+g.id]??0)+1;run=startRun(g,diff);save()}count()};
 /* online everyone starts at the same moment, someone who comes back goes straight in */
 if(match){const ms=api.duel.starts-Date.now();if(ms<0){run=startRun(g,diff);return resume()}panel('Get ready',Duel.versus(),'',()=>{});over$.querySelector('.go').remove();setTimeout(()=>live&&begin(),Math.max(0,ms-2060));return}
-panel(g.name,g.how+' '+(two?DUO[g.id]:DIFF[diff]+': '+mult+'× points and ARC.')+' Press P or Esc for the menu.','Start',begin)}
+panel(g.name,g.how+' '+(two?DUO[g.id]:DIFF[diff]+': '+mult+'× points and ARC.')+(g.id=='word'?' Press ':' Press P or ')+'Esc for the menu.','Start',begin)}
 /* how a game looks: saved with the player, never changes how it plays */
 function lookSheet(g){sheet(g.name+' look',(box,close)=>{const old=JSON.stringify(S.looks);for(const[k,[t,names]]of Object.entries(Games.LOOKS[g.id])){el('h4',box,t);const row=el('p',box);row.className='looks';const now=Stage3.look(g.id,k);names.forEach((n,i)=>{const b=el('button',row,n);b.setAttribute('aria-pressed',i==now);b.className=i==now?'go':'';b.onclick=()=>{S.looks={...S.looks,[g.id+'.'+k]:i};save();[...row.children].forEach((x,j)=>{x.className=i==j?'go':'';x.setAttribute('aria-pressed',i==j)})}})}el('p',box,'A change starts the game again.').className='sub';const b=el('button',box,'Done');b.className='go';b.onclick=()=>{close();if(JSON.stringify(S.looks)!=old)play(g)}})}
 const DUO={buzzer:'Player 1 buzzes with A, player 2 with L.',chess:'White and black take turns on this device.',pool:'Take turns on this device.',hockey:'Player 1 uses W A S D, player 2 the arrows. On a touch screen each player drags on their own half.',hoops:'Take turns on this device.',soccer:'Red: W A S D and F to kick. Blue: arrows and Enter.',four:'Take turns on this device.'};

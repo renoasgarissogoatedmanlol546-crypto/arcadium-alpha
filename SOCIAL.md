@@ -132,6 +132,7 @@ The owner writes updates in the Owner Dashboard, Updates. Players read them unde
 ```
 cd tools && npm install        once
 node tools/test-db.cjs         checks the rules
+node tools/test-games.cjs      checks the marble tracks, pipe boards, words and fish odds
 node tools/test-moderation.cjs checks reports, moderators, appeals and the AI limits
 node tools/test-server.cjs     then open http://localhost:4173
 ```
