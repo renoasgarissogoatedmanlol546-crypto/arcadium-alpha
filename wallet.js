@@ -22,7 +22,9 @@ const Wallet = (() => {
     const d = el('div', to); d.className = 'balance'; d.innerHTML = [['arc', COIN, 'ARC Credits'], ['gem', GEM, 'Gems']].map(([k, icon, name]) => `<div class="purse ${k}">${icon}<span><small>${name}</small><b></b></span></div>`).join('');
     put(d, 'arc', S.arc); put(d, 'gem', hub ? hub.gems : gems);
   }
-  const put = (to, key, n) => to.querySelectorAll('.balance .purse.' + key + ' b').forEach(b => { fit(b, b.textContent = n == null ? '–' : Math.floor(n).toLocaleString()); });
+  // One box for a price. It returns a function that changes the number.
+  function price(to) { const d = el('span', to); d.className = 'balance one'; d.innerHTML = `<span class="purse arc">${COIN}<span><small>ARC Credits</small><b></b></span></span>`; const b = d.querySelector('b'); return n => { d.hidden = n == null; if (n != null) fit(b, b.textContent = n.toLocaleString()); }; }
+  const put = (to, key, n) => to.querySelectorAll('.balance:not(.one) .purse.' + key + ' b').forEach(b => { fit(b, b.textContent = n == null ? '–' : Math.floor(n).toLocaleString()); });
   function amount(key, to) {
     const b = $('#lv .purse.' + key + ' b'); if (to == null) { if (!b.textContent) b.textContent = '–'; return; } to = Math.floor(to); if (goal[key] === to) return;
     const from = +b.textContent.replace(/,/g, ''), first = goal[key] === undefined; if (!first && hold()) { late = true; return; }
@@ -41,5 +43,5 @@ const Wallet = (() => {
   function take(bal) { if (!bal) return; turn++; const changed = S.arc != bal.arc || (bal.xp ?? S.xp) != S.xp; S.arc = bal.arc; S.xp = bal.xp ?? S.xp; gems = bal.gems; if (hub) hub.gems = gems; if (changed) save(); draw(); }
   addEventListener('DOMContentLoaded', () => new MutationObserver(() => { if (late && !hold()) draw(); }).observe(document.body, { childList: true, attributeFilter: ['class'] }));
   addEventListener('online', () => Live.beat());
-  return { draw, boxes, dress, take, tier, get turn() { return turn; }, get gems() { return gems; } };
+  return { draw, boxes, price, dress, take, tier, get turn() { return turn; }, get gems() { return gems; } };
 })();

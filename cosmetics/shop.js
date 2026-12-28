@@ -77,6 +77,7 @@ function character(at = 'shirt', tryId) {
   const pick = el('div', view); pick.className = 'bodies'; pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'Character body'); ['male', 'female'].forEach(b => { const on = bodyOf(S.wear) == b, x = el('button', pick, b == 'male' ? 'Male' : 'Female'); if (on) x.className = 'go'; x.setAttribute('aria-pressed', on); x.onclick = () => { if (on) return; setBody(b); save(); publish(); Motion.fresh(); character(at); $('.bodies .go')?.focus({ preventScroll: true }); }; }); Motion.tabs(pick, pick.querySelector('.go'), 'body');
   const kinds = el('div', rack), grid = el('div', rack), foot = el('div', rack); kinds.className = 'room-kinds'; kinds.setAttribute('role', 'group'); kinds.setAttribute('aria-label', 'Category'); grid.className = 'closet room-grid'; foot.className = 'room-foot'; foot.setAttribute('aria-live', 'polite');
   let trying = tryId && WEAR.find(i => i.id == tryId && rackOf(i) == at), seen = '', back = '';
+  const sold = i => i.price > 0 && !!prices(i).arc;
   const again = () => { if (!room.isConnected) return; if (trying && isOn(trying)) trying = null; dress(); };
   // The character, the room, the close-ups and the marks on the items, after anything has changed.
   function dress() {
@@ -84,7 +85,7 @@ function character(at = 'shirt', tryId) {
     if (at == 'iris' || at == 'makeup') delete w.eyes; if (['hair', 'hc', 'ear'].includes(at) && worn(w, 'hat').cover) delete w.hat; // nothing may hide what is being chosen
     const look = JSON.stringify(w), bg = worn(w, 'bg').id; if (look != seen) { doll.innerHTML = Cosmetics.layers(w); if (seen && Motion.on(trying ? 'preview' : 'equip')) Motion.spring(doll, {}, 'release', { kick: { sx: 3, sy: -3 } }); seen = look; } if (bg != back) { scene.innerHTML = Cosmetics.backdrop(w); back = bg; }
     nav.querySelectorAll('button').forEach(b => { b.firstChild.innerHTML = Cosmetics.hero(b.group == 'Hair' ? { ...S.wear, hat: '' } : S.wear, CLOSEUP[b.group]); });
-    grid.querySelectorAll('button').forEach(b => { const on = now == b.item && !covered; b.classList.toggle('sel', trying ? trying == b.item : on); b.setAttribute('aria-pressed', on); if (b.note) b.note.textContent = on ? 'Wearing' : hasIt(b.item) ? '' : b.item.price > 0 && prices(b.item).arc ? costOf(b.item).toLocaleString() + ' ARC' : b.item.market || b.item.ev ? '' : howTo(b.item); });
+    grid.querySelectorAll('button').forEach(b => { const on = now == b.item && !covered; b.classList.toggle('sel', trying ? trying == b.item : on); b.setAttribute('aria-pressed', on); if (b.note) b.note.textContent = on ? 'Wearing' : hasIt(b.item) ? '' : sold(b.item) || b.item.market || b.item.ev ? '' : howTo(b.item); b.cost?.(!on && !hasIt(b.item) && sold(b.item) ? costOf(b.item) : null); });
     foot.replaceChildren(); const t = el('div', foot); el('strong', t, rackOf(i) == at ? i.name : 'Nothing from this rack'); if (rackOf(i) == at && i.price !== 0) { tag(t, i); timed(t, i); if (i.lore) el('p', t, i.lore).className = 'lore'; }
     el('p', t, trying ? (hasIt(i) ? 'You own this.' : howTo(i) + '.') : covered ? 'Your full outfit covers this. Pick something here to take the outfit off.' : isNone(i) ? 'Pick something to try it on.' : rackOf(i) == at ? 'You are wearing this.' : at == 'top' ? 'You are wearing separate clothes.' : 'You are wearing a full outfit.');
     if (trying) { const a = el('div', foot); a.className = 'acts'; getButton(a, trying, again); el('button', a, 'Take it off').onclick = () => { trying = null; dress(); }; }
@@ -99,7 +100,7 @@ function character(at = 'shirt', tryId) {
     WEAR.filter(i => rackOf(i) == k && fits(i) && (!i.royal || hasIt(i))).forEach((i, n) => {
       const b = el('button', grid); b.item = i; if (plain) { const s = el('span', b); s.className = 'swatch'; s.style.setProperty('--c', i.color); s.style.setProperty('--g', i.glow || i.color); } else picture(b, tileLook(i), i.full ? 'full' : i.slot, n < 12); el('strong', b, i.name);
       if (news.has(Cosmetics.key(i))) el('em', b, 'New').className = 'new-tag';
-      if (i.r == 5) { b.classList.add('arcx'); b.setAttribute('aria-label', i.name + ', ARCADIUM'); Aura.wrap(b.firstChild, i, 5); } timed(b, i); b.note = el('small', b);
+      if (i.r == 5) { b.classList.add('arcx'); b.setAttribute('aria-label', i.name + ', ARCADIUM'); Aura.wrap(b.firstChild, i, 5); } timed(b, i); b.note = el('small', b); if (sold(i)) b.cost = Wallet.price(b);
       b.onclick = () => { if (hasIt(i)) { trying = null; equip(i, again); } else { trying = i; dress(); } Aura.gust(cam, i); };
     });
     const looked = [...news].filter(key => rackOf(byKey.get(key)) == k); looked.forEach(key => news.delete(key)); Flair.News.seen(looked); nav.querySelectorAll('button').forEach(b => fresh(b, ROOM[b.group])); dress();
