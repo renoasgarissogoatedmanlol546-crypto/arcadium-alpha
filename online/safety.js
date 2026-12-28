@@ -65,6 +65,34 @@ function partBan(p) {
     const f = el('p', b); f.className = 'acts'; const k = el('button', f, 'I understand'); k.className = 'go'; k.onclick = close; el('button', f, 'Appeal this decision').onclick = () => { close(); safeTab = 'record'; visit(reportPage, 'report'); }; setTimeout(() => k.focus({ preventScroll: true }));
   }); d.classList.add('verdict', 'part'); if (p.soft) d.classList.add('nt-suspend');
 }
+// Why the owner took something away: [kind, what the player reads]. The server knows the same names (owner_take).
+const TAKEN = {
+  'Added by mistake': ['fix', 'This amount was added to your account by mistake and was not meant for it. We have put your balance right.'],
+  'Technical error': ['fix', 'A technical error gave your account more than it should have received. We have put your balance right.'],
+  'Account correction': ['fix', 'Your balance did not match what your account should have had. We have corrected it.'],
+  'You asked for it': ['ask', 'This was removed from your account because you asked for it.'],
+  'Using a bug': ['rule', 'This amount came from using a bug instead of from normal play. Amounts earned that way cannot be kept.'],
+  'Cheating or unfair play': ['rule', 'This amount came from cheating or unfair play. Every player should earn ARC, Gems and XP in the same fair way.'],
+  'Misuse of trades or gifts': ['rule', 'Trades or gifts were used in a way that breaks the rules, for example with extra accounts to collect rewards.'],
+  'Breaking the Community Guidelines': ['rule', 'This was removed because the Community Guidelines were not followed.'],
+  'Another reason': ['own', ''],
+};
+// The letter a player gets when the owner took ARC, Gems or XP away. It opens by itself, and again from Alerts.
+function taken(n) {
+  const [kind, words] = TAKEN[n.reason] || TAKEN['Another reason'], parts = [['arc', COIN, 'ARC Credits'], ['gems', GEM, 'Gems'], ['xp', '<b>XP</b>', 'XP']].filter(([k]) => +n.taken[k]), money = parts.some(([k]) => k != 'xp'), xp = parts.some(([k]) => k == 'xp'), num = v => BigInt(v).toLocaleString('en-US');
+  const now = k => BigInt(n.had[k]) - BigInt(n.taken[k]), lv = [level(+n.had.xp), level(Number(now('xp')))];
+  const d = sheet(money && xp ? 'Your balance and XP have changed' : money ? 'Your balance has changed' : 'Your XP has changed', (b, close) => {
+    b.className = 'lt-body'; el('p', b, 'Hello ' + (n.name || 'player') + ','); el('p', b, 'We are writing to tell you about a change to your ARCADIUM account. ' + parts.map(([k, , t]) => num(n.taken[k]) + ' ' + (k == 'arc' ? 'ARC' : t)).reduce((a, x, i, l) => a + (i == l.length - 1 ? ' and ' : ', ') + x) + (parts.length > 1 || n.taken[parts[0][0]] != '1' ? ' were' : ' was') + ' removed. Here is exactly what changed, and why.');
+    el('h3', b, 'What changed'); const list = el('div', b); list.className = 'lt-rows'; const row = (icon, name, minus, from, to) => { const r = el('div', list); const i = el('span', r); i.className = 'lt-icon'; i.innerHTML = icon; el('strong', r, name); el('b', r, minus).className = 'lt-minus'; const p = el('p', r); [['Before ', from], ['Now ', to]].forEach(([t, v]) => { const s = el('span', p, t); el('em', s, v); }); };
+    parts.forEach(([k, icon, t]) => row(icon, t, '−' + num(n.taken[k]), num(n.had[k]), num(now(k)))); if (lv[0] != lv[1]) row('<b>LV</b>', 'Level', '−' + num(lv[0] - lv[1]), num(lv[0]), num(lv[1]));
+    el('h3', b, 'Why'); const w = el('div', b); w.className = 'lt-why'; if (words) { el('strong', w, n.reason); el('p', w, words); } if (n.why) { el('small', w, 'Message from the owner'); el('blockquote', w, n.why); }
+    el('h3', b, 'What this means for you'); const ul = el('ul', b); [kind == 'fix' && 'This is a correction, not a punishment. It is not on your record.', kind == 'rule' && 'If the rules are broken again, your account can be restricted, suspended or banned.', 'Your cosmetics, items, achievements and best scores were not changed.', xp && lv[0] != lv[1] && 'Your level comes from your XP, so it is lower now. You can earn it again by playing.', 'You do not need to do anything.'].filter(Boolean).forEach(x => el('li', ul, x));
+    el('h3', b, 'Details'); const dl = el('dl', b); [['Case number', caseNo(n.case)], ['Date', new Date(n.at).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })], ['Account', n.name], ['Decided by', 'The owner of ARCADIUM']].forEach(([k, v]) => { if (!v) return; const x = el('div', dl); el('dt', x, k); el('dd', x, v); });
+    if (kind == 'rule') { const g = el('details', b); g.className = 'barred-more'; el('summary', g, 'Community Guidelines'); guidelines(g); }
+    const by = el('p', b, 'Thank you for playing,'); by.className = 'lt-by'; el('strong', by, 'ARCADIUM'); el('p', b, 'You can read this notice again under Alerts.').className = 'sub';
+    const f = el('p', b); f.className = 'acts'; const k = el('button', f, 'I understand'); k.className = 'go'; k.onclick = close; setTimeout(() => k.focus({ preventScroll: true }));
+  }); d.classList.add('verdict', 'part', 'letter'); const head = document.createElement('div'); head.className = 'lt-head'; el('strong', head, 'ARCADIUM'); el('span', head, 'Account notice'); d.prepend(head); d.scrollTop = 0;
+}
 // For someone whose report was right.
 function thanks(d) {
   sheet('Your report helped', (b, close) => {

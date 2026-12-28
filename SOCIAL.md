@@ -82,7 +82,7 @@ Rules: `20270101010000_wallet_gift_center.sql`.
 
 - `owner_claim` adds exactly 100,000 ARC to the owner. The amount is in the database, not in the page. The same request number never pays twice.
 - `owner_gift` sends ARC, Gems, XP, items, packs and the premium pass in one step: all of it arrives or none of it. Packs wait under Friends, Gifts. The history is the table `owner_gifts`, and each gift is also in `ledger` and in the owner log. One gift holds up to 999,999,999,999,999,999 ARC and Gems; the page sends such amounts as text, since a browser number is only exact up to about 9 quadrillion.
-- `owner_take` (tab Take away) removes ARC, Gems or XP, never more than the player has. It is in `ledger`, in the owner log, and the player gets a notice.
+- `owner_take` (tab Take away) removes ARC, Gems or XP, never more than the player has. A reason from the list `TAKEN` in `online/safety.js` is required; the server checks the same names, and "Another reason" needs the owner's own words (up to 500 characters). It is in `ledger` and in the owner log. The player gets a letter with the balance before and after, the reason and a case number, and can open it again under Alerts.
 - What players spend goes to the owner. `shop_finish` (`20270106020000_owner_sales.sql`) books the price in the treasury and pays it to the owner's balance in the same transaction. Gems are not paid out, and ARC spent before this migration stays in the treasury.
 - The owner is on no ranking. A trigger refuses the owner's leaderboard row, and `xp_rank` does not count the owner. A new owner is taken off the leaderboard at once.
 
