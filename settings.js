@@ -16,6 +16,7 @@ function fader(box, title, hint, value, max, write, move, done) {
 }
 
 function themeRoom(box) {
+  if (Season.given) { const p = el('section', box); p.className = 'panel set-panel'; el('h3', p, Season.LIST[Season.given.id].name + ' is on'); rocker(p, 'Show holiday themes', 'ARCADIUM is decorated for everyone right now. Off: you see the theme you picked below.', !S.noSeason, v => { S.noSeason = !v; save(); hud(); }).id = 'season'; }
   const cards = []; setArt?.free(); const art = setArt = Themes.painter(); if (art) Motion.scope(box).add(() => { art.free(); if (setArt == art) setArt = null; });
   const paint = (x, time) => { if (!art || art.lost || !art.ready(x.t.id)) return false; art.draw(x.t.id, 320, 190, time); x.cv.getContext('2d').drawImage(art.cv, 0, 0); return true; };
   const group = (title, hint, list) => {

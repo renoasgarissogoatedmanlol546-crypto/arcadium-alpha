@@ -9,6 +9,7 @@ The pages are in `online/`. The rules are in the database: every action goes thr
 | Trades, gifts | `online/trade.js` | `20261228030000_trades_gifts.sql` |
 | Events | `online/events.js` | `20261228040000_live_events.sql`, quests: `20270109030000_event_quests.sql` |
 | Owner Dashboard | `online/owner.js` | `20261228050000_owner_tools.sql` |
+| Holiday themes for everyone | `seasons/seasons.js` (colors, when it shows), `seasons/scenes.js` (the 14 scenes) | `20270110010000_site_theme.sql` |
 | Update History and its editor | `online/updates.js`, `online/updates.css`, `online/update-desk.js` | `20270108010000_updates.sql` |
 | Account, passwords, devices | `online/security.js` | `20261228060000_account_security.sql` |
 

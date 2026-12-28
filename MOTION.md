@@ -64,6 +64,7 @@ Each kind of animation has its own switch under Settings, Appearance & Animation
 
 | File | Holds |
 |---|---|
+| `seasons/` | Holiday themes the owner puts on for everyone. A new one needs an entry in `LIST` (`seasons.js`) and a list of parts in `SET` (`scenes.js`) |
 | `themes.js` | Every theme and the WebGL pictures behind the live ones. Add an entry (and a picture in `ART`) and it shows up in Settings |
 | `menu.js`, `menu.css` | Pictures, colours and layout of the left tabs |
 | `settings.js`, `settings.css` | The Settings page |
