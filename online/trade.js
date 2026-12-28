@@ -1,5 +1,5 @@
 /* Trading cosmetics with friends, and gifts. The server checks everything again when the last player confirms (trade_final, gift_open). */
-const itemOf = k => byKey.get(k), canTrade = i => i && i.slot && i.price !== 0 && !i.bp && !i.prem;
+const itemOf = k => byKey.get(k), onSale = i => !!prices(i).arc, canTrade = i => i && i.slot && i.price !== 0 && !i.bp && !i.prem && !i.ev && !i.finale;
 async function startTrade(p) { const t = await Live.ask('trade_ask', { who: p.id }); if (t) { toast('Trade request sent to ' + t.name + '.'); tradeOpen = t.id; } if (t || t === undefined) visit(() => friendsPage('trades'), 'net'); }
 let tradeOpen = '';
 const goods = (to, keys, none) => { const g = el('div', to); g.className = 'goods'; if (!keys.length) el('p', g, none).className = 'sub'; keys.map(itemOf).filter(Boolean).forEach(i => { const c = el('span', g); c.className = 'good'; c.style.setProperty('--c', RCOL[i.r]); itemArt(c, i); el('strong', c, i.name); tag(c, i); }); return g; };

@@ -1,11 +1,15 @@
 # Cosmetics, shop and Arcadium Pass
 
-460 cosmetics in 14 categories, at least five per rarity in each. Characters are SVG drawings made in code, so there are no image files.
+784 cosmetics, avatars and titles included, at least five per rarity in each category. Characters are SVG drawings made in code, so there are no image files.
 
 | File | What it holds |
 | --- | --- |
 | `cosmetics/kit.js` | Drawing helpers, `add()`, `hero(wear, view)` (flat picture), `layers(wear)` (3D preview) |
 | `cosmetics/hair.js` `tops.js` `legs.js` `outfits.js` `head.js` `makeup.js` `beards.js` `earrings.js` `back.js` `scenes.js` `pets.js` | The items |
+| `cosmetics/new-hair.js` `new-wear.js` `new-face.js` `new-world.js` | The January 2027 expansion: 20 new items in every category, five of them ARCADIUM. Those carry `fx` (their element) and `lore` (their line) |
+| `cosmetics/xmas.js` | The Christmas items (`ev`: only from event quests) and `XMAS_EVENT`, the ready-made event |
+| `cosmetics/checkout.js` | `prices(i)`: what an item costs now in ARC and in Gems. The buy buttons, the purchase window, and `Aura`: how ARCADIUM items present themselves |
+| `achievements/` | `list.js` the 300 achievements, `achievements.js` their page, the unlock scenes and the 300/300 finale |
 | `cosmetics/catalog.js` | Prices, collections, market, pack pool, both Arcadium Pass tracks |
 | `cosmetics/shop.js` | Character page, collection page, every request to the server |
 | `cosmetics/pass.js` | Arcadium Pass page, 200 levels |
@@ -23,7 +27,11 @@ Once that migration has been applied, a changed list needs a **new** migration; 
 
 ## Prices
 
-Common 300, Uncommon 750, Rare 1,500, Epic 3,500, Legendary 8,000 ARC. The premium pass is 50,000 (also set in the server's `buy_premium`). Legendary items also cost 200 Gems, or 300 when animated.
+Common 300, Uncommon 750, Rare 1,500, Epic 3,500, Legendary 8,000 ARC. The premium pass is 50,000 (also set in the server's `buy_premium`). Legendary items also cost 200 Gems, or 300 when animated. The newer market items (`x2_` ids) cost 15 to 120 Gems, ARCADIUM ones 1,000.
+
+The owner decides per item (Owner Dashboard, Content, Cosmetics): sold for ARC, for Gems, for both, and at which price. `sale_price()` and `gem_price()` on the server decide; `prices()` on the page follows them. The page sends the price it showed, and the server refuses the purchase if its own price is different.
+
+On Saturday and Sunday (UTC) everything in the ARC Market is cheaper, in both currencies: 25%, or what the owner sets under Packs and pass (`weekend_off`, 0 switches it off).
 
 ## Packs
 
@@ -42,7 +50,7 @@ A pack holds one item of its own rarity that the player does not own yet, each e
 
 - A character is male or female (`S.wear.body`, no value means male). `bodyFor()` in `kit.js` says who can wear an item: makeup, lip colors and earrings are for female characters, beards for male ones, and an item can say it itself with `body` (the dresses listed in `outfits.js`). What the other body wears stays in the save but counts as not worn. Packs and login gifts skip it, on the page (`packPool`) and on the server (`catalog.body`, `can_wear`, `pack_pick`), except in a Makeup or Beards pack.
 - Skin, eye colors (`iris`) and lip colors (`lip`) are free and not on the server. A chosen lip color goes over the lips of a makeup item.
-- On the Character page a top without `full` is under Shirts and a full outfit under Outfits (`rackOf` in `shop.js`). Items with `market` have the moving purple tile and no other mark.
+- On the Character page a top without `full` is under Shirts and a full outfit under Outfits (`rackOf` in `shop.js`). ARCADIUM items have a tile in the moving colors of their tag.
 - Every Legendary and ARCADIUM makeup, beard and earring item moves. The build tool checks it.
 - In new items use the outlined shapes from `kit.fine`: they respect a `stroke-width`.
 - Clothing, hair and accessories below Epic never move; `frozen()` in `kit.js` removes the motion. A few Epics move, most Legendaries do, every ARCADIUM item does.
@@ -57,6 +65,10 @@ New items every six hours (00:00, 06:00, 12:00, 18:00 UTC), the same for everyon
 ## Rewards
 
 All days and weeks are UTC. `reward_x(time)` is the only place that decides X2: Saturday 00:00 to Monday 00:00. It counts once, at the moment a reward is given: ARC, Gems and XP of games and weekly challenges, ARC and Gems of login days. Prices, cosmetics, achievements and pass rewards are never doubled.
+
+## Achievements
+
+Exactly 300: `achievements/list.js` builds them and the build tool checks the count, unique names, conditions and drawings, then writes them for the server. `ach_values()` counts only what the server knows (finished games, purchases, friends, trades), `claim_achievements()` pays every one once, `claim_legend()` pays 500,000 ARC and 20,000 Gems once per account when all 300 are claimed. Hidden ones are sent to the page only after they are found.
 
 ## How a purchase works
 

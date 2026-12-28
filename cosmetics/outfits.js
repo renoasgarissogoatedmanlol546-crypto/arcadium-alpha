@@ -249,4 +249,5 @@
           + KR(86, 146, 28, 38, '#fffdf6', 3) + `<path d="M89 149H111V181H89Z" fill="none" stroke="#e0b64a" stroke-width="1.3"/>` + T(91.6, 156, 'A', 7, '#e8293f') + `<g transform="rotate(180 100 165)">` + T(91.6, 156, 'A', 7, '#e8293f') + '</g>' + A('g', heart(100, 165, 1.45, '#e8293f') + P('M95 160q2 -3 4 -1', '#fff', 'opacity=".8"'), { s: 1.18, t: .7, o: '100 165' }) + K('M84 133Q100 144 116 133L122 140L112 148L100 142L88 148L78 140Z', '#ffd86b') + KC(100, 141, 3.4, '#e8293f', 'stroke-width="1.4"') };
     }]
   ].map(r => [...r, { full: 1, ...DRESSES.includes(r[0]) && { body: 'female' } }]));
+  Object.assign(Cosmetics.sew, { cloth, sleeves, legsOf: pants, boots, tiles, WAIST, COAT, LONG, GOWN, BELL, PUFF, SLIM, LEG, WIDE });
 })();

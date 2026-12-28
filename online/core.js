@@ -59,11 +59,14 @@ const Live = (() => {
     const r = await call('events_state'); events = r.events; edges = events.flatMap(e => [Date.parse(e.starts_at), Date.parse(e.ends_at)]).filter(t => t > r.now); sale = new Map(); for (const e of running()) for (const i of e.items) sale.set(i.item, Math.min(i.price, sale.get(i.item) ?? Infinity));
     for (const e of running()) { const k = 'e' + e.id.slice(0, 8); if (!started.has(k)) { started.add(k); if (!S.seen.includes(k)) { S.seen = [...S.seen, k].slice(-100); save(); notify(e.say || e.name + ' has started. See it under Events.', 'system'); } } } tell('events'); return events;
   }
+  // A quest that was just finished, told once.
+  const quests = () => new Set(running().flatMap(e => e.challenges.filter(k => k.have >= k.goal && !k.claimed).map(k => k.id)));
+  async function questNews() { if (!running().some(e => e.challenges.length)) return; const was = quests(); await loadEvents(); const now = running().flatMap(e => e.challenges).filter(k => k.have >= k.goal && !k.claimed && !was.has(k.id)); now.forEach(k => notify('Event quest complete: ' + k.title + '. Collect your reward under Events.', 'reward', { important: true })); }
   const left = t => { const d = Date.parse(t) - serverNow(); return span(d); };
   setInterval(() => { document.querySelectorAll('[data-end]').forEach(e => { const x = left(e.dataset.end); if (e.textContent != x) e.textContent = x; }); if (edges.some(t => t <= serverNow())) { edges = []; setTimeout(() => { loadEvents().catch(() => { }); syncHub(); }, 1200); } }, 1000);
   function config(c) {
     if (!c) return; PREMIUM = +c.settings.premium_price; c.packs.forEach(([price, sell], r) => Object.assign(PACKS[r], { price, sell }));
-    for (const [k, v] of Object.entries(c.items)) { const i = byKey.get(k); if (!i) continue; i.r = v.r; i.off = !v.on; if (v.price != null) { if (i.price > 0) i.price = v.price; else i.cost = v.price; } if (v.gems) i.gems = v.gems; }
+    for (const [k, v] of Object.entries(c.items)) { const i = byKey.get(k); if (!i) continue; i.r = v.r; i.off = !v.on; if (v.price != null) { if (i.price > 0) i.price = v.price; else i.cost = v.price; } if (v.gems) i.gems = v.gems; i.arcOn = v.arc !== false; i.gemOn = v.gem !== false; }
   }
   function banner(to) { for (const e of running()) { const b = el('button', to); b.className = 'evbar ev-' + e.look; el('strong', b, e.name); el('span', b, eventPerks(e)); const s = el('small', b, 'Ends in '); el('b', s).dataset.end = e.ends_at; b.onclick = () => visit(eventsPage, 'events'); } }
 
@@ -72,7 +75,7 @@ const Live = (() => {
     new MutationObserver(() => { clearTimeout(join.p); join.p = setTimeout(beat, 1500); }).observe(document.body, { attributeFilter: ['class'] }); document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
   }
   addEventListener('DOMContentLoaded', () => net.then(start));
-  return { call, ask, hear, poll, beat, config, banner, loadEvents, running, left, price: i => sale.size ? sale.get(Cosmetics.key(i)) : undefined, get id() { return id; }, get events() { return events; }, get state() { return state; }, get joined() { return joined; }, read: n => { state = { ...state, unread: Math.max(0, state.unread - n) }; badges(); } };
+  return { call, ask, hear, poll, beat, config, banner, loadEvents, questNews, running, left, price: i => sale.size ? sale.get(Cosmetics.key(i)) : undefined, get id() { return id; }, get events() { return events; }, get state() { return state; }, get joined() { return joined; }, read: n => { state = { ...state, unread: Math.max(0, state.unread - n) }; badges(); } };
 })();
 
 /* ---------- small shared pieces ---------- */
@@ -93,5 +96,5 @@ Object.assign(window, {
 });
 // The Owner Dashboard is only loaded when the server says this is the owner. The server checks again on every request.
 const script = src => new Promise(r => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = r; document.head.append(s); });
-async function dashboard() { stop(); const app = $('#app'); app.replaceChildren(); el('h2', app, 'Owner Dashboard'); const w = wait(app); if (!await checkOwner()) { w.remove(); el('p', app, 'Only the owner can open this page.').className = 'notice'; return; } if (!window.Desk) await script('online/moderation.js?v=4'); if (!window.ownerPage && window.Desk) await Promise.all([script('online/owner.js?v=10'), script('online/update-desk.js?v=1')]); if (!w.isConnected) return; window.ownerPage ? ownerPage() : w.replaceWith('The dashboard could not be loaded. Reload the page.'); }
+async function dashboard() { stop(); const app = $('#app'); app.replaceChildren(); el('h2', app, 'Owner Dashboard'); const w = wait(app); if (!await checkOwner()) { w.remove(); el('p', app, 'Only the owner can open this page.').className = 'notice'; return; } if (!window.Desk) await script('online/moderation.js?v=4'); if (!window.ownerPage && window.Desk) await Promise.all([script('online/owner.js?v=11'), script('online/update-desk.js?v=1')]); if (!w.isConnected) return; window.ownerPage ? ownerPage() : w.replaceWith('The dashboard could not be loaded. Reload the page.'); }
 async function modPage() { stop(); const app = $('#app'); app.replaceChildren(); el('h2', app, 'Moderator'); const w = wait(app); if (!window.Desk) await script('online/moderation.js?v=4'); if (!w.isConnected) return; w.remove(); window.Desk ? Desk.center(app) : el('p', app, 'This page could not be loaded. Reload the page.'); }
