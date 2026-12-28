@@ -7,7 +7,7 @@ The pages are in `online/`. The rules are in the database: every action goes thr
 | Shared parts | `online/core.js`, `online/online.css` | `20261228010000_secure_economy.sql` |
 | Profiles, friends, messages | `online/social.js` | `20261228020000_social.sql` |
 | Trades, gifts | `online/trade.js` | `20261228030000_trades_gifts.sql` |
-| Events | `online/events.js` | `20261228040000_live_events.sql` |
+| Events | `online/events.js` | `20261228040000_live_events.sql`, quests: `20270109030000_event_quests.sql` |
 | Owner Dashboard | `online/owner.js` | `20261228050000_owner_tools.sql` |
 | Update History and its editor | `online/updates.js`, `online/updates.css`, `online/update-desk.js` | `20270108010000_updates.sql` |
 | Account, passwords, devices | `online/security.js` | `20261228060000_account_security.sql` |
@@ -15,6 +15,10 @@ The pages are in `online/`. The rules are in the database: every action goes thr
 ## Going live
 
 Merging into `main` publishes the site, and Supabase then applies every new file in `supabase/migrations/` to the live database by itself. Test a new migration first: it cannot be taken back by reverting the merge.
+
+## Event quests
+
+An event can have up to 24 quests (Owner Dashboard, Events, Special quests). Each has something to do, a goal, and gives ARC, Gems, XP and up to 8 cosmetics. `quest_have()` counts from the server's own records, `claim_event()` pays each quest once per player. Rewards can be collected until three days after the end. Items marked as event items can be given by quests only: they are never sold, packed or traded. "Christmas quests" fills in the ready-made Christmas event.
 
 ## Choosing the owner
 

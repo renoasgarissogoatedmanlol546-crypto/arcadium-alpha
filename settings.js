@@ -73,6 +73,7 @@ function privacyRoom(box) {
   const c = rocker(p, 'Allow friend requests', 'Off: nobody can send you new ones. Your friends and open requests stay.', true, async v => { c.disabled = true; const r = await Live.ask('set_friend_asks', { allow: v }); c.disabled = false; c.checked = r === undefined ? !v : r; }), l = c.parentNode, say = el('p', p, 'Loading…'); c.id = 'asks'; c.disabled = true; say.className = 'set-hint'; l.hidden = true;
   Live.call('profile_of', { who: Live.id || S.uid }).then(r => { c.checked = r.privacy.ask != 'nobody'; c.disabled = false; l.hidden = false; say.remove(); }, () => say.textContent = 'This setting is kept on the server, which cannot be reached right now.');
   const q = el('section', box); q.className = 'panel set-panel'; el('h3', q, 'Notifications'); rocker(q, 'Do Not Disturb', 'No pop-ups or sounds for requests, invitations, gifts and rewards. Everything waits under Alerts, and nothing is declined. Security and platform notices still show.', S.dnd, v => { S.dnd = v; save(); badge(); }).id = 'dnd';
+  const a = el('section', box); a.className = 'panel set-panel'; el('h3', a, 'Achievements'); Ach.prefs(a);
   const m = el('section', box); m.className = 'panel set-panel'; el('h3', m, 'What others see'); el('p', m, 'Who can see your level, character, achievements and online status is set on your profile.').className = 'set-hint'; el('button', m, 'Open my profile').onclick = () => visit(me, 'me');
 }
 

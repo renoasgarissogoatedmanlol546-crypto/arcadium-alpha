@@ -8,7 +8,8 @@ Object.assign(Cosmetics, (() => {
   const SETS = {
     cc: ['Cosmic Collapse', 'Wear a galaxy as it falls inward.'], dragon: ['Dragon Lord', 'Scales, claws and a full hoard.'], clock: ['Clock Work', 'Wound by hand, never late.'], tide: ['Leviathan Tide', 'Something large swims in the lining.'],
     storm: ['Storm Caller', 'Bring your own weather.'], ember: ['Ember Forge', 'Still warm from the anvil.'], arcade: ['Retro Arcade', 'One more coin. Always one more.'],
-    od: ['Overdrive', 'Hazard stripes that never stop running.'], lc: ['Liquid Chrome', 'Metal that forgot how to be solid.'], ec: ['Eclipse', 'The minute the sun goes out.'], frost: ['Frostbound', 'Cut from ice that does not melt.'], royal: ['Royal Court', 'Velvet, gold and bad manners.']
+    od: ['Overdrive', 'Hazard stripes that never stop running.'], lc: ['Liquid Chrome', 'Metal that forgot how to be solid.'], ec: ['Eclipse', 'The minute the sun goes out.'], frost: ['Frostbound', 'Cut from ice that does not melt.'], royal: ['Royal Court', 'Velvet, gold and bad manners.'],
+    xmas: ['ARCADIUM Christmas', 'Limited time. Earned with event quests, never sold.']
   };
   /* These seven outfits come from the premium Arcadium Pass and nowhere else. The build tool and the server both enforce it. */
   const EXCLUSIVE = ['cc', 'dragon', 'clock', 'tide', 'storm', 'ember', 'arcade'];
@@ -16,8 +17,11 @@ Object.assign(Cosmetics, (() => {
   const extras = [
     ['\u{1F981}', 'Lion avatar', 1, 'av'], ['\u{1F451}', 'Crown avatar', 3, 'av'], ['Road Runner', 'Title: Road Runner', 2, 'title'], ['Arcade Legend', 'Title: Arcade Legend', 4, 'title'],
     ['Season Pioneer', 'Title: Season Pioneer', 0, 'title'], ['\u{1F3AE}', 'Gamepad avatar', 1, 'av'], ['Token Hunter', 'Title: Token Hunter', 1, 'title'], ['Centurion', 'Title: Centurion', 3, 'title'], ['\u{1F3C6}', 'Trophy avatar', 3, 'av'], ['Grandmaster', 'Title: Grandmaster', 4, 'title'],
-    ['Premium Pilot', 'Title: Premium Pilot', 2, 'title'], ['\u26A1', 'Thunder avatar', 3, 'av'], ['\u{1F48E}', 'Diamond avatar', 4, 'av'], ['Eye of the Storm', 'Title: Eye of the Storm', 4, 'title'], ['ARCADIUM Elite', 'Title: ARCADIUM Elite', 5, 'title'], [Cosmetics.ROYAL.title, 'Title: ' + Cosmetics.ROYAL.title, 5, 'title', 1]
-  ].map(([id, name, r, kind, royal]) => ({ id, name, r, kind, ...royal && { royal } }));
+    ['Premium Pilot', 'Title: Premium Pilot', 2, 'title'], ['\u26A1', 'Thunder avatar', 3, 'av'], ['\u{1F48E}', 'Diamond avatar', 4, 'av'], ['Eye of the Storm', 'Title: Eye of the Storm', 4, 'title'], ['ARCADIUM Elite', 'Title: ARCADIUM Elite', 5, 'title'],
+    ['🐢', 'Tortoise avatar', 0, 'av'], ['🌵', 'Cactus avatar', 0, 'av'], ['🥨', 'Pretzel avatar', 0, 'av'], ['🦔', 'Hedgehog avatar', 1, 'av'], ['🪁', 'Kite avatar', 1, 'av'], ['🎻', 'Violin avatar', 1, 'av'], ['🦩', 'Flamingo avatar', 2, 'av'], ['🧭', 'Compass avatar', 2, 'av'], ['🪩', 'Mirror ball avatar', 2, 'av'], ['🦚', 'Peacock avatar', 3, 'av'], ['🪬', 'Watching hand avatar', 3, 'av'], ['🎭', 'Two masks avatar', 3, 'av'], ['🦂', 'Scorpion avatar', 4, 'av'], ['🗿', 'Stone head avatar', 4, 'av'], ['🔱', 'Trident avatar', 4, 'av'], ['🐉', 'Dragon avatar', 5, 'av'], ['🪐', 'Ringed planet avatar', 5, 'av'], ['🧿', 'Evil eye avatar', 5, 'av'], ['🌋', 'Volcano avatar', 5, 'av'], ['🦄', 'Unicorn avatar', 5, 'av'],
+    ['Button Masher', 'Title: Button Masher', 0, 'title'], ['Snack Break', 'Title: Snack Break', 0, 'title'], ['Fresh Token', 'Title: Fresh Token', 0, 'title'], ['Corner Table', 'Title: Corner Table', 1, 'title'], ['Late Checkout', 'Title: Late Checkout', 1, 'title'], ['Lucky Seat', 'Title: Lucky Seat', 1, 'title'], ['House Regular', 'Title: House Regular', 2, 'title'], ['High Roller', 'Title: High Roller', 2, 'title'], ['Cartographer', 'Title: Cartographer', 2, 'title'], ['Clutch Player', 'Title: Clutch Player', 3, 'title'], ['Night Shift', 'Title: Night Shift', 3, 'title'], ['Cold Blooded', 'Title: Cold Blooded', 3, 'title'], ['World Record', 'Title: World Record', 4, 'title'], ['Last One Standing', 'Title: Last One Standing', 4, 'title'], ['Unwritten Rule', 'Title: Unwritten Rule', 4, 'title'], ['Keeper of the Neon', 'Title: Keeper of the Neon', 5, 'title'], ['Zero Hour', 'Title: Zero Hour', 5, 'title'], ['Heir to the Arcade', 'Title: Heir to the Arcade', 5, 'title'], ['Final Boss', 'Title: Final Boss', 5, 'title'], ['Beyond the Scoreboard', 'Title: Beyond the Scoreboard', 5, 'title'],
+    ['Legend of the 300', 'Title: Legend of the 300', 5, 'title', 0, 1], [Cosmetics.ROYAL.title, 'Title: ' + Cosmetics.ROYAL.title, 5, 'title', 1]
+  ].map(([id, name, r, kind, royal, finale]) => ({ id, name, r, kind, ...royal && { royal }, ...finale && { finale } }));
 
   /* The Arcadium Pass: level, then item. Wearables start with w: like in the save. Every level also pays ARC on both tracks.
      Premium is built as seven chapters, one exclusive outfit each, in rising rarity. The outfit's main piece is the milestone. */
@@ -43,12 +47,15 @@ Object.assign(Cosmetics, (() => {
   /* Common to Epic: always in the shop, or only on the market. Legendary: market and gem exchange. ARCADIUM: 1% of market refreshes.
      Every wearable here is also in the pack of its rarity. Pass rewards never are. */
   for (const i of [...items, ...extras]) {
-    if (i.price === 0) continue; if (i.col) i.set = i.col; i.price = -1; if (i.bp || i.prem || i.royal) continue; if (EXCLUSIVE.includes(i.set)) throw new Error(i.id + ' is exclusive but not on the premium pass');
+    if (i.price === 0) continue; if (i.col) i.set = i.col; i.price = -1; if (i.bp || i.prem || i.royal || i.ev || i.finale) continue; // ev: only from event quests. finale: only for 300 of 300 achievements
+     if (EXCLUSIVE.includes(i.set)) throw new Error(i.id + ' is exclusive but not on the premium pass');
     i.cost = PRICE[i.r]; if (i.slot) i.pack = 1;
     if (i.r == 5) i.market = 'arcadium';
     else if (i.r == 4) { i.market = i.slot && Cosmetics.moving(i) ? 'legend_moving' : 'legend'; if (i.slot) i.gems = i.market == 'legend' ? 200 : 300; }
     else if (i.kind || i.lim || i.col || i.full) i.market = 'market';
     else { i.price = i.cost; delete i.cost; }
+    // The newer market items can also be bought with Gems while the market shows them.
+    if (/^[a-z]2_/.test(i.id) && i.market && i.r != 4) i.gems = i.r == 5 ? 1000 : [15, 30, 60, 120][i.r];
   }
 
   const vehicles = {
