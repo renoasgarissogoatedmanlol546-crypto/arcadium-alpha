@@ -110,3 +110,10 @@ canvas.gamecanvas.short{height:auto;aspect-ratio:4/3;max-height:none}.ty-text{wi
 /* The stage and its box are as wide as the screen allows, and the game in them takes that width. Without this a board pushes both wider. */
 .playing #stage,.playing #box{grid-template-columns:minmax(0,1fr)}#box>*{max-width:100%}
 @media(max-width:360px){.cfour{padding:6px}#box .cfour button{padding:3px 1px;gap:4px;min-width:0}#box .cfour i{width:34px;height:34px}.tq-top{gap:4px}#box .tq-side{min-width:0;padding:6px;gap:4px;flex:1 1 0}.mem{gap:6px!important}}
+
+/* 3D games (games/stage.js): the world, and a sharp layer with scores on top */
+.cab>.shot img{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:cover}
+.playing .stage.stage3{max-width:min(1120px,max(340px,calc((100vh - 215px)*1.6)));padding:0;overflow:hidden}.playing .stage.stage3.tall3{max-width:min(520px,calc((100dvh - 150px)*.72))}
+.g3{position:relative;isolation:isolate;width:100%;overflow:hidden;border-radius:inherit;background:#0b0820}.g3 .g3-world,.g3 canvas.gamecanvas{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;max-height:none;aspect-ratio:auto;display:block}.g3 canvas.gamecanvas{background:none;z-index:1;box-shadow:none;border:0}
+:root:fullscreen body.playing .stage.stage3{max-width:none}:root:fullscreen body.playing .stage3>#box:has(.gamecanvas){width:min(100%,calc((100vh - 90px)*1.6))!important}:root:fullscreen body.playing .stage3.tall3>#box:has(.gamecanvas){width:min(100%,calc((100vh - 90px)*.72))!important}
+.looks{display:flex;gap:8px;flex-wrap:wrap}

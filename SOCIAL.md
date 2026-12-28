@@ -47,6 +47,8 @@ The owner can warn, suspend and ban from the player list, a player's page and a 
 
 `online/play.js` has the chat in two-player matches, drawing rooms, and the Report page. Rules: `20261231010000_match_chat_reports.sql`. Only the players of a match can read or write its chat (tables `match_chat` and `match_seats`). Messages are deleted after 30 days, when someone next writes. In a drawing room, whoever knows the word cannot write until the round is over. A report from a match carries the last 20 messages, copied by the server. Each player can send 10 reports a day.
 
+`online/duel.js` runs online matches in the 3D games (`games/next.js`, `games/stage.js`): lobby, live scores, result, rematch. Everyone plays their own board with the same seed, and the page asks `duel_tell()` every 1.5 seconds. Rules: `20270112010000_arcade_3d.sql`. The server keeps the time and picks the winner; bowling is counted there from the pins, other scores are limited by `duel_rules.pace`. A new 3D game needs a line in `games/next.js`, the same numbers in a migration, and its picture and clip from `node tools/record-previews.cjs <id>`.
+
 ## Moderation
 
 Rules and tables: `20270102010000_moderation.sql`. The report page, your record, appeals and the guidelines are in `online/play.js` and `online/safety.js`. The Moderation Center is `online/moderation.js`, a tab for the owner and a page for moderators. What someone may do is decided on the server at every call (`mod_can`), so removing a moderator counts at once.

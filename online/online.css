@@ -193,3 +193,11 @@
 .badge{overflow:visible}
 
 .own-item{display:flex;gap:10px;align-items:center}.own-item .art{padding:0}.own-item>:first-child:not(:last-child){flex:none;width:52px!important}.own-item .pic{width:52px!important;border-radius:8px;overflow:hidden}.own-item small{display:block;opacity:.75}.own-scroll .tick{display:block;margin-bottom:5px;font-size:.84rem;white-space:nowrap}.own-scroll .tick input{width:auto;min-height:0}.own-see{display:grid;gap:6px}.own-see .buy{min-height:0;padding:5px 10px;font-size:.84rem;cursor:default}.own-see .cur{width:18px;height:18px}
+
+/* Online matches in the 3D games */
+.duel{max-width:980px;margin:auto}.duel .shot{display:block;border-radius:14px;overflow:hidden}.duel .shot img{display:block;width:100%;height:auto}
+.duel-top{display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:center;margin-bottom:18px}.duel-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px}.duel-ways .panel{display:flex;flex-direction:column;margin:0}.duel-ways .panel>.sub{flex:1}.duel-ways form{display:flex;gap:8px}.duel-ways input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.12em}
+.duel-code{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0}.duel-code b{font:400 2rem Bungee,Sora,sans-serif;letter-spacing:.12em}
+.duel-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,210px));gap:12px;margin:14px 0}.duel-seats>div{display:grid;justify-items:center;align-content:center;gap:4px;min-height:150px;padding:14px;border:2px dashed #ffffff30;border-radius:16px;text-align:center}.duel-seats>.on{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}.duel-seats i{font:400 2.4rem Bungee,sans-serif;opacity:.35}
+.duel-end{width:min(440px,94%);margin:6px auto}.duel-end>div{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;padding:8px 12px;margin:5px 0;border-radius:10px;background:#ffffff14;text-align:left}.duel-end>.me{outline:2px solid #ffc53d}.duel-end>.won{background:#ffc53d38}.duel-end small{opacity:.75}
+@media(max-width:560px){.duel-top{grid-template-columns:1fr}.duel-top .shot{max-width:280px}}
