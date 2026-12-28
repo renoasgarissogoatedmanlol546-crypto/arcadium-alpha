@@ -11,6 +11,6 @@
 body.playing #season-top{display:none}
 :root:is(.calm,.lite,[data-off~=world]) #season-top{animation:none}@media(prefers-reduced-motion:reduce){#season-top{animation:none!important}}
 /* the owner's cards */
-.th-now{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;position:sticky;bottom:12px;z-index:3;box-shadow:0 10px 30px #0007}.th-now>div:first-child{flex:1 1 260px}.th-now h3,.th-now p{margin:0}.th-now label{display:grid;gap:4px;font-weight:600}
+.th-now{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;position:sticky;bottom:12px;z-index:3;box-shadow:0 10px 30px #0007}.th-now>div:first-child{flex:1 1 260px}.th-now h3,.th-now p{margin:0}.th-plan{flex:1 0 100%;list-style:none;margin:0;padding:0}.th-plan li{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.th-now label{display:grid;gap:4px;font-weight:600}
 .th-cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.th-cards small{display:block;padding:0 2px;font-weight:400;opacity:.8;line-height:1.4}.th-cards .on-air{position:absolute;left:9px;top:9px;padding:3px 10px;border-radius:99px;background:#2fd07f;color:#06210f;font-weight:700;font-size:.8rem}
 @media(max-width:640px){.th-cards{grid-template-columns:1fr}}
