@@ -1,0 +1,2 @@
+-- The official logo now appears in the sidebar, with the arcade A as the site icon.
+select public.ship_update('2027-01-brand-logo', $u{"title":"The Arcadium logo","summary":"The sidebar now shows the official logo with a gold wordmark, and the arcade A is the site icon.","kind":"small","cats":["improvements"],"body":[{"cat":"improvements","title":"Updated","items":[{"t":"The official Arcadium logo","d":"The sidebar now uses the gold wordmark color, and the arcade A appears as the site icon.","star":false}]}]}$u$, true);
