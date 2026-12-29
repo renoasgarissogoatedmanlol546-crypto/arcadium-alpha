@@ -2,3 +2,6 @@
 # verify_jwt is off because the page uses the new publishable key. The function hands the player's own token to ai_ask(), which checks it.
 [functions.review-report]
 verify_jwt = false
+
+[functions.account-action-email]
+verify_jwt = false
