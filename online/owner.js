@@ -22,7 +22,7 @@
 
   /* ---------- pages ---------- */
   function page() {
-    stop(); const app = $('#app'); app.replaceChildren(); const h = el('div', app); h.className = 'own-head'; el('h2', h, 'Owner Dashboard'); const cb = el('button', h); cb.innerHTML = COIN; cb.append('CLAIM 100,000 ARC'); cb.className = 'go own-claim'; cb.onclick = claim; segments(app, [['now', 'Overview'], ['players', 'Players'], ['gifts', 'Gift Center'], ['take', 'Take away'], ['reports', 'Moderation', Live.state.cases], ['money', 'Transactions'], ['trades', 'Trades'], ['events', 'Events'], ['themes', 'Themes'], ['content', 'Content'], ['updates', 'Updates'], ['systems', 'System Controls'], ['log', 'Owner log']], tab, k => { tab = k; page(); }, 'owner'); const box = el('div', app); ({ now: overview, players, gifts: giftCenter, take: takeAway, reports: b => Desk.center(b, person), money, trades: tradeWatch, events, themes, content, updates: UpdateDesk.page, systems, log })[tab](box);
+    stop(); const app = $('#app'); app.replaceChildren(); const h = el('div', app); h.className = 'own-head'; el('h2', h, 'Owner Dashboard'); const cb = el('button', h); cb.innerHTML = COIN; cb.append('CLAIM 100,000 ARC'); cb.className = 'go own-claim'; cb.onclick = claim; segments(app, [['now', 'Overview'], ['players', 'Players'], ['gifts', 'Gift Center'], ['take', 'Take away'], ['reports', 'Moderation', Live.state.cases], ['economy', 'Economy review'], ['money', 'Transactions'], ['trades', 'Trades'], ['events', 'Events'], ['themes', 'Themes'], ['content', 'Content'], ['updates', 'Updates'], ['systems', 'System Controls'], ['log', 'Owner log']], tab, k => { tab = k; page(); }, 'owner'); const box = el('div', app); ({ now: overview, players, gifts: giftCenter, take: takeAway, reports: b => Desk.center(b, person), economy: economyReview, money, trades: tradeWatch, events, themes, content, updates: UpdateDesk.page, systems, log })[tab](box);
   }
   function overview(box) {
     const bar = el('div', box); bar.className = 'own-bar'; const s = pick(bar, 'Period for charts and rankings', [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']], days); s.onchange = () => { days = +s.value; page(); }; const body = el('div', box);
@@ -72,6 +72,51 @@
     const bar = el('div', box), body = el('div', box); bar.className = 'own-bar'; const q = field(bar, 'Player', L.who, 'search', { placeholder: 'Username, code or account ID' }), k = pick(bar, 'Type', [['', 'All types'], ...['sale', 'buy', 'buy_all', 'pack', 'premium', 'gift', 'sell', 'game', 'weekly', 'login', 'event', 'achievement', 'gift_open', 'owner_grant', 'opening'].map(x => [x, kindName(x)])], L.kind), c = pick(bar, 'Currency', [['', 'ARC and Gems'], ['ARC', 'ARC'], ['GEMS', 'Gems']], L.currency); let t, turn = 0;
     const get = async () => { const me = ++turn, r = await Live.ask('owner_ledger', { ...L }); if (!r || me != turn || !body.isConnected) return; body.replaceChildren(); el('p', body, num(r.total) + ' transactions. The list can only grow: nothing in it can be changed or deleted.').className = 'sub'; table(body, r.rows, [['When', x => when(x.at)], ['Type', x => kindName(x.kind)], ['Item', x => x.item_name || x.note || ''], ['From', (x, td) => { if (x.source.startsWith('player:')) player(td, x.player, x.name); else td.append(side(x.source)); }], ['To', (x, td) => { if (x.dest.startsWith('player:')) player(td, x.player, x.name); else td.append(side(x.dest)); }], ['Amount', x => num(x.amount) + (x.currency == 'ARC' ? ' ARC' : ' Gems'), 'num'], ['Transaction ID', (x, td) => { td.textContent = x.id.slice(0, 8); td.title = x.id; }]], 'No transactions match.'); pages(body, r.total, 40, L.page, n => { L.page = n; get(); }); };
     q.oninput = () => { clearTimeout(t); t = setTimeout(() => { L.who = q.value.trim(); L.page = 0; get(); }, 350); }; k.onchange = () => { L.kind = k.value; L.page = 0; get(); }; c.onchange = () => { L.currency = c.value; L.page = 0; get(); }; get();
+  }
+  function economyReview(box) {
+    let show = 'open', page = 0;
+    const info = panel(box, 'Server-side balance checks', 'Arcadium reconciles each live ARC and Gems balance against the immutable server ledger. Recorded gifts, rewards and owner grants count as legitimate transactions. A flag asks the owner to review a mismatch; it does not automatically suspend or ban the account.');
+    const bar = el('div', box), body = el('div', box); bar.className = 'own-bar';
+    const view = pick(bar, 'Show', [['open', 'Open reviews'], ['history', 'Review history']], show);
+    const get = () => { body.replaceChildren(); load(body, 'owner_economy_flags', { p_show: show, p_page: page }, r => {
+      el('p', body, num(r.total) + (r.total == 1 ? ' review' : ' reviews') + (show == 'open' ? ' awaiting a decision.' : ' in the review history.')).className = 'sub';
+      table(body, r.rows, [
+        ['Player', (x, td) => player(td, x.player, x.name)],
+        ['Currency', x => x.currency == 'GEMS' ? 'Gems' : 'ARC'],
+        ['Live balance', x => num(x.observed), 'num'],
+        ['Ledger balance', x => num(x.ledger_balance), 'num'],
+        ['Difference', x => num(x.difference), 'num'],
+        ['First detected', x => when(x.detected_at)],
+        ['Last seen', x => when(x.last_seen_at)],
+        ['Review', (x, td) => {
+          if (x.state != 'open') return el('span', td, x.state == 'cleared' ? 'Cleared' : 'Confirmed');
+          const a = el('span', td); a.className = 'acts';
+          go(a, 'Clear as explained', () => resolveEconomy(x, 'cleared', get));
+          go(a, 'Confirm anomaly', () => resolveEconomy(x, 'confirmed', get), 'bad');
+        }],
+        ['Owner note', x => x.resolution_note || '']
+      ], show == 'open' ? 'No balance mismatches need review.' : 'No reviewed flags yet.');
+      pages(body, r.total, 25, page, n => { page = n; get(); });
+    }); };
+    view.onchange = () => { show = view.value; page = 0; get(); };
+    get();
+  }
+  function resolveEconomy(flag, decision, again) {
+    const clear = decision == 'cleared';
+    sheet(clear ? 'Clear this economy flag' : 'Confirm this balance anomaly', (b, close) => {
+      el('p', b, clear ? 'Record that the mismatch has a legitimate explanation or was corrected.' : 'Record that the balance mismatch remains unexplained after review. This records the finding without applying an account punishment.' ).className = 'sub';
+      const f = el('div', b); f.className = 'form';
+      const note = field(f, 'Review note (kept in owner history)', '', 'area', { maxLength: 500, rows: 3 });
+      note.parentNode.className = 'full';
+      const say = el('p', b); say.className = 'sub'; say.setAttribute('role', 'status');
+      go(b, clear ? 'Clear flag' : 'Confirm anomaly', async button => {
+        if (!note.value.trim()) { note.focus(); say.textContent = 'Add a short note so the decision is documented.'; return; }
+        if (!twice(button, clear ? 'Confirm clear' : 'Confirm finding')) return;
+        const saved = await Live.ask('owner_economy_resolve', { p_flag: flag.id, p_decision: decision, p_note: note.value.trim() });
+        if (saved) { close(); toast(clear ? 'Flag cleared and recorded.' : 'Anomaly confirmed and recorded.'); again(); }
+      }, clear ? 'go' : 'bad');
+      note.focus();
+    });
   }
   function tradeWatch(box) { const bar = el('div', box), s = pick(bar, 'Show', [['1', 'Suspicious trades'], ['', 'All finished trades']]), body = el('div', box); bar.className = 'own-bar'; const get = () => { body.replaceChildren(); load(body, 'owner_trades', { flagged: !!s.value }, l => table(body, l, [['When', x => when(x.at)], ['Player', (x, td) => player(td, x.a, x.a_name)], ['Gave', x => x.a_items.map(nameOf).join(', ') || 'Nothing'], ['Value', x => +x.a_value, 'num'], ['Player', (x, td) => player(td, x.b, x.b_name)], ['Gave', x => x.b_items.map(nameOf).join(', ') || 'Nothing'], ['Value', x => +x.b_value, 'num'], ['Why flagged', x => x.flags.map(flagName).join(', ')]], 'No trades to show.')); }; s.onchange = get; get(); }
   function log(box) { let n = 0; const body = el('div', box), get = () => { body.replaceChildren(); load(body, 'owner_history', { page: n }, l => { table(body, l, [['When', x => when(x.at)], ['Action', x => x.action], ['Player', (x, td) => { if (x.target) player(td, x.target, x.name); }], ['Details', x => Object.entries(x.detail).filter(([, v]) => v !== null && v !== '').map(([k, v]) => k + ': ' + (typeof v == 'object' ? JSON.stringify(v) : v)).join(', ').slice(0, 160)]]); pages(body, l.length < 50 ? n * 50 + l.length : (n + 2) * 50, 50, n, k => { n = k; get(); }); }); }; get(); }
