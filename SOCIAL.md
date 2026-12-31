@@ -72,7 +72,7 @@ Report texts and pictures are then sent to Anthropic, which the report form tell
 
 ## Automatic moderation
 
-Rules: `20270122010000_auto_moderation.sql`. Owner page: Moderation, Auto moderation.
+Rules: `20270122020000_auto_moderation.sql`. Owner page: Moderation, Auto moderation.
 
 - **Where.** `message_send`, `match_say` and `gift_send` ask `message_check` before anything is stored, so a refused message reaches nobody. Names, usernames, profile texts and statuses ask `text_bad`. Reports and appeals are never checked: they are evidence. A new way to write to others must call `message_check` too.
 - **How.** `word_plain` turns other alphabets, accents and invisible characters into plain letters, `word_pattern` allows signs for letters, repeats and gaps. The words are the table `word_rules`. After a change by hand, run `select word_build()`.

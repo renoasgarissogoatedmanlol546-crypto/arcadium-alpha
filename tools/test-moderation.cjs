@@ -136,7 +136,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwA
     const [r] = await report(t); await act(sen, r, 'claim'); await refuses(act(sen, r, 'social', 'x', { forever: true }), 'too long'); await act(sen, r, 'social', 'x', { hours: 5 }); assert.equal((await rpc(own, 'mod_penalties', { show: 'limits' })).rows[0].kind, 'social'); const [r2] = await report(await named('Ly')); await act(own, r2, 'trade', 'x', { forever: true });
   });
 
-  /* ---------- automatic moderation: 20270122010000 ---------- */
+  /* ---------- automatic moderation: 20270122020000 ---------- */
   const newId = () => crypto.randomUUID(), pals = async (a, b) => { await rpc(a, 'friend_ask', { who: b.id }); await rpc(b, 'friend_answer', { who: a.id, yes: true }); }, say = (a, b, body, k = newId()) => rpc(a, 'message_send', { id: k, who: b.id, body }), got = async b => (await q('select body from public.messages where recipient = $1 order by n', [b.id])).map(x => x.body);
   const live = async (p, kind) => q('select * from public.penalties where player = $1 and kind = $2 and ended_at is null and (until is null or until > now())', [p.id, kind]), bars = async p => (await rpc(p, 'beat', { playing: '' })).bars;
   const hit = async (x, place) => (await q('select act from public.word_hit($1, $2)', [x, place]))[0].act;
