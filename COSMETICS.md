@@ -10,6 +10,7 @@
 | `cosmetics/xmas.js` | The Christmas items (`ev`: only from event quests) and `XMAS_EVENT`, the ready-made event |
 | `cosmetics/checkout.js` | `prices(i)`: what an item costs now in ARC and in Gems. The buy buttons, the purchase window, and `Aura`: how ARCADIUM items present themselves |
 | `achievements/` | `list.js` the 300 achievements, `achievements.js` their page, the unlock scenes and the 300/300 finale |
+| `cosmetics/packs.js` | The Packs page, and the Owned section of the Character tab |
 | `cosmetics/catalog.js` | Prices, collections, market, pack pool, both Arcadium Pass tracks |
 | `cosmetics/shop.js` | Character page, collection page, every request to the server |
 | `cosmetics/pass.js` | Arcadium Pass page, 200 levels |
@@ -44,11 +45,11 @@ On Saturday and Sunday (UTC) everything in the ARC Market is cheaper, in both cu
 | Legendary | 6,400 | 1,280 |
 | ARCADIUM | 25,000 | 5,000 |
 
-A pack holds one item of its own rarity that the player does not own yet, each equally likely. Every wearable that is sold, traded for Gems or shown on the market is in the pack of its rarity. Pass rewards, avatars and titles are in none. Prices are in `PACKS` in `catalog.js`.
+There is one pack per rarity, with every category in it. It holds one item of its own rarity, each equally likely, and that can be one the player already has. `own` in a save lists each item once; `dup` counts the spare copies (`{"w:long": 2}` is three in all). Selling and trading use up a spare first. Only the server writes both. The page (`cosmetics/packs.js`) shows the pool, the chance and the hardest items to find from the same rule as the server. Every wearable that is sold, traded for Gems or shown on the market is in the pack of its rarity. Pass rewards, avatars and titles are in none. Prices are in `PACKS` in `catalog.js`.
 
 ## Rarity rules
 
-- A character is male or female (`S.wear.body`, no value means male). `bodyFor()` in `kit.js` says who can wear an item: makeup, lip colors and earrings are for female characters, beards for male ones, and an item can say it itself with `body` (the dresses listed in `outfits.js`). What the other body wears stays in the save but counts as not worn. Packs and login gifts skip it, on the page (`packPool`) and on the server (`catalog.body`, `can_wear`, `pack_pick`), except in a Makeup or Beards pack.
+- A character is male or female (`S.wear.body`, no value means male). `bodyFor()` in `kit.js` says who can wear an item: makeup, lip colors and earrings are for female characters, beards for male ones, and an item can say it itself with `body` (the dresses listed in `outfits.js`). What the other body wears stays in the save but counts as not worn. Packs and login gifts skip it, on the page (`packPool`) and on the server (`catalog.body`, `can_wear`, `pack_pick`). Switching is free, so nothing is out of reach.
 - Skin, eye colors (`iris`) and lip colors (`lip`) are free and not on the server. A chosen lip color goes over the lips of a makeup item.
 - On the Character page a top without `full` is under Shirts and a full outfit under Outfits (`rackOf` in `shop.js`). ARCADIUM items have a tile in the moving colors of their tag.
 - Every Legendary and ARCADIUM makeup, beard and earring item moves. The build tool checks it.

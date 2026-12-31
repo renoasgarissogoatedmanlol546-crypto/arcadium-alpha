@@ -6,7 +6,7 @@
   /* A full beard from sideburn to sideburn. low is the outline under the jaw, from (144,98) round to (56,98). */
   const TOP = 'Q61 90 63 99Q68 108 80 105.5Q90 101 100 105Q110 101 120 105.5Q132 108 137 99Q139 90 145 87L144 98', full = low => 'M56 98L55 87' + TOP + low + 'Z', JAW = full('Q142 112 130 122Q117 137 100 137Q83 137 70 122Q58 112 56 98');
   const strands = (d, p) => L(d, p.dark, 1.5, 'opacity=".55"'), shine = (d, p) => L(d, p.light, 1.9, 'opacity=".6"'), mo = 'M100 106.500Q92 101.5 84 105Q77 108.5 73 114Q82 116.5 90 113.500Q97 112 100 109Q103 112 110 113.500Q118 116.5 127 114Q123 108.5 116 105Q108 101.5 100 106.500Z';
-  const gap = P('M87 110.500Q100 106 113 110.500Q110 122 100 123Q90 122 87 110.500Z', '#5a1830'), mouth = gap + MOUTH; // the opening in the beard, then the smile
+  const gap = P('M87 110.500Q100 106 113 110.500Q110 122 100 123Q90 122 87 110.500Z', '#3a3238'), mouth = gap + MOUTH; // the opening in the beard, then the smile
   const tash = p => lock(mo, p) + strands('M94 106Q86 107 79 112M106 106Q114 107 121 112', p) + shine('M90 105Q85 105.5 81 108', p);
   /* A beard with its own paint. pat is clipped to it, so it moves with the shape. */
   const own = (d, fill, pat, edge = '') => K(d, fill) + Q(d, pat) + K(d, 'none') + (edge && P(d, 'none', `stroke="${edge}" stroke-width="1"`));

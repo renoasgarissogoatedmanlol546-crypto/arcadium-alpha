@@ -35,7 +35,7 @@ const refuses = async (p, why) => { try { await p; } catch (e) { if (why && !e.m
   await test('merge_doc cannot raise a balance', async () => { await as(a, "select public.merge_doc($1, '{\"arc\": 5000, \"own\": [\"w:long\"], \"name\": \"Ann\"}')", ['saves/' + a.id]); const s = await save(a); assert.equal(s.arc, 0); assert.deepEqual(s.own, []); assert.equal(s.name, 'Ann'); });
   await test('a save cannot be deleted, moved or written by another', async () => { await as(a, 'delete from public.docs where path = $1', ['saves/' + a.id]); assert(await save(a)); await refuses(as(a, 'update public.docs set path = $2 where path = $1', ['saves/' + a.id, 'players/' + a.id])); await as(b, "update public.docs set data = '{}' where path = $1", ['saves/' + a.id]); assert.equal((await save(a)).name, 'Ann'); await refuses(as(b, "insert into public.docs (path, data) values ($1, '{}')", ['saves/' + c.id + 'x'])); });
   await test('the leaderboard row shows the real balance', async () => { await as(a, "insert into public.docs (path, data) values ($1, '{\"money\": 777, \"name\": \"Boss\", \"code\": \"AAAAAA\", \"total\": 3}')", ['players/' + a.id]); const r = (await q('select data from public.docs where path = $1', ['players/' + a.id]))[0].data; assert.equal(r.money, 0); assert.equal(r.name, 'Ann'); });
-  const inner = ['book', 'shop_finish', 'give', 'add_gems', 'swap_items', 'card', 'tell', 'need_player', 'sale_price', 'save_of', 'may_see', 'hold_name', 'free_names', 'name_key'];
+  const inner = ['book', 'shop_finish', 'give', 'add_gems', 'swap_items', 'dup_move', 'copy_in', 'copies', 'pack_pick', 'card', 'tell', 'need_player', 'sale_price', 'save_of', 'may_see', 'hold_name', 'free_names', 'name_key'];
   await test('inner functions are closed', async () => assert.deepEqual(await q("select proname from pg_proc where pronamespace = 'public'::regnamespace and proname = any ($1) and has_function_privilege('authenticated', oid, 'execute')", [inner]), []));
 
   await rich(a, 100000); await rich(b, 100000);
@@ -66,12 +66,37 @@ const refuses = async (p, why) => { try { await p; } catch (e) { if (why && !e.m
     const n = id(), t = await treasury(); await rpc(p, 'buy_market', { request: n, cost: sum }); await rpc(p, 'buy_market', { request: n, cost: sum }); const s = await save(p); assert.equal(s.arc, 7); assert.deepEqual([...s.own].sort(), [...items].sort()); assert.equal(await treasury(), t + sum);
     await refuses(rpc(p, 'buy_market', { request: id(), cost: 0 }), 'already owned'); await books();
   });
-  await test('packs and login gifts hold only what the character can wear', async () => {
-    const one = async (sql, ...v) => Number((await q(sql, v))[0].n), left = `with recursive t(own, n) as (select '[]'::jsonb, 0 union all select t.own || to_jsonb('w:' || public.pack_pick(jsonb_build_object('own', t.own, 'wear', jsonb_build_object('body', $1::text)), $2, $3::integer)), t.n + 1 from t where t.n < 200 and jsonb_array_length(t.own) = t.n) select count(*) n from t cross join lateral jsonb_array_elements_text(t.own) x join public.catalog c on c.item = x where t.n = (select max(n) - 1 from t) and c.body`;
+  await test('packs hold every item of the rarity this character can wear, each equally likely', async () => {
+    const one = async (sql, ...v) => Number((await q(sql, v))[0].n);
     assert.equal(await one("select count(*) n from public.catalog where slot = 'ear' and body is distinct from 'female'"), 0); assert.equal(await one("select count(*) n from public.catalog where body = 'female' and slot = 'top'"), 23);
-    for (const r of [3, 5]) { assert.equal(await one(left + " = 'female'", 'male', 'All', r), 0); assert.equal(await one(left + " = 'female'", 'male', 'Outfits', r), 0); assert.equal(await one(left + " = 'male'", 'female', 'All', r), 0); }
-    assert(await one(left + " = 'female'", 'female', 'Outfits', 5) > 0); assert(await one(left + " = 'female'", 'male', 'Makeup', 3) > 0);
+    for (const body of ['male', 'female']) for (const r of [0, 1, 2, 3, 4, 5]) {
+      // The pool as the page shows it, and 60 picks for each item in it. Owning everything must change nothing.
+      const pool = await q("select p.item, p.category from public.pack_items p join public.catalog c on c.item = 'w:' || p.item where p.rarity = $1 and c.enabled and (c.body is null or c.body = $2)", [r, body]), save = { own: pool.map(x => 'w:' + x.item), wear: { body } };
+      const got = await q('select x item, count(*)::int n from (select public.pack_pick($1::jsonb, $2::integer) x from generate_series(1, $3::integer) g where g > 0) t group by 1', [JSON.stringify(save), r, pool.length * 60]);
+      assert.deepEqual(got.map(x => x.item).sort(), pool.map(x => x.item).sort(), body + ' ' + r + ' holds something else'); assert(got.every(x => x.n > 20 && x.n < 110), 'uneven odds: ' + Math.min(...got.map(x => x.n)) + ' to ' + Math.max(...got.map(x => x.n)));
+      assert.equal(new Set(pool.map(x => x.category)).size, 5, body + ' ' + r + ' misses a category'); // six kinds, minus the beards or the makeup
+    }
     assert.equal(await one("select count(*) n from public.achievements where name = 'Contender'"), 0);
+  });
+  await test('packs: copies are counted, sold one at a time and never written by the page', async () => {
+    const p = await join(), f = await join(); await put(p, { name: 'Pia', at: 1 }); await put(f, { name: 'Fay', at: 1 }); const open = (o = {}) => rpc(p, 'open_pack', { request: id(), pack: 'All', rarity: 0, ...o }), price = (await q('select price, sell from public.pack_prices where rarity = 0'))[0];
+    await rich(p, 100); await refuses(open(), 'not enough'); let s = await save(p); assert.equal(s.arc, 100); assert.deepEqual(s.own, []); assert.deepEqual(s.pend, {}); // no ARC taken and nothing given
+    await rich(p, 2e5); for (const bad of [{ pack: 'Hair' }, { pack: 'Outfits' }, { pack: null }, { rarity: 9 }]) await refuses(open(bad), 'unknown pack'); await refuses(open({ free: true })); assert.equal((await save(p)).arc, 200100);
+    // One item is left on sale, so the second pack must hold it again.
+    await q("create temp table was as select item from public.catalog where enabled and item in (select 'w:' || item from public.pack_items where rarity = 0)"); await q("update public.catalog set enabled = false where item in (select item from was)"); await refuses(open(), 'nothing left'); assert.equal((await save(p)).arc, 200100); await q("update public.catalog set enabled = true where item = 'w:long'");
+    const only = 'w:long', keep = () => put(p, { name: 'Pia', at: 2, pend: {} }), n = id(), first = await rpc(p, 'open_pack', { request: n, pack: 'All', rarity: 0 }); assert.equal('w:' + first.item, only); assert.equal(first.copies, 1);
+    const again = await rpc(p, 'open_pack', { request: n, pack: 'All', rarity: 0 }); assert.equal(again.id, first.id); s = await save(p); assert.equal(s.arc, 200100 - price.price); assert.deepEqual(s.own, [only]); assert.deepEqual(s.dup ?? {}, {}); // asking twice charges and gives once
+    await refuses(open(), 'pack'); await keep(); const second = await open(); assert.equal(second.copies, 2); await keep(); await open(); await keep(); s = await save(p); assert.deepEqual(s.own, [only]); assert.deepEqual(s.dup, { [only]: 2 }); assert.equal(s.arc, 200100 - 3 * price.price); await books();
+    await put(p, { name: 'Pia', at: 3, own: [], dup: { [only]: 99, 'w:x_santa': 5 }, wear: { hair: 'long' } }); await as(p, "select public.merge_doc($1, $2)", ['saves/' + p.id, JSON.stringify({ dup: { [only]: 50 } })]); s = await save(p); assert.deepEqual(s.dup, { [only]: 2 }); assert.deepEqual(s.own, [only]); assert.equal(s.wear.hair, 'long');
+    const x = await open(), cash = (await save(p)).arc; const sold = await rpc(p, 'sell_pack', { request: id(), pack: x.id }); assert.equal(sold.copies, 3); s = await save(p); assert.equal(s.arc, cash + Number(price.sell)); assert.deepEqual(s.dup, { [only]: 2 }); assert.equal(s.wear.hair, 'long'); await refuses(rpc(p, 'sell_pack', { request: id(), pack: x.id }));
+    // A spare is traded away first. The last copy takes the item off the character.
+    await rpc(p, 'friend_ask', { who: f.id }); await rpc(f, 'friend_answer', { who: p.id, yes: true }); const g = await join(); await put(g, { name: 'Gil', at: 1 }); await rpc(p, 'friend_ask', { who: g.id }); await rpc(g, 'friend_answer', { who: p.id, yes: true });
+    const trade = async w => { const t = await rpc(p, 'trade_ask', { who: w.id }); await rpc(w, 'trade_answer', { trade: t.id, yes: true }); const o = await rpc(p, 'trade_offer', { trade: t.id, items: [only] }); for (const y of [p, w]) await rpc(y, 'trade_ok', { trade: t.id, v: o.v, yes: true }); for (const y of [p, w]) await rpc(y, 'trade_final', { trade: t.id, v: o.v }); };
+    await trade(f); s = await save(p); assert.deepEqual([s.own, s.dup, s.wear.hair], [[only], { [only]: 1 }, 'long']); assert.deepEqual((await save(f)).own, [only]); await trade(g); s = await save(p); assert.deepEqual([s.own, s.dup], [[only], {}]);
+    // A pack sent as a gift follows the same rule.
+    await rich(f, 5000); const k = id(); await rpc(f, 'gift_send', { request: k, who: p.id, what: 'pack', ref: '0' }); const o = await rpc(p, 'gift_open', { request: id(), gift: k }); assert.deepEqual([o.items, o.copies], [[only], 2]); assert.deepEqual((await save(p)).dup, { [only]: 1 });
+    await rpc(own, 'owner_item', { who: p.id, item: only, give: false }); s = await save(p); assert.deepEqual([s.own, s.dup, s.wear.hair], [[], {}, undefined]); await books();
+    await q("update public.catalog set enabled = item in (select item from was) where item in (select item from was)"); await q('drop table was');
   });
   // A finished game, as the server would have written it.
   const played = (p, game, o = {}) => q("insert into public.game_runs (id, player_id, game, diff, started_at, finished_at, score, won, counted, par, daily) values ($1, $2, $3, $4, $5::timestamptz - make_interval(secs => $6), $5, $7, $8, $7 > 0, $9, $10)", [id(), p.id, game, o.diff ?? 0, o.at ?? new Date().toISOString(), o.secs ?? 60, o.score ?? 50, o.won ?? null, !!o.par, !!o.daily]);

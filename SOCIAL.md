@@ -70,6 +70,20 @@ The AI is Claude, called by `supabase/functions/review-report`. Without a key, e
 
 Report texts and pictures are then sent to Anthropic, which the report form tells the player. The AI can close clear, small cases by the owner's rules (tab "AI and rules"). It can never suspend or ban.
 
+## Automatic moderation
+
+Rules: `20270122010000_auto_moderation.sql`. Owner page: Moderation, Auto moderation.
+
+- **Where.** `message_send`, `match_say` and `gift_send` ask `message_check` before anything is stored, so a refused message reaches nobody. Names, usernames, profile texts and statuses ask `text_bad`. Reports and appeals are never checked: they are evidence. A new way to write to others must call `message_check` too.
+- **How.** `word_plain` turns other alphabets, accents and invisible characters into plain letters, `word_pattern` allows signs for letters, repeats and gaps. The words are the table `word_rules`. After a change by hand, run `select word_build()`.
+- **Sure or doubtful.** `block` refuses. `review` lets it through, punishes nobody and shows it to the owner under To check. `allow` is a harmless word that contains another one.
+- **Strikes.** Violations 1 to 3 within 30 days are warnings, the 4th is a social suspension of 7 days (`auto_rules`; the owner changes the numbers). A suspension uses up the strikes before it. The same message id, or the same text to the same place within 10 minutes, counts once. A refused name never counts. The owner is never punished.
+- **Answer, not error.** `message_check` returns `{blocked: true, ...}`, because an error would undo the strike as well.
+- **Mistakes.** "This was a mistake", or lifting the warning after an appeal, takes the strike back, and ends the suspension if it depended on it.
+- **Privacy.** Only the owner can read stopped texts. Of a doubtful message only the part around the word is kept. Texts are erased after 90 days, the rows after 400.
+- **Notices.** `beat()` sends `bars`: which parts are stopped. `barNote()` and `barStop()` in `online/safety.js` explain it on each page.
+- **Limits.** It knows words, not meaning: English first, a few Spanish words. A word split over several messages, or a new code word, gets through until the owner adds it or someone reports it.
+
 ## Money
 
 Every change of ARC or Gems is a row in `ledger`, which can only grow. What players spend goes to the owner treasury in the same step. Real money has its own table, `payments`, and is never counted as ARC. No payment provider is connected, so that table stays empty.

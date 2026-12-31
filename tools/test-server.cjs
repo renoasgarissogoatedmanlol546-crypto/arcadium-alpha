@@ -49,7 +49,7 @@ async function seed() {
 
 /* A small copy of the parts of the Supabase API this game uses. */
 async function api(req, res, url, body) {
-  const send = (status, x) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(x === undefined ? '' : JSON.stringify(x)); }, no = (s, code, message) => send(s, { code, error_code: code, msg: message, message });
+  const send = (status, x) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(x === undefined ? '' : JSON.stringify(x)); }, no = (s, code, message, details) => send(s, { code, error_code: code, msg: message, message, details });
   let who = null; try { const t = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')); who = { id: t.sub, session: t.session_id }; } catch (e) { } const role = req.headers.apikey == SERVICE ? 'service_role' : who ? 'authenticated' : 'anon', j = body ? JSON.parse(body) : {}, part = url.pathname.split('/').slice(3);
   if (url.pathname.startsWith('/auth/v1/')) {
     const open = async id => { const s = crypto.randomUUID(); await D.q('insert into auth.sessions (id, user_id, user_agent, ip) values ($1, $2, $3, $4)', [s, id, req.headers['user-agent'], '127.0.0.1']); return session({ id, session: s }); };
@@ -68,7 +68,7 @@ async function api(req, res, url, body) {
     if (req.method == 'POST') { for (const d of [].concat(j)) await D.as(who, 'insert into public.docs (path, data) values ($1, $2) on conflict (path) do update set data = excluded.data', [d.path, JSON.stringify(d.data)], role); return send(201); }
     if (req.method == 'DELETE') { await D.as(who, `delete from public.${table} where ${where}`, args, role); return send(204); }
     const cols = (p.get('select') || '*').replace(/[^\w,*]/g, ''), [by, way] = (p.get('order') || '').split('.'); return send(200, await D.as(who, `select ${cols} from public.${table} where ${where} ${/^\w+$/.test(by) ? 'order by ' + by + (way == 'desc' ? ' desc' : '') : ''} limit ${+p.get('limit') || 1000} offset ${+p.get('offset') || 0}`, args, role));
-  } catch (e) { return no(e.code == '42501' ? 403 : e.code == '42883' ? 404 : 400, e.code == '42883' ? 'PGRST202' : e.code || 'XX000', e.message); }
+  } catch (e) { return no(e.code == '42501' ? 403 : e.code == '42883' ? 404 : 400, e.code == '42883' ? 'PGRST202' : e.code || 'XX000', e.message, e.detail); }
 }
 // Runs in the page before the game starts.
 function start(as, session) {
