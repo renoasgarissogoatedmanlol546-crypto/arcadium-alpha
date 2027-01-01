@@ -55,7 +55,7 @@ globalThis.Cosmetics = (() => {
   /* Who can wear an item: 'female', 'male', or undefined for everyone. An item can say it itself (body), else its category does. */
   const SLOT_BODY = { makeup: 'female', lip: 'female', ear: 'female', beard: 'male' }, bodyFor = i => i.body || SLOT_BODY[i.slot];
   // What the other body wears stays in the save, but it counts as not worn.
-  const worn = (w, k) => { const i = w && index.get(k + ':' + w[k]), b = i && bodyFor(i); return i && (!b || b == (w.body == 'female' ? 'female' : 'male')) ? i : first[k]; };
+  const worn = (w, k) => { if (w?.blank && !(k in w)) return PLAIN[k]; const i = w && index.get(k + ':' + w[k]), b = i && bodyFor(i); return i && (!b || b == (w.body == 'female' ? 'female' : 'male')) ? i : first[k]; };
 
   /* Body shapes shared by the garments. */
   const TORSO = 'M66 149Q69 134 86 133H114Q131 134 134 149L130 198Q100 203 70 198Z', ARM = 'M70 139Q53 138 51 156L49 188Q49 195 56 195H65Q70 195 71 189L74 152Z', SHORT = 'M70 139Q53 138 51 156L49 168Q58 174 71 171L74 152Z';
@@ -73,6 +73,11 @@ globalThis.Cosmetics = (() => {
     return K('M88 122H112V142Q100 150 88 142Z', d) + both(KC(55, 92, 8.5, sk) + L('M52 90q4 2 3 6', d, 1.8)) + K(jaw, sk) + (fem ? Q(jaw, P('M145 84Q145 106 131 119Q117 132 100 132Q92 132 84 129Q124 124 134 70Q143 64 145 84Z', d, 'opacity=".45"')) : '') + (under || '')
       + A('k', eye(82) + eye(118) + lash, { o: '100 94' }) + (fem ? both(E(68, 108, 7, 4, '#ff5d7355')) : '') + L('M98 103q3 2 5 0', d, 2.2) + (fem ? lips(lip.paint || mix(sk, '#d8345f', .55)) : MOUTH);
   }
+  /* The plain figure of a pack opening ({ blank: true }): no face, no hair, no clothes, so only the item that was won shows. A part is plain until the look names one. */
+  const nothing = { draw: () => '' }, PLAIN = { skin: { color: '#aeb2c6' }, iris: { color: '#7b80a0', glow: '#a9aecb' }, lip: {}, hair: { draw: () => ({}) }, hc: { color: '#6f7390', draw: () => ({ fill: '#6f7390' }) }, hat: nothing, eyes: nothing, makeup: nothing, beard: nothing, ear: nothing, back: nothing, pet: nothing, aura: nothing,
+    top: { draw: ({ sk }) => both(KC(60, 198, 8.5, sk, 'stroke-width="2.2"') + K(ARM, sk)) + K(TORSO, sk) }, pants: { draw: ({ sk }) => both(K('M72 186H100V200L97 234H78Z', sk)) }, shoes: { draw: ({ sk }) => both(K('M79 226H97V238Q97 241 94 241H68Q62 240 65 235Q70 230 77 231Z', sk)) },
+    bg: { draw: () => P('M0 0H200V260H0Z', G(['#3a3d57', '#232539', '#171827'])) + E(100, 243, 74, 11, '#ffffff12') } };
+  const blankHead = sk => { const d = dk(sk, .22); return K('M88 122H112V142Q100 150 88 142Z', d) + both(KC(55, 92, 8.5, sk)) + K(HEAD, sk) + Q(HEAD, P('M145 84Q145 106 131 119Q117 132 100 132Q92 132 84 129Q124 124 134 70Q143 64 145 84Z', d, 'opacity=".45"') + E(82, 62, 16, 9, '#fff', 'opacity=".25"')); };
   const brows = (c, fem) => both(fem ? L('M71.6 77.4Q80 71.6 90 76', c, 2.8) : L('M73 79Q81 74 90 78', c, 4.2));
 
   /* Hair is a list of shapes, painted by the hair colour item and clipped to each lock, so a moving colour moves with the hair. */
@@ -99,7 +104,7 @@ globalThis.Cosmetics = (() => {
       { k: 'hairb', z: -2, s: bob((hat.b || '') + (ear.b || '') + `<g transform="${BODY}">${top.b || ''}</g>` + hb) }, // long hair hangs behind the body, in front of wings and capes
       { k: 'legs', z: 0, s: bob(`<g transform="${LEGS}">${top.legs ?? pants.f}</g><g transform="${FEET}">${top.feet ?? shoes.f}</g>`) },
       { k: 'body', z: 8, s: bob(`<g transform="${BODY}">${top.f}${back.b === undefined ? '' : back.f || ''}</g>`) },
-      { k: 'head', z: 16, s: bob(face(sk, fem, mk.u, g('iris'), lip) + (eyes.u || '') + brows(hp.dark, fem) + (mk.f || '') + (fem && lip.paint && mk.f ? lips(lip.paint) : '') + (beard.f || '')) },
+      { k: 'head', z: 16, s: bob((w?.blank && !['makeup', 'lip', 'iris'].some(k => k in w) ? blankHead(sk) : face(sk, fem, mk.u, g('iris'), lip) + brows(hp.dark, fem)) + (eyes.u || '') + (mk.f || '') + (fem && lip.paint && mk.f ? lips(lip.paint) : '') + (beard.f || '')) },
       { k: 'hair', z: 24, s: bob(hatItem.under ? hat.f + hf : hf) },
       { k: 'ear', z: 28, s: bob(ear.f) },
       { k: 'eyes', z: 32, s: bob(eyes.f) },

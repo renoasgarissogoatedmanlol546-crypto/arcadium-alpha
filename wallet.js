@@ -2,7 +2,7 @@
    It only shows balances. They come from the server (bal in every answer, see 20270101010000_wallet_gift_center.sql), and counting up or down is just a picture of the change. */
 const Wallet = (() => {
   'use strict';
-  let turn = 0, gems = null, look = '', late = false, shown = 0; const goal = {}, timers = {};
+  let turn = 0, gems = null, look = '', xpText = '', late = false, shown = 0; const goal = {}, timers = {};
   const hold = () => !$('#lv').getClientRects().length || $('#cine') || $('dialog[open]'); // in a game, a pack or a window: count when the player can see it
   function build(lv) {
     lv.innerHTML = `<button class="hud-me" data-v="char" aria-label="Your character. Change the look"></button><span class="hud-lv"><span>Level <b></b></span><small></small></span><span class="bar"><i></i></span>
@@ -12,8 +12,8 @@ const Wallet = (() => {
   const TIERS = [1, 11, 26, 51, 76, 101, 126, 151, 176, 200], tier = l => TIERS.findLastIndex(from => l >= from) + 1;
   function rank() {
     const lv = $('#lv'), l = level(), b = lv.querySelector('.hud-lv b'); if (shown && shown != l && hold()) { late = true; return; }
-    if (shown != l) { shown = l; b.dataset.tier = tier(l); Motion.count(b, l, 'level'); } lv.querySelector('.hud-lv small').textContent = lv.querySelector('.hud-lv').title = S.xp.toLocaleString() + ' XP';
-    Motion.progress(lv.querySelector('.bar i'), l, (S.xp - xpFor(l)) / (xpFor(l + 1) - xpFor(l)) * 100);
+    if (shown != l) { shown = l; b.dataset.tier = tier(l); Motion.count(b, l, 'level', n => lvShort(Math.round(n))); lv.querySelector('.hud-lv').title = 'Level ' + l.toLocaleString(); } const x = exact(Wallet.xp) + ' XP', step = levelStep(Wallet.xp), s = lv.querySelector('.hud-lv small'); s.textContent = x.length > 18 ? lvShort(S.xp) + ' XP' : x; s.title = x;
+    Motion.progress(lv.querySelector('.bar i'), l, step.into / step.need * 100);
   }
   // The width in letters picks the text size that fits.
   const fit = (b, wide) => b.style.setProperty('--w', wide.length * .66 - wide.split(',').length * .34 + .34);
@@ -40,8 +40,8 @@ const Wallet = (() => {
     dress(); rank(); const c = $('header>[data-v=char]'), n = Flair.News.list.length; if (c) { c.dataset.n = n > 99 ? '99+' : n || ''; c.setAttribute('aria-label', 'Character' + (n ? ', ' + n + ' new' : '')); } amount('arc', S.arc); amount('gem', hub ? hub.gems : gems);
   }
   // The balance the server confirmed. turn: an older answer that arrives late must not replace a newer one.
-  function take(bal) { if (!bal) return; turn++; const changed = S.arc != bal.arc || (bal.xp ?? S.xp) != S.xp; S.arc = bal.arc; S.xp = bal.xp ?? S.xp; gems = bal.gems; if (hub) hub.gems = gems; if (changed) save(); draw(); }
+  function take(bal) { if (!bal) return; turn++; const changed = S.arc != bal.arc || (bal.xp ?? S.xp) != S.xp; S.arc = bal.arc; S.xp = bal.xp ?? S.xp; xpText = bal.xp_text || ''; gems = bal.gems; if (hub) hub.gems = gems; if (changed) save(); draw(); }
   addEventListener('DOMContentLoaded', () => new MutationObserver(() => { if (late && !hold()) draw(); }).observe(document.body, { childList: true, attributeFilter: ['class'] }));
   addEventListener('online', () => Live.beat());
-  return { draw, boxes, price, dress, take, tier, get turn() { return turn; }, get gems() { return gems; } };
+  return { draw, boxes, price, dress, take, tier, get xp() { return xpText && +xpText === S.xp ? xpText : S.xp; }, get turn() { return turn; }, get gems() { return gems; } };
 })();
