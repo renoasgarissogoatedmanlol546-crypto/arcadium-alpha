@@ -8,19 +8,6 @@ const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), token = p
 const user = async id => { const u = (await D.q('select * from auth.users where id = $1', [id]))[0]; return u && { id, aud: 'authenticated', role: 'authenticated', email: u.email || '', is_anonymous: u.is_anonymous, created_at: u.created_at, user_metadata: u.raw_user_meta_data }; };
 const session = async p => ({ access_token: token(p), refresh_token: p.session, token_type: 'bearer', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, user: await user(p.id) });
 
-/* The real function from supabase/functions, but with made-up answers instead of Claude: a report with "obvious insult" gets a warning, "ban me" a ban, "innocent" no violation, anything else goes to a person. */
-const SERVICE = crypto.randomUUID(); let aiFunction;
-function functions() {
-  require('module').registerHooks({ resolve: (x, c, next) => x.startsWith('npm:') ? next(x.slice(4).replace(/@\d[\d.]*/, ''), { ...c, parentURL: require('url').pathToFileURL(__filename).href }) : next(x, c) });
-  Object.assign(process.env, { SUPABASE_URL: 'http://localhost:' + PORT, SUPABASE_SECRET_KEYS: JSON.stringify({ default: SERVICE }), ANTHROPIC_API_KEY: process.env.NO_AI ? '' : 'test', ANTHROPIC_BASE_URL: 'http://localhost:' + PORT + '/fake-claude' });
-  globalThis.Deno = { env: { get: k => process.env[k] || undefined }, serve: h => aiFunction = h }; return import('../supabase/functions/review-report/index.ts');
-}
-function fakeClaude(j) {
-  const text = j.messages[0].content[0].text, has = w => text.includes(w), one = (verdict, severity, quote) => ({ findings: quote ? [{ source: 'description', quote, shows: 'Made-up finding of the test copy.' }] : [], tampering: 'none', missing: '', explanation: 'TEST COPY: this is a made-up answer, not a real review. Pictures received: ' + (j.messages[0].content.length - 1) + '.', severity, verdict, confidence: verdict == 'escalate' ? .4 : .96, message_to_player: verdict == 'warning' ? 'Please keep it friendly.' : '' });
-  const a = has('ban me') ? one('ban', 'high', 'ban me') : has('obvious insult') ? one('warning', 'low', 'obvious insult') : has('innocent') ? one('no_violation', 'low') : one('escalate', 'medium');
-  return { id: 'msg_test', type: 'message', role: 'assistant', model: 'test-copy', content: [{ type: 'text', text: JSON.stringify(a) }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } };
-}
-
 async function seed() {
   D = await require('./local-db.cjs').make(); const { q, rpc, join } = D, look = (hair, top, more) => ({ hair, top, skin: 's2', ...more });
   await q("update public.site_owner set email_hash = encode(sha256(convert_to('test@example.com', 'UTF8')), 'hex')");
@@ -50,7 +37,7 @@ async function seed() {
 /* A small copy of the parts of the Supabase API this game uses. */
 async function api(req, res, url, body) {
   const send = (status, x) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(x === undefined ? '' : JSON.stringify(x)); }, no = (s, code, message, details) => send(s, { code, error_code: code, msg: message, message, details });
-  let who = null; try { const t = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')); who = { id: t.sub, session: t.session_id }; } catch (e) { } const role = req.headers.apikey == SERVICE ? 'service_role' : who ? 'authenticated' : 'anon', j = body ? JSON.parse(body) : {}, part = url.pathname.split('/').slice(3);
+  let who = null; try { const t = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')); who = { id: t.sub, session: t.session_id }; } catch (e) { } const role = who ? 'authenticated' : 'anon', j = body ? JSON.parse(body) : {}, part = url.pathname.split('/').slice(3);
   if (url.pathname.startsWith('/auth/v1/')) {
     const open = async id => { const s = crypto.randomUUID(); await D.q('insert into auth.sessions (id, user_id, user_agent, ip) values ($1, $2, $3, $4)', [s, id, req.headers['user-agent'], '127.0.0.1']); return session({ id, session: s }); };
     if (part[0] == 'signup') { const p = await D.join(); await D.q('delete from auth.sessions where user_id = $1', [p.id]); return send(200, await open(p.id)); }
@@ -98,10 +85,7 @@ function live(req, socket) {
 }
 
 http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost:' + PORT); if (url.pathname.startsWith('/fake-claude/') || url.pathname == '/functions/v1/review-report') {
-    const parts = []; for await (const c of req) parts.push(c); const body = Buffer.concat(parts); if (url.pathname.startsWith('/fake')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(fakeClaude(JSON.parse(body)))); }
-    const a = await aiFunction(new Request(url, { method: req.method, headers: req.headers, ...(body.length && { body }) })); res.writeHead(a.status, Object.fromEntries(a.headers)); return res.end(await a.text());
-  }
+  const url = new URL(req.url, 'http://localhost:' + PORT);
   if (/^\/(auth|rest)\/v1\//.test(url.pathname)) { const parts = []; for await (const c of req) parts.push(c); const body = Buffer.concat(parts).toString(); return api(req, res, url, body).catch(e => { console.error(e); res.writeHead(500); res.end('{}'); }); }
   const file = path.join(root, decodeURIComponent(url.pathname).replace(/\/$/, '/index.html'));
   if (!file.startsWith(root + path.sep) || file.includes(path.sep + '.') || file.includes('node_modules') || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end('Not found'); }
@@ -109,4 +93,4 @@ http.createServer(async (req, res) => {
   const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); if (part && +part[1] < data.length) { const from = +part[1], to = Math.min(data.length - 1, +(part[2] || Infinity)); res.writeHead(206, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store', 'content-range': `bytes ${from}-${to}/${data.length}` }); return res.end(data.subarray(from, to + 1)); } // video looping needs this
   res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(data);
 }).on('upgrade', (req, socket) => req.url.startsWith('/realtime/') ? live(req, socket) : socket.destroy()).listen(PORT, '127.0.0.1');
-seed().then(functions).then(() => console.log('Test copy: http://localhost:' + PORT), e => { console.error(e.code == 'MODULE_NOT_FOUND' ? 'Run this once first: cd tools && npm install' : e); process.exit(1); });
+seed().then(() => console.log('Test copy: http://localhost:' + PORT), e => { console.error(e.code == 'MODULE_NOT_FOUND' ? 'Run this once first: cd tools && npm install' : e); process.exit(1); });
