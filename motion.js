@@ -152,14 +152,15 @@ window.Motion = (() => {
   const free = els => () => els.forEach(e => tracked.delete(e));
   function reveal(els, o = {}) {
     els = [...els]; if (quiet('page') || !els.length) return;
-    track(els); els.forEach((e, i) => g.fromTo(e, { willChange: 'transform' /* one layer: scaling must not repaint the drawing on each frame */, y: o.y ?? 26, scale: .965, ...(o.solid ? {} : { opacity: 0 }) }, { y: 0, scale: 1, opacity: 1, duration: config.dur.slow, delay: (o.delay || 0) + Math.min(i, config.staggerMax) * config.stagger, ease: 'arcOut', overwrite: true, clearProps: 'transform,opacity,willChange', onComplete: () => { tracked.delete(e); glint(e); } }));
+    track(els); // the browser runs these by itself. A tween had to read the style of every card first, which made long grids stutter while scrolling
+    els.forEach((e, i) => { g.killTweensOf(e); const a = e.animate([{ transform: `translateY(${o.y ?? 26}px) scale(.965)`, ...(o.solid ? {} : { opacity: 0 }) }, { transform: 'none', ...(o.solid ? {} : { opacity: 1 }) }], { duration: config.dur.slow * 1000, delay: ((o.delay || 0) + Math.min(i, config.staggerMax) * config.stagger) * 1000, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); a.onfinish = () => { tracked.delete(e); glint(e); }; a.oncancel = () => tracked.delete(e); });
   }
   function pop(els, o = {}) {
     els = [...(els.length === undefined || els.nodeType ? [els] : els)]; if (quiet(o.kind || 'other') || !els.length) return;
     track(els); g.fromTo(els, { y: o.y ?? 18, scale: o.scale ?? .9, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .55, stagger: o.stagger ?? .04, delay: o.delay || 0, ease: 'arcSoft', overwrite: true, clearProps: 'transform,opacity', onComplete: free(els) });
   }
   const tierOf = e => +(/(?:^|\s)r([0-5])(?:\s|$)/.exec(e.className)?.[1] ?? 0);
-  function glint(e) { if (quiet('bits') || !config.rarity[tierOf(e)].glint || !e.matches('.cab,.item')) return; const i = document.createElement('i'); i.className = 'glint'; i.style.opacity = config.rarity[tierOf(e)].glint; e.prepend(i); g.fromTo(i, { xPercent: -130 }, { xPercent: 130, duration: .9, ease: 'power2.inOut', onComplete: () => i.remove() }); }
+  function glint(e) { if (quiet('bits') || !config.rarity[tierOf(e)].glint || !e.matches('.cab,.item')) return; const i = document.createElement('i'); i.className = 'glint'; i.style.opacity = config.rarity[tierOf(e)].glint; e.prepend(i); i.animate([{ transform: 'translateX(-130%)' }, { transform: 'translateX(130%)' }], { duration: 900, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' }).onfinish = () => i.remove(); }
   function modal(box, panel) {
     if (quiet('other')) return; const kids = panel ? [panel] : [...box.children]; track([box, ...kids]);
     g.fromTo(box, { opacity: 0 }, { opacity: 1, duration: config.dur.fast, clearProps: 'opacity', onComplete: free([box]) }); pop(kids, { y: 26, scale: panel ? .8 : .94 });
@@ -288,7 +289,7 @@ window.Motion = (() => {
       const isFresh = performance.now() < freshUntil, near = []; let gone = false;
       for (const r of records) { if (r.removedNodes.length) gone = true; for (const node of r.addedNodes) {
         if (node.nodeType != 1 || !node.isConnected || node.closest('.stage') || node.matches('.sheen,.glint,.pill')) continue;
-        for (const e of [node, ...node.querySelectorAll('svg,.r5,' + selector)]) { if (e.tagName == 'svg' ? !e.parentNode.classList.contains('posed') /* a resting picture has nothing to pause, and the class would restyle all of it */ && e.querySelector('.ca,.fx,.az-dash,.az-twinkle,[class*=cf-]') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !quiet('page') && e.matches(selector)) near.push(e); }
+        for (const e of [node, ...node.querySelectorAll('svg,.r5,.stand,' + selector)]) { if (e.tagName == 'svg' ? !e.parentNode.classList.contains('posed') /* a resting picture has nothing to pause, and the class would restyle all of it */ && e.querySelector('.ca,.fx,.az-dash,.az-twinkle,[class*=cf-]') : e.matches('.r5,.stand')) loops.observe(e); if (isFresh && !quiet('page') && e.matches(selector)) near.push(e); }
       } }
       if (near.length) { const rects = near.map(e => e.getBoundingClientRect().top), now = near.filter((e, i) => rects[i] < innerHeight); near.forEach((e, i) => rects[i] >= innerHeight && seen.observe(e)); now.forEach(e => e.querySelectorAll(':scope>b').forEach(tally)); reveal(now, { delay: .05 }); }
       if (gone && g) sweep();
@@ -300,7 +301,7 @@ window.Motion = (() => {
   // A script that is only fetched when it is needed. A failed one can be asked for again.
   const wanted = {}, ran = new Set(), script = src => wanted[src] = wanted[src] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => { ran.add(src); ok(); }; s.onerror = () => { delete wanted[src]; s.remove(); no(new Error('Could not load ' + src)); }; document.head.append(s); });
   script.done = src => ran.has(src); script.ahead = src => { if (wanted[src] || script.ahead[src]) return; script.ahead[src] = 1; const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src; document.head.append(l); };
-  const load3d = () => loading3d = loading3d || (async () => { if (still() || !level.webgl) return loading3d = null; const l = ['lib/three.min.js', 'motion3d.js?v=3']; l.forEach(script.ahead); for (const f of l) await script(f); })().catch(e => { loading3d = null; throw e; }); // no time limit here: a slow connection must not switch 3D off
+  const load3d = () => loading3d = loading3d || (async () => { if (still() || !level.webgl) return loading3d = null; const l = ['lib/three.min.js', 'motion3d.js?v=4']; l.forEach(script.ahead); for (const f of l) await script(f); })().catch(e => { loading3d = null; throw e; }); // no time limit here: a slow connection must not switch 3D off
 
   return { config, calm, still, on, quiet, prefs, get device() { return calmQuery.matches; }, setQuality, get level() { return level; }, cap: fps => g?.ticker.fps(fps || 240), eases, cssSpring, scope, sweep, anim, spring, burst, coins, middle, reveal, pop, glint, modal, out, fadeCopy, leave, enter, fresh, shuffle, tabs, count, progress, noteIn, noteOut, banner, loading, inspect, watch, load3d, script,
     stats: () => ({ tweens: g ? g.globalTimeline.getChildren().length : 0, springs: awake.size, particles: parts.length, scopes: scopes.size, tracked: tracked.size }) };

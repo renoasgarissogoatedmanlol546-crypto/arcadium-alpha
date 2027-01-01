@@ -1,4 +1,4 @@
-/* Where every item comes from: prices, collections, the market, the gem exchange and the Arcadium Pass.
+/* Where every item comes from: prices, collections, the market and the Arcadium Pass.
    The server has a copy of these lists. After any change here run: node tools/build-catalog.cjs */
 Object.assign(Cosmetics, (() => {
   const { items } = Cosmetics, PRICE = [300, 750, 1500, 3500, 8000, 25000], WEIGHT = [40, 30, 20, 10];
@@ -44,18 +44,17 @@ Object.assign(Cosmetics, (() => {
   const STILL = new Set('comettail bubble crownbraid aurora opal diamond parka c_od_top e_chem c_od_pants p_circuit p_scale c_od_shoes s_light s_frost halo shark c_od_hat c_od_eyes patch frostlens royal lanterns frostwings lionmane glacier p_gold astro p_court s_court'.split(' '));
   for (const i of items) if (STILL.has(i.id)) i.still = 1;
 
-  /* Common to Epic: always in the shop, or only on the market. Legendary: market and gem exchange. ARCADIUM: 1% of market refreshes.
+  /* Common to Epic: always in the shop, or only on the market. Legendary: always in the market. ARCADIUM: 1% of market refreshes.
      Every wearable here is also in the pack of its rarity. Pass rewards never are. */
   for (const i of [...items, ...extras]) {
     if (i.price === 0) continue; if (i.col) i.set = i.col; i.price = -1; if (i.bp || i.prem || i.royal || i.ev || i.finale) continue; // ev: only from event quests. finale: only for 300 of 300 achievements
      if (EXCLUSIVE.includes(i.set)) throw new Error(i.id + ' is exclusive but not on the premium pass');
     i.cost = PRICE[i.r]; if (i.slot) i.pack = 1;
     if (i.r == 5) i.market = 'arcadium';
-    else if (i.r == 4) { i.market = i.slot && Cosmetics.moving(i) ? 'legend_moving' : 'legend'; if (i.slot) i.gems = i.market == 'legend' ? 200 : 300; }
+    else if (i.r == 4) { i.market = i.slot && Cosmetics.moving(i) ? 'legend_moving' : 'legend'; }
     else if (i.kind || i.lim || i.col || i.full) i.market = 'market';
     else { i.price = i.cost; delete i.cost; }
-    // The newer market items can also be bought with Gems while the market shows them.
-    if (/^[a-z]2_/.test(i.id) && i.market && i.r != 4) i.gems = i.r == 5 ? 1000 : [15, 30, 60, 120][i.r];
+    i.gems = i.market == 'legend_moving' ? 300 : [15, 30, 60, 120, 200, 1000][i.r]; // everything that is for sale can also be bought with Gems
   }
 
   const vehicles = {
@@ -65,5 +64,6 @@ Object.assign(Cosmetics, (() => {
 
   /* The kinds of item. Every pack holds all of them; the build tool checks that. */
   const packCat = i => ({ hair: 'Hair', hc: 'Hair', top: 'Outfits', pants: 'Gear', shoes: 'Gear', hat: 'Gear', eyes: 'Gear', makeup: 'Makeup', beard: 'Beards' }[i.slot] || 'Accessories'), PCATS = ['All', 'Hair', 'Outfits', 'Gear', 'Makeup', 'Beards', 'Accessories'];
+  for (const v of [...vehicles.CARS, ...vehicles.BIKES]) if (v.price > 0) v.gems = Math.ceil(v.price / 25);
   return { PRICE, WEIGHT, PACKS, PREMIUM, LEVELS, SETS, EXCLUSIVE, extras, vehicles, byKey, key, tracks, passArc, packCat, PCATS };
 })());

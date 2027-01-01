@@ -99,12 +99,12 @@ globalThis.Cosmetics = (() => {
     const bob = s => s && `<g transform="${FIT}"><g class="bob">${s}</g></g>`;
     return [
       { k: 'bg', z: -60, s: Q('M18 0H182Q200 0 200 18V242Q200 260 182 260H18Q0 260 0 242V18Q0 0 18 0Z', bg.f + (bg.x || '')) },
-      { k: 'aura', z: -34, s: (aura.b || '') + E(100, 243, 46, 6, '#00000070') },
+      { k: 'aura', z: -34, s: (aura.b || '') + (w?.solo ? '' : E(100, 243, 46, 6, '#00000070')) },
       { k: 'back', z: -22, s: bob((back.b ?? back.f)) },
       { k: 'hairb', z: -2, s: bob((hat.b || '') + (ear.b || '') + `<g transform="${BODY}">${top.b || ''}</g>` + hb) }, // long hair hangs behind the body, in front of wings and capes
       { k: 'legs', z: 0, s: bob(`<g transform="${LEGS}">${top.legs ?? pants.f}</g><g transform="${FEET}">${top.feet ?? shoes.f}</g>`) },
       { k: 'body', z: 8, s: bob(`<g transform="${BODY}">${top.f}${back.b === undefined ? '' : back.f || ''}</g>`) },
-      { k: 'head', z: 16, s: bob((w?.blank && !['makeup', 'lip', 'iris'].some(k => k in w) ? blankHead(sk) : face(sk, fem, mk.u, g('iris'), lip) + brows(hp.dark, fem)) + (eyes.u || '') + (mk.f || '') + (fem && lip.paint && mk.f ? lips(lip.paint) : '') + (beard.f || '')) },
+      { k: 'head', z: 16, s: bob((w?.solo ? mk.u || '' : w?.blank && !['makeup', 'lip', 'iris'].some(k => k in w) ? blankHead(sk) : face(sk, fem, mk.u, g('iris'), lip) + brows(hp.dark, fem)) + (eyes.u || '') + (mk.f || '') + (fem && lip.paint && mk.f ? lips(lip.paint) : '') + (beard.f || '')) },
       { k: 'hair', z: 24, s: bob(hatItem.under ? hat.f + hf : hf) },
       { k: 'ear', z: 28, s: bob(ear.f) },
       { k: 'eyes', z: 32, s: bob(eyes.f) },
@@ -115,14 +115,17 @@ globalThis.Cosmetics = (() => {
   }
   /* Only the background, to fill a wide stage. */
   function backdrop(w) { start(); const i = worn(w, 'bg'); cur = i; const o = i.draw({}), s = typeof o == 'string' ? o : o.f + (o.x || ''), d = defs.join(''); cur = {}; defs = []; return `<svg viewBox="0 0 200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>${d}</defs>${s}</svg>`; }
-  const start = () => { defs = []; }, tag = (view, extra = '') => `<svg viewBox="${VIEW[view] || '0 0 200 260'}" role="img" aria-label="Character" ${extra}>`;
+  const start = () => { defs = []; }, tag = (view, extra = '') => `<svg viewBox="${VIEW[view] || (/ /.test(view) ? view : '0 0 200 260')}" role="img" aria-label="Character" ${extra}>`;
+  /* Only the item: the shop shows goods, not a person. Everything in the plain figure's skin color goes. crop: the part of the picture the item fills (crops.js). */
+  const solo = i => i.slot && { blank: true, solo: true, body: bodyFor(i) || 'male', hc: 'brown', ...(i.slot == 'hc' && { hair: 'long' }), [i.slot]: i.id }, crop = i => Cosmetics.CROPS?.[i.id] || (i.slot == 'hc' ? '5 30 190 170' : 'full');
+  const SKIN = PLAIN.skin.color, NAKED = new RegExp('<\\w+[^<>]*fill="(?:' + [SKIN, dk(SKIN, .3), dk(SKIN, .25)].join('|') + ')"[^<>]*/>', 'g'), bare = (w, s) => w?.solo ? s.replace(NAKED, '') : s;
   /* The character as one picture. view: a slot name zooms in on that part. */
-  function hero(w, view) { start(); const p = parts(w), s = p.map(x => x.s).join(''), d = defs.join(''); defs = []; return `${tag(view)}<defs>${d}</defs>${s}</svg>`; }
+  function hero(w, view) { start(); const p = parts(w).filter(x => !w?.solo || x.k != 'bg' || 'bg' in w), s = bare(w, p.map(x => x.s).join('')), d = defs.join(''); defs = []; return `${tag(view)}<defs>${d}</defs>${s}</svg>`; }
   /* The character as real layers at different depths, for the 3D preview. Every layer stays animated. */
   function layers(w, view) { start(); const p = parts(w), d = defs.join(''); defs = []; const list = p.filter(x => x.s); return `<div class="doll3d">${list.map((x, i) => `<div class="d3 d3-${x.k}${x.s.includes('class="bob"') ? ' sway' : ''}" style="--z:${x.z}px">${tag(view)}${i ? '' : `<defs>${d}</defs>`}${x.s}</svg></div>`).join('')}</div>`; }
 
   /* Does the item itself move? Used by the market, the build check and the tests. */
   function moving(i) { start(); const sk = '#e8ae7e', hp = { fill: '#000', use: '', dark: '#000', light: '#000', hc: '#000' }; cur = i; let o = i.draw ? i.draw(i.slot == 'hair' ? hp : { sk, hp, w: {} }) : ''; if (o && (o.b || o.f) && i.slot == 'hair') o = [...(o.b || []), ...(o.f || [])].map(s => lock(s, hp)).join('') + (o.x || '') + (o.xb || ''); cur = {}; const d = defs.join(''); defs = []; return /class="ca/.test((typeof o == 'string' ? o : JSON.stringify(o)).replace(/\\"/g, '"') + d); }
 
-  return { moving, frozen, kit: { finish, FOLDS, INK, LINE, P, K, L, C, KC, E, KE, R, KR, T, I, mir, both, at, star, spark, gear, bolt, G, GU, RG, Q, A, mix, dk, lt, uid, TORSO, ARM, SHORT, flip, HEAD, def, lock, lips, LIPS, MOUTH, fine }, add, items, index, worn, bodyFor, hero, layers, backdrop };
+  return { moving, frozen, kit: { finish, FOLDS, INK, LINE, P, K, L, C, KC, E, KE, R, KR, T, I, mir, both, at, star, spark, gear, bolt, G, GU, RG, Q, A, mix, dk, lt, uid, TORSO, ARM, SHORT, flip, HEAD, def, lock, lips, LIPS, MOUTH, fine }, add, items, index, worn, bodyFor, hero, solo, crop, layers, backdrop };
 })();

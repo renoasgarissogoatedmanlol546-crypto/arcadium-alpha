@@ -23,7 +23,7 @@ button:active:not(:disabled){transform:none}
 [data-gfx=high] .cab:hover,[data-gfx=ultra] .cab:hover,[data-gfx=high] .closet .item:hover,[data-gfx=ultra] .closet .item:hover{box-shadow:0 22px 44px -14px color-mix(in srgb,var(--c) 45%,#000a),0 2px 0 #ffffff14 inset}
 .item.r4,.cab.r4{background-image:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,transparent),transparent 55%)}
 .item.r5,.cab.r5{background-image:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,transparent),transparent 60%)}
-:is([data-gfx=high],[data-gfx=ultra]) .item.r5::before{content:"";position:absolute;inset:-60%;z-index:0;pointer-events:none;background:conic-gradient(transparent 0 62%,#ff4fd838,#3ee6ff38,#ffd34d38,transparent);animation:spin 9s linear infinite}
+:is([data-gfx=high],[data-gfx=ultra]) .item.r5::before{content:"";position:absolute;inset:-60%;z-index:0;pointer-events:none;background:conic-gradient(transparent 0 62%,#ff4fd838,#3ee6ff38,#ffd34d38,transparent);animation:spin 9s linear infinite}:is(.closet,.pk-top) .item.r5:not(:hover):not(.sel):not(:focus-visible)::before{animation-play-state:paused}
 .item.r5>*{position:relative}.item.r5>:is(.sheen,.glint){position:absolute}.offscreen::before{animation:none!important}
 
 /* sliding highlight */
@@ -63,7 +63,7 @@ header>.pill{background:linear-gradient(135deg,#7f5cff,#6d4aff);box-shadow:0 8px
 .show3d{position:relative;height:340px;margin:8px 0 16px;border-radius:20px;overflow:hidden;background:radial-gradient(60% 70% at 50% 42%,#3b156e,#0b0718 78%);touch-action:pan-y}
 .show3d::after{content:"";position:absolute;left:50%;bottom:20px;width:190px;height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#000c,transparent 70%);pointer-events:none}
 .show3d canvas{display:block;width:100%!important;height:100%!important;max-width:none!important;border-radius:0;touch-action:pan-y}.show3d canvas{position:relative;z-index:1;cursor:grab}.show3d small{position:absolute;right:14px;bottom:10px;z-index:2;opacity:.6;color:#fff}
-#cine{animation:none}.cine-on body{overflow:hidden}.cine-on #notes{visibility:hidden}
+#cine{animation:none}.cine-on body{overflow:hidden}.cine-on #notes{visibility:hidden}.cine-on :is(header,#app,#ambient){content-visibility:hidden}
 #cine .cstage{z-index:2}#cine .cbar{z-index:3}
 #cine .white{position:absolute;inset:0;z-index:4;background:radial-gradient(circle at 50% 42%,#fff,var(--c) 55%,transparent);opacity:0;pointer-events:none}
 #cine .wave{position:absolute;left:50%;top:45%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid var(--c);opacity:0;z-index:1;pointer-events:none}

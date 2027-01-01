@@ -26,7 +26,7 @@ export function createPost(renderer, cfg) {
   const final = mat(FINAL, { t: u(main.texture), b0: u(small[0][0].texture), b1: u(small[1][0].texture), b2: u(small[2][0].texture), res: u(new T.Vector2()), center: u(new T.Vector2(.5, .5)), deep: u(color(cfg.main).lerp(color(cfg.deep), .55)), hot: u(color(cfg.main)), flashColor: u(color(cfg.hot)), bloom: u(cfg.post.bloom), vignette: u(0), edge: u(0), flash: u(0), split: u(0), shock: u(0), time: u(0), fade: u(1) });
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(scene, camera); };
   return {
-    target: main, uniforms: final.uniforms,
+    target: main, uniforms: final.uniforms, parts: () => [[bright, blur, final].reduce((s, m) => s.add(new T.Mesh(quad.geometry, m)), new T.Scene()), camera],
     resize(w, h) { main.setSize(w, h); small.forEach((p, i) => p.forEach(t => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))))); final.uniforms.res.value.set(w, h); },
     render(world, view) {
       renderer.setRenderTarget(main); renderer.clear(); renderer.render(world, view); bright.uniforms.t.value = main.texture; pass(bright, small[0][0]);

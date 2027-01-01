@@ -12,6 +12,16 @@
     const p = new T.PMREMGenerator(r), target = p.fromScene(s, .03); p.dispose(); geo.dispose(); mats.forEach(m => m.dispose()); return target;
   }
 
+  /* Builds the shaders side by side while the page keeps running. Asking for the result of each one in turn froze the page for up to two seconds.
+     A first pass only hands them in. When the graphics card is done they are thrown away, and the normal pass finds them ready in the browser's cache. */
+  async function warm(r, sets, go = () => true) {
+    r.debug.checkShaderErrors = false; const gl = r.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'); if (!ext) return;
+    const ask = gl.getProgramParameter, all = new Set(); gl.getProgramParameter = (p, k) => k == gl.ACTIVE_UNIFORMS ? (all.add(p), 0) : ask.call(gl, p, k);
+    try { sets.forEach(([scene, camera]) => r.compile(scene, camera)); } finally { delete gl.getProgramParameter; }
+    const end = performance.now() + 5000; while (go() && performance.now() < end && !gl.isContextLost() && ![...all].every(p => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR))) await new Promise(ok => setTimeout(ok, 16));
+    sets.forEach(([scene]) => scene.traverse(o => [].concat(o.material || []).forEach(m => m.dispose())));
+  }
+
   // mounts a scene in an element and returns null when WebGL is unavailable. The scene is freed when the element leaves the page.
   function stage(host, { tint = '#ff4fd8', update }) {
     if (M.still() || !M.level.webgl) return null;
@@ -23,7 +33,7 @@
     const tick = (now, delta) => { if (!visible || document.hidden) return; const dt = Math.min(.05, delta / 1000); time += dt; update?.(time, dt); renderer.render(scene, camera); };
     const ro = new ResizeObserver(size), io = new IntersectionObserver(l => visible = l[l.length - 1].isIntersecting); size(); ro.observe(host); io.observe(host); // the caller adds its objects, then calls start
     s.add(() => { g.ticker.remove(tick); ro.disconnect(); io.disconnect(); renderer.domElement.remove(); env.dispose(); scene.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture && m[k] != env.texture) m[k].dispose(); m.dispose(); } }); if (current == s) current = null; });
-    return { scene, camera, scope: s, start: () => g.ticker.add(tick), info: () => renderer.info.memory };
+    return { scene, camera, scope: s, start: async () => { await warm(renderer, [[scene, camera]], () => current == s); if (current == s) g.ticker.add(tick); }, info: () => renderer.info.memory };
   }
 
   // drag to spin, with momentum, then a slow return to the front
@@ -38,7 +48,7 @@
 
   /* ---------- models exported from Blender (.glb, Draco compression allowed) ---------- */
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/', scripts = {}, script = src => scripts[src] = scripts[src] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete scripts[src]; no(new Error('Could not load ' + src)); }; document.head.append(s); });
-  M.kit = { stage, turntable, studio, loader: () => script('lib/GLTFLoader.js') }; // shared with cinematic/
+  M.kit = { stage, turntable, studio, warm, loader: () => script('lib/GLTFLoader.js') }; // shared with cinematic/
   // resolves to null when 3D is off, so callers can show a flat picture instead
   M.model = async (host, url, { tint = '#7b4dff', size = 3 } = {}) => {
     await script('lib/GLTFLoader.js'); await script(CDN + 'loaders/DRACOLoader.js'); const draco = new T.DRACOLoader().setDecoderPath(CDN + 'libs/draco/'), loader = new T.GLTFLoader().setDRACOLoader(draco);

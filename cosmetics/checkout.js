@@ -1,11 +1,11 @@
 /* What things cost right now, the buttons that say so, the purchase window, and how an ARCADIUM item presents itself.
-   prices() follows sale_price() and gem_price() on the server (supabase/migrations/20270109020000_market_currencies.sql). The server charges its own price and refuses a purchase if the one shown here is different.
+   prices() follows sale_price() and gem_price() on the server (supabase/migrations/20270109020000_market_currencies.sql and 20270129010000_market.sql). The server charges its own price and refuses a purchase if the one shown here is different.
    Loaded before the main script; the functions use its globals only when they are called. */
 const weekendOff = () => weekend().on ? +(hub?.config?.settings?.weekend_off ?? 0) : 0, lessOff = n => Math.max(1, Math.ceil(n * (100 - weekendOff()) / 100));
 /* { arc: [now, before], gem: [now, before] }. before is only there when it is cheaper than usual. A currency is missing when the item cannot be bought with it. */
 function prices(i) {
   const out = {}, base = i.price > 0 ? i.price : i.cost, shown = !!i.slot && limited().includes(i) || !!i.kind && limited().includes(i), event = Live.price(i), sale = n => shown ? lessOff(n) : n, put = (k, now, was) => out[k] = now < was ? [now, was] : [now];
-  if (event) put('arc', !i.off && i.arcOn !== false && shown && weekendOff() ? Math.min(event, sale(base)) : event, base || event); else if (!i.off && i.arcOn !== false && base > 0 && (i.price > 0 || shown)) put('arc', sale(base), base);
+  if (event) put('arc', !i.off && i.arcOn !== false && shown && weekendOff() ? Math.min(event, sale(base)) : event, base || event); else if (!i.off && i.arcOn !== false && base > 0 && (i.price > 0 || i.r == 4 || shown)) put('arc', sale(base), base);
   if (i.gems && i.gemOn !== false && !i.off && !i.bp && !i.prem && !i.ev && (i.r == 4 || i.price > 0 || event || shown)) put('gem', sale(i.gems), i.gems);
   return out;
 }
@@ -21,7 +21,7 @@ function buyRow(to, i, again) {
 }
 const timed = (to, i) => { if (i.ev) { const t = el('span', to, 'Limited time'); t.className = 'timed'; } };
 function goodsArt(to, it, now) {
-  const art = el('div', to); art.className = 'art'; if (it.slot) picture(art, tileLook(it), it.full ? 'full' : it.slot, now); else if (it.top) { const c = el('canvas', art); c.width = 200; c.height = 160; drawRide(c.getContext('2d'), 100, 150, 1.15, it); } else { const p = el('span', art); p.className = 'pic flat'; p.innerHTML = plaque(it); } if (it.r == 5 && !it.top) Aura.wrap(art, it); return art;
+  const art = el('div', to); art.className = 'art'; if (it.slot) picture(art, Cosmetics.solo(it), Cosmetics.crop(it), now); else if (it.top) { const c = el('canvas', art); c.width = 200; c.height = 160; drawRide(c.getContext('2d'), 100, 150, 1.15, it); } else { const p = el('span', art); p.className = 'pic flat'; p.innerHTML = plaque(it); } if (it.r == 5 && !it.top) Aura.wrap(art, it); return art;
 }
 /* The purchase window: what, how rare, which currency, the exact price, what you have and what stays. With too little of one currency it says so and offers the other one, if that is enough. */
 function checkout(i, k, again) {

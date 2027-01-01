@@ -14,7 +14,8 @@
 | `cosmetics/catalog.js` | Prices, collections, market, pack pool, both Arcadium Pass tracks |
 | `cosmetics/shop.js` | Character page, collection page, every request to the server |
 | `cosmetics/pass.js` | Arcadium Pass page, 200 levels |
-| `cosmetics/rewards.js` | Rewards page, ARC Market, Gem Exchange, X2 weekend, purchase buttons (`buyButton`) |
+| `cosmetics/rewards.js` | Rewards page, X2 weekend, purchase buttons (`buyButton`) |
+| `cosmetics/market.js` | ARC Market: featured items, categories, item tiles, Buy all. Everything for sale has a price in ARC and in Gems |
 | `supabase/migrations/20261227024749_server_shop.sql` | The rules. The server charges, picks and grants |
 | `supabase/migrations/20261227024902_rewards.sql` | Daily login, weekly challenges, game rewards, Gems, X2 weekend. Must be applied after the file above |
 
@@ -61,7 +62,7 @@ There is one pack per rarity, with every category in it. It holds one item of it
 
 ## Market
 
-New items every six hours (00:00, 06:00, 12:00, 18:00 UTC), the same for everyone, chosen by `market_roll()` and kept in `market_refreshes`. 15 cosmetics: six that only the market and packs have, and nine from the regular catalogue (Common to Epic). On top of these a 20% chance of a Legendary (half of these animated, so 10%); 1% chance of an ARCADIUM item. `buy_market()` buys everything the player does not own yet, all or nothing. Nothing returns within two refreshes.
+New items every six hours (00:00, 06:00, 12:00, 18:00 UTC), the same for everyone, chosen by `market_roll()` and kept in `market_refreshes`. Exactly 30 cosmetics, at least one from every category (`market_regular()`). Among these a 20% chance of a Legendary (half of these animated, so 10%); 1% chance of an ARCADIUM item. `buy_market()` buys everything the player does not own yet, all or nothing. Nothing returns within two refreshes.
 
 ## Rewards
 
