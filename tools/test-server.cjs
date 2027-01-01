@@ -2,7 +2,7 @@
 // Once: cd tools && npm install.  Start: node tools/test-server.cjs   Open: http://localhost:4173
 // You are the owner and have plenty of ARC. Add ?as=nova (or kai, mira, leo) to be another player, ?as=guest to be a new visitor. A restart forgets everything.
 const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), PORT = +process.env.PORT || 4173, LIVE = 'https://zkfwwkbcabsyufafowqt.supabase.co';
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary', '.webm': 'video/webm', '.mp4': 'video/mp4', '.aac': 'audio/aac' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp4': 'video/mp4', '.aac': 'audio/aac' };
 let D; const players = {};
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), token = p => b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: p.id, session_id: p.session, exp: Math.floor(Date.now() / 1000) + 86400 }) + '.x';
 const user = async id => { const u = (await D.q('select * from auth.users where id = $1', [id]))[0]; return u && { id, aud: 'authenticated', role: 'authenticated', email: u.email || '', is_anonymous: u.is_anonymous, created_at: u.created_at, user_metadata: u.raw_user_meta_data }; };
@@ -49,7 +49,7 @@ async function seed() {
 
 /* A small copy of the parts of the Supabase API this game uses. */
 async function api(req, res, url, body) {
-  const send = (status, x) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(x === undefined ? '' : JSON.stringify(x)); }, no = (s, code, message) => send(s, { code, error_code: code, msg: message, message });
+  const send = (status, x) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(x === undefined ? '' : JSON.stringify(x)); }, no = (s, code, message, details) => send(s, { code, error_code: code, msg: message, message, details });
   let who = null; try { const t = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')); who = { id: t.sub, session: t.session_id }; } catch (e) { } const role = req.headers.apikey == SERVICE ? 'service_role' : who ? 'authenticated' : 'anon', j = body ? JSON.parse(body) : {}, part = url.pathname.split('/').slice(3);
   if (url.pathname.startsWith('/auth/v1/')) {
     const open = async id => { const s = crypto.randomUUID(); await D.q('insert into auth.sessions (id, user_id, user_agent, ip) values ($1, $2, $3, $4)', [s, id, req.headers['user-agent'], '127.0.0.1']); return session({ id, session: s }); };
@@ -68,7 +68,7 @@ async function api(req, res, url, body) {
     if (req.method == 'POST') { for (const d of [].concat(j)) await D.as(who, 'insert into public.docs (path, data) values ($1, $2) on conflict (path) do update set data = excluded.data', [d.path, JSON.stringify(d.data)], role); return send(201); }
     if (req.method == 'DELETE') { await D.as(who, `delete from public.${table} where ${where}`, args, role); return send(204); }
     const cols = (p.get('select') || '*').replace(/[^\w,*]/g, ''), [by, way] = (p.get('order') || '').split('.'); return send(200, await D.as(who, `select ${cols} from public.${table} where ${where} ${/^\w+$/.test(by) ? 'order by ' + by + (way == 'desc' ? ' desc' : '') : ''} limit ${+p.get('limit') || 1000} offset ${+p.get('offset') || 0}`, args, role));
-  } catch (e) { return no(e.code == '42501' ? 403 : e.code == '42883' ? 404 : 400, e.code == '42883' ? 'PGRST202' : e.code || 'XX000', e.message); }
+  } catch (e) { return no(e.code == '42501' ? 403 : e.code == '42883' ? 404 : 400, e.code == '42883' ? 'PGRST202' : e.code || 'XX000', e.message, e.detail); }
 }
 // Runs in the page before the game starts.
 function start(as, session) {

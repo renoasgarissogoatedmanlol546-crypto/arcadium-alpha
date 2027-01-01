@@ -2,7 +2,7 @@
    The rules are in supabase/migrations/20270102010000_moderation.sql. */
 const PENALTY = { warning: 'Warning', mute: 'Chat ban', social: 'Social ban', trade: 'Trade ban', ranked: 'Leaderboard ban', restrict: 'Online ban', rename: 'Name removed', suspend: 'Suspension', ban: 'Ban', hold: 'Waiting for a check' };
 // Bans for one part only: what stops. The owner can also call one a suspension. The server decides in need_player().
-const LIMIT = { social: 'You cannot chat, send friend requests, trade, send gifts or change your profile text and status.', mute: 'You cannot send messages, write in match chat or change your status.', trade: 'You cannot trade or send gifts.', restrict: 'You cannot join online matches, chat, send friend requests, trade or send gifts.', ranked: 'You are not shown on the leaderboard.' };
+const LIMIT = { social: 'You cannot chat, send friend requests or invitations, trade, send gifts or change your profile text and status.', mute: 'You cannot send messages, write in match chat or change your status.', trade: 'You cannot trade or send gifts.', restrict: 'You cannot join online matches, chat, send friend requests, trade or send gifts.', ranked: 'You are not shown on the leaderboard.' };
 const penaltyName = p => p.soft ? PENALTY[p.kind].replace('ban', 'suspension') : PENALTY[p.kind];
 const REPORT_STATE = { submitted: 'Submitted', reviewing: 'Under review', ai_reviewed: 'AI reviewed', await_mod: 'Awaiting moderator review', await_owner: 'Awaiting owner review', action: 'Action taken', no_violation: 'No violation found', no_evidence: 'Insufficient evidence', closed: 'Closed' };
 const APPEAL_STATE = { submitted: 'Submitted', reviewing: 'Under review', more: 'More information requested', accepted: 'Accepted', rejected: 'Rejected', closed: 'Closed' };
@@ -64,13 +64,53 @@ function notice(r, leave) {
   };
   draw(); d.oncancel = e => e.preventDefault(); d.showModal(); Live.call('my_record').then(x => x.main && draw(x)).catch(() => { });
 }
+/* ---------- a part that is stopped for this player ----------
+   beat() sends what is stopped (bars_now). The server refuses it by itself, this only says why before someone tries. */
+const STOPS = { chat: ['social', 'mute', 'restrict'], status: ['social', 'mute', 'restrict'], ask: ['social', 'restrict'], bio: ['social'], trade: ['social', 'trade', 'restrict'], gift: ['social', 'trade', 'restrict'], match: ['restrict'] };
+// The one that lasts longest. It ends on time, also when the server has not been asked again yet.
+const barFor = what => (Live.state.bars || []).find(b => b.kind == 'off' ? b.part == (what == 'status' ? 'chat' : what) : STOPS[what].includes(b.kind) && !(Date.parse(b.until) <= serverNow()));
+const longDate = t => new Date(t).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' }), forLong = h => h % 24 ? h + (h == 1 ? ' hour' : ' hours') : h / 24 + (h == 24 ? ' day' : ' days');
+function barSay(b, what) {
+  const thing = { chat: 'Sending messages', talk: 'Match chat', status: 'Changing your status', ask: 'Sending friend requests', bio: 'Changing your profile text', trade: 'Trading', gift: 'Sending gifts', match: 'Playing with others' }[what];
+  if (b.kind == 'off') return thing + ' is switched off for your account by the owner of ARCADIUM.';
+  const is = b.soft ? 'suspended' : 'banned', noun = b.soft ? 'suspension' : 'ban', from = { social: 'social interactions', mute: 'chatting', trade: 'trades and gifts', restrict: 'everything with other players' }[b.kind];
+  return (what == 'chat' ? 'You are currently ' + is + ' from ' + from + ' for violating Arcadium\'s Community Guidelines.' : what == 'talk' ? 'You cannot participate in chat while your ' + { social: 'social', mute: 'chat', restrict: 'online' }[b.kind] + ' ' + noun + ' is active.' : thing + ' is unavailable because your account is currently ' + is + ' from ' + from + '.') + (b.until ? ' Your ' + noun + ' ends on ' + longDate(b.until) + '.' : ' Your ' + noun + ' has no end date.');
+}
+const toRecord = () => { safeTab = 'record'; visit(reportPage, 'report'); };
+// The notice at the top of a page. again() draws the page anew when it is over, or when it begins while the page is open.
+function barNote(to, what, again) {
+  const b = barFor(what == 'talk' ? 'chat' : what), mark = b?.id || b?.kind; if (again) { const w = el('span', to); w.hidden = true; Live.hear(w, 'social', () => { const n = barFor(what == 'talk' ? 'chat' : what); if ((n?.id || n?.kind) != mark) again(); }); } if (!b) return null;
+  const n = el('section', to); n.className = 'barnote' + (b.soft ? ' soft' : ''); n.setAttribute('role', 'status'); el('strong', n, b.kind == 'off' ? 'Switched off for your account' : penaltyName(b)); el('p', n, barSay(b, what)); if (b.kind == 'off') return n;
+  el('p', n, 'Reason: ' + b.reason).className = 'sub'; el('p', n, 'What is restricted: ' + LIMIT[b.kind]).className = 'sub'; const a = el('p', n); a.className = 'acts'; el('button', a, 'See details').onclick = () => partBan(b, barSay(b, what)); el('button', a, b.appealed ? 'See your appeal' : 'Appeal this decision').onclick = toRecord; return n;
+}
+// For a button that leads to something stopped: explains it and says true.
+function barStop(what) {
+  const b = barFor(what); if (!b) return false; if (b.kind != 'off') return partBan(b, barSay(b, what)), true;
+  sheet('Switched off for your account', (x, close) => { el('p', x, barSay(b, what)); const k = el('button', x, 'OK'); k.className = 'go'; k.onclick = close; }); return true;
+}
+// The server stopped a message (message_check). told: the page has shown this one, so the alert does not open a second window.
+const told = new Set();
+function notSent(r, what = 'message') {
+  if (r.penalty) told.add(r.penalty); Live.beat(); const cost = what == 'gift' ? ' You were not charged.' : '';
+  if (r.kind == 'social' && !r.again) return partBan({ id: r.penalty, kind: 'social', soft: true, until: r.until, reason: r.reason }, 'Your ' + what + ' was not sent.' + cost + ' Because of repeated violations, your account is suspended from social interactions for ' + forLong(r.hours) + '.');
+  const d = sheet('Your ' + what + ' was not sent', (b, close) => {
+    el('p', b, 'It contains language that is not allowed on ARCADIUM, so nobody received it.' + cost); const dl = el('dl', b); [['Reason', r.label || 'Language that breaks the Community Guidelines'], r.again ? ['Warning', 'This is the same ' + what + ' as before, so it does not count again.'] : r.n ? ['Warning', 'Number ' + r.n + ' of ' + (r.max - 1)] : null].filter(Boolean).forEach(([k, v]) => { const x = el('div', dl); el('dt', x, k); el('dd', x, v); });
+    if (r.n && !r.again) { const m = el('p', b); m.className = 'strikes'; m.setAttribute('aria-hidden', true); for (let i = 1; i <= r.max; i++) el('i', m).className = i <= r.n ? 'on' : i == r.max ? 'end' : ''; el('p', b, 'Violation ' + r.max + ' within ' + r.days + (r.days == 1 ? ' day' : ' days') + ' stops chat, friend requests, trading and gifts for ' + forLong(r.hours) + '.').className = 'sub'; }
+    const g = el('details', b); g.className = 'barred-more'; el('summary', g, 'Community Guidelines'); guidelines(g); const f = el('p', b); f.className = 'acts'; const k = el('button', f, 'I understand'); k.className = 'go'; k.onclick = close; if (r.penalty && !r.again) el('button', f, 'This is a mistake').onclick = () => { close(); toRecord(); }; setTimeout(() => k.focus({ preventScroll: true }));
+  }); d.classList.add('verdict', 'part', 'nt-suspend');
+}
+// Saves a name or a text on the profile. words: [place, text], so the server can note what was refused.
+async function askWords(fn, args, words, say = toast) {
+  try { return await Live.call(fn, args); } catch (e) { if (/^(name|words) not allowed$/.test(e.message)) words.filter(w => /name/.test(w[0]) == (e.message == 'name not allowed')).forEach(([place, txt]) => Live.call('text_refused', { place, txt }).catch(() => { })); say(explain(e)); }
+}
+
 // A ban for one part. The player can close it and play on.
-function partBan(p) {
+function partBan(p, say) {
   const name = penaltyName(p), d = sheet('You have a ' + (p.until ? 'temporary ' : 'permanent ') + name.toLowerCase(), (b, close) => {
-    const now = el('section', b); now.className = 'nt-time'; if (p.until) { el('strong', now, Live.left(p.until)).dataset.end = p.until; el('span', now, 'left'); } else el('strong', now, 'No end date');
+    if (say) el('p', b, say).className = 'pb-say'; const now = el('section', b); now.className = 'nt-time'; if (p.until) { el('strong', now, Live.left(p.until)).dataset.end = p.until; el('span', now, 'left'); } else el('strong', now, 'No end date');
     el('p', now, p.until ? 'It ends by itself on ' + new Date(p.until).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' }) + '.' : 'It stays until ARCADIUM lifts it.');
     const dl = el('dl', b); [['What stops', LIMIT[p.kind]], ['What stays', 'You can play' + (p.kind == 'restrict' ? ' alone' : '') + ' and keep your cosmetics, ARC, Gems and progress.'], ['Reason', p.reason], ['Case number', caseNo(p.id)]].forEach(([n, v]) => { const x = el('div', dl); el('dt', x, n); el('dd', x, v); });
-    const f = el('p', b); f.className = 'acts'; const k = el('button', f, 'I understand'); k.className = 'go'; k.onclick = close; el('button', f, 'Appeal this decision').onclick = () => { close(); safeTab = 'record'; visit(reportPage, 'report'); }; setTimeout(() => k.focus({ preventScroll: true }));
+    const f = el('p', b); f.className = 'acts'; const k = el('button', f, 'I understand'); k.className = 'go'; k.onclick = close; el('button', f, p.appealed ? 'See your appeal' : 'Appeal this decision').onclick = () => { close(); toRecord(); }; setTimeout(() => k.focus({ preventScroll: true }));
   }); d.classList.add('verdict', 'part'); if (p.soft) d.classList.add('nt-suspend');
 }
 // Why the owner took something away: [kind, what the player reads]. The server knows the same names (owner_take).
@@ -140,7 +180,7 @@ function holdForName(to) {
   old.onclick = () => { d.remove(); visit(account, 'account'); };
   f.onsubmit = async e => {
     e.preventDefault(); const name = i.value.trim(); if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { err.textContent = explain({ message: 'odd username' }); return i.focus(); } b.disabled = true; err.textContent = '';
-    try { await Live.call('save_profile', { username: name, bio: nameless.bio || '', privacy: {} }); } catch (x) { err.textContent = explain(x); b.disabled = false; return i.focus(); }
+    if (!await askWords('save_profile', { username: name, bio: nameless.bio || '', privacy: {} }, [['username', name]], t => err.textContent = t)) { b.disabled = false; return i.focus(); }
     nameless = null; if (/^Player\b/.test(S.name)) try { S.name = await Live.call('set_name', { name }); save(); publish(); } catch (x) { } // a player without a name of their own is called by the username
     hud(); d.close(); d.remove(); toast('Welcome, ' + S.name + '!');
   };
@@ -149,11 +189,11 @@ function holdForName(to) {
 
 function guidelines(to) {
   const G2 = [
-    ['What is not allowed', ['Harassment and bullying: insults aimed at someone, unwanted contact again and again, or getting others to join in.', 'Hate speech: attacking people for where they come from, their religion, a disability, their gender or who they love.', 'Threats, or telling someone to hurt themselves.', 'Names, profile texts and looks with hate, sexual content or insults.', 'Cheating and exploiting: bots, impossible scores, or using a bug to win or earn.', 'Scams, pretending to be someone else, spam, and asking for or sharing private information.']],
+    ['What is not allowed', ['Harassment and bullying: insults aimed at someone, unwanted contact again and again, or getting others to join in.', 'Hate speech: attacking people for where they come from, their religion, a disability, their gender or who they love.', 'Threats, or telling someone to hurt themselves.', 'Names, profile texts and looks with hate, sexual content or insults.', 'Swearing at others or in names. Every name and message is checked automatically before it is delivered.', 'Cheating and exploiting: bots, impossible scores, or using a bug to win or earn.', 'Scams, pretending to be someone else, spam, and asking for or sharing private information.']],
     ['Reporting someone', ['Use Report on a profile, a message, in a match, or here. The player is never told who reported them.', 'Blocking is separate and works at once. A report does not block, and blocking does not report.', 'You can follow every report on this page. For privacy we say whether we took action, not which.', 'If your report was right, ARCADIUM sends you a gift. Reports made up to get one break these rules.', 'Many reports about one player do not make someone guilty. Reporting without a reason, or as a group, breaks these rules too.']],
     ['What counts as evidence', ['Reported messages, match chat and profiles are copied by the server, so you do not need a picture of them.', 'For names, profiles, looks, cheating and exploits, add a screenshot. If one is not possible, say why and describe what happened.', 'Show the whole situation. Edited or cut pictures count against a report.', 'What you send is stored safely. Only the owner and the moderators working on it can open it.']],
     ['How reports are reviewed', ['An AI service, Claude by Anthropic, can read a report first: the reason, your description, the copied messages and the pictures, without account details. It gives a recommendation.', 'It may close clear, small cases by rules the owner sets. Anything unclear goes to a person.', 'Suspensions and bans are never given by the AI.']],
-    ['What can happen', ['Usually it goes step by step: a warning, then a ban for one part, then a suspension or ban of the whole account. All of them can end by themselves or be permanent.', 'A ban for one part can be a chat ban, a social ban, a trade ban, an online ban or a leaderboard ban. You can still play.', 'Serious violations such as threats can skip steps.', 'Your items, ARC and progress are kept during a suspension. Playing on with another account during a suspension or ban is not allowed.']],
+    ['What can happen', ['A message that breaks the rules is not delivered, and you get a warning. After several of them, chat, trading and gifts stop for a while by themselves. If the check was wrong, appeal it.', 'Usually it goes step by step: a warning, then a ban for one part, then a suspension or ban of the whole account. All of them can end by themselves or be permanent.', 'A ban for one part can be a chat ban, a social ban, a trade ban, an online ban or a leaderboard ban. You can still play.', 'Serious violations such as threats can skip steps.', 'Your items, ARC and progress are kept during a suspension. Playing on with another account during a suspension or ban is not allowed.']],
     ['Moderators', ['Moderators are players chosen by the owner. They cannot give out ARC or items, and cannot work on reports about themselves or that they sent.', 'Everything they do is recorded, and the owner can check and undo it.', 'If a moderator treats you unfairly, report them. The owner reads those reports.']],
     ['Appeals', ['You can appeal every warning, restriction, suspension or ban once, with your reason and pictures, also while you are suspended.', 'The person who gave a punishment never decides the appeal against it, unless it was the owner. The owner decides all appeals against bans.']]];
   const w = el('div', to); w.className = 'guide'; G2.forEach(([t, l]) => { const s = el('section', w); el('h3', s, t); const u = el('ul', s); l.forEach(x => el('li', u, x)); });

@@ -63,7 +63,7 @@ Object.assign(Cosmetics, (() => {
     BIKES: [['b0', 'City 125', 0, 4.6, 2, '#8fa0b8'], ['b1', 'Street Fighter', 800, 7, 3.2, '#3ee6b0'], ['b2', 'Sport R', 2500, 9.5, 4.6, '#ff3d68'], ['b3', 'Hyperbike X', 7000, 13.5, 6.8, '#7b4dff']].map(([id, name, price, top, acc, color], shape) => ({ id, name, price, top, acc, color, shape, bike: 1, kind: 'bike' }))
   };
 
-  /* The categories inside each rarity's pack. */
+  /* The kinds of item. Every pack holds all of them; the build tool checks that. */
   const packCat = i => ({ hair: 'Hair', hc: 'Hair', top: 'Outfits', pants: 'Gear', shoes: 'Gear', hat: 'Gear', eyes: 'Gear', makeup: 'Makeup', beard: 'Beards' }[i.slot] || 'Accessories'), PCATS = ['All', 'Hair', 'Outfits', 'Gear', 'Makeup', 'Beards', 'Accessories'];
   return { PRICE, WEIGHT, PACKS, PREMIUM, LEVELS, SETS, EXCLUSIVE, extras, vehicles, byKey, key, tracks, passArc, packCat, PCATS };
 })());

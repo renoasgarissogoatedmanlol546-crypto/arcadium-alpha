@@ -65,7 +65,7 @@ globalThis.Cosmetics = (() => {
   /* Lips: one closed shape, so makeup can fill it with a gradient or a moving pattern. */
   const LIPS = 'M89.2 112.2Q94.6 108.4 98 110Q100 111.3 102 110Q105.4 108.4 110.8 112.2Q106.6 121.2 100 121.2Q93.4 121.2 89.2 112.2Z';
   const lips = (fill, inner = '') => P(LIPS, fill) + (inner ? Q(LIPS, inner) : '') + P('M91.6 112.6Q100 115.2 108.4 112.6Q104.4 117.8 100 117.8Q95.6 117.8 91.6 112.6Z', '#6b1833') + L('M96.5 119.5Q100 120.4 103.5 119.5', '#fff', 1.1, 'opacity=".6"');
-  const MOUTH = P('M89 112Q100 124 111 112Q100 115 89 112Z', '#7a1f3d') + L('M88 111.5Q100 116 112 111.5', INK, 2.2);
+  const MOUTH = P('M89 112Q100 124 111 112Q100 115 89 112Z', INK) + L('M88 111.5Q100 116 112 111.5', INK, 2.2);
   /* under: eye makeup, painted on the skin below the eyes. */
   function face(sk, fem, under, iris, lip) {
     const d = dk(sk, .22), eye = x => KE(x, 93, 9, 9.5, '#fff', 'stroke-width="2"') + C(x, 94, 6.4, iris.color) + C(x, 95, 4, '#1b1033') + P(`M${x - 6} 97a6.4 6.4 0 0 0 12 0q-6 3-12 0z`, iris.glow) + C(x + 2.6, 91, 2.5, '#fff') + C(x - 2.4, 97, 1.2, '#fff');
@@ -114,7 +114,7 @@ globalThis.Cosmetics = (() => {
   /* The character as one picture. view: a slot name zooms in on that part. */
   function hero(w, view) { start(); const p = parts(w), s = p.map(x => x.s).join(''), d = defs.join(''); defs = []; return `${tag(view)}<defs>${d}</defs>${s}</svg>`; }
   /* The character as real layers at different depths, for the 3D preview. Every layer stays animated. */
-  function layers(w, view) { start(); const p = parts(w), d = defs.join(''); defs = []; const list = p.filter(x => x.s); return `<div class="doll3d">${list.map((x, i) => `<div class="d3 d3-${x.k}" style="--z:${x.z}px">${tag(view)}${i ? '' : `<defs>${d}</defs>`}${x.s}</svg></div>`).join('')}</div>`; }
+  function layers(w, view) { start(); const p = parts(w), d = defs.join(''); defs = []; const list = p.filter(x => x.s); return `<div class="doll3d">${list.map((x, i) => `<div class="d3 d3-${x.k}${x.s.includes('class="bob"') ? ' sway' : ''}" style="--z:${x.z}px">${tag(view)}${i ? '' : `<defs>${d}</defs>`}${x.s}</svg></div>`).join('')}</div>`; }
 
   /* Does the item itself move? Used by the market, the build check and the tests. */
   function moving(i) { start(); const sk = '#e8ae7e', hp = { fill: '#000', use: '', dark: '#000', light: '#000', hc: '#000' }; cur = i; let o = i.draw ? i.draw(i.slot == 'hair' ? hp : { sk, hp, w: {} }) : ''; if (o && (o.b || o.f) && i.slot == 'hair') o = [...(o.b || []), ...(o.f || [])].map(s => lock(s, hp)).join('') + (o.x || '') + (o.xb || ''); cur = {}; const d = defs.join(''); defs = []; return /class="ca/.test((typeof o == 'string' ? o : JSON.stringify(o)).replace(/\\"/g, '"') + d); }

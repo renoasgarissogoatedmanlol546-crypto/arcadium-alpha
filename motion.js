@@ -288,7 +288,7 @@ window.Motion = (() => {
       const isFresh = performance.now() < freshUntil, near = []; let gone = false;
       for (const r of records) { if (r.removedNodes.length) gone = true; for (const node of r.addedNodes) {
         if (node.nodeType != 1 || !node.isConnected || node.closest('.stage') || node.matches('.sheen,.glint,.pill')) continue;
-        for (const e of [node, ...node.querySelectorAll('svg,.r5,' + selector)]) { if (e.tagName == 'svg' ? e.querySelector('.ca,.fx,.az-dash,.az-twinkle,[class*=cf-]') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !quiet('page') && e.matches(selector)) near.push(e); }
+        for (const e of [node, ...node.querySelectorAll('svg,.r5,' + selector)]) { if (e.tagName == 'svg' ? !e.parentNode.classList.contains('posed') /* a resting picture has nothing to pause, and the class would restyle all of it */ && e.querySelector('.ca,.fx,.az-dash,.az-twinkle,[class*=cf-]') : e.classList.contains('r5')) loops.observe(e); if (isFresh && !quiet('page') && e.matches(selector)) near.push(e); }
       } }
       if (near.length) { const rects = near.map(e => e.getBoundingClientRect().top), now = near.filter((e, i) => rects[i] < innerHeight); near.forEach((e, i) => rects[i] >= innerHeight && seen.observe(e)); now.forEach(e => e.querySelectorAll(':scope>b').forEach(tally)); reveal(now, { delay: .05 }); }
       if (gone && g) sweep();
@@ -297,8 +297,11 @@ window.Motion = (() => {
 
   /* ---------- 3D: loaded on first use ---------- */
   let loading3d;
-  const load3d = () => loading3d = loading3d || new Promise((done, no) => { if (still() || !level.webgl || !window.THREE) { loading3d = null; return done(); } const s = document.createElement('script'); s.src = 'motion3d.js?v=3'; s.onload = done; s.onerror = () => { loading3d = null; s.remove(); no(new Error('Could not load motion3d.js')); }; document.head.append(s); }); // no time limit here: a slow connection must not switch 3D off
+  // A script that is only fetched when it is needed. A failed one can be asked for again.
+  const wanted = {}, ran = new Set(), script = src => wanted[src] = wanted[src] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => { ran.add(src); ok(); }; s.onerror = () => { delete wanted[src]; s.remove(); no(new Error('Could not load ' + src)); }; document.head.append(s); });
+  script.done = src => ran.has(src); script.ahead = src => { if (wanted[src] || script.ahead[src]) return; script.ahead[src] = 1; const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src; document.head.append(l); };
+  const load3d = () => loading3d = loading3d || (async () => { if (still() || !level.webgl) return loading3d = null; const l = ['lib/three.min.js', 'motion3d.js?v=3']; l.forEach(script.ahead); for (const f of l) await script(f); })().catch(e => { loading3d = null; throw e; }); // no time limit here: a slow connection must not switch 3D off
 
-  return { config, calm, still, on, quiet, prefs, get device() { return calmQuery.matches; }, setQuality, get level() { return level; }, cap: fps => g?.ticker.fps(fps || 240), eases, cssSpring, scope, sweep, anim, spring, burst, coins, middle, reveal, pop, glint, modal, out, fadeCopy, leave, enter, fresh, shuffle, tabs, count, progress, noteIn, noteOut, banner, loading, inspect, watch, load3d,
+  return { config, calm, still, on, quiet, prefs, get device() { return calmQuery.matches; }, setQuality, get level() { return level; }, cap: fps => g?.ticker.fps(fps || 240), eases, cssSpring, scope, sweep, anim, spring, burst, coins, middle, reveal, pop, glint, modal, out, fadeCopy, leave, enter, fresh, shuffle, tabs, count, progress, noteIn, noteOut, banner, loading, inspect, watch, load3d, script,
     stats: () => ({ tweens: g ? g.globalTimeline.getChildren().length : 0, springs: awake.size, particles: parts.length, scopes: scopes.size, tracked: tracked.size }) };
 })();

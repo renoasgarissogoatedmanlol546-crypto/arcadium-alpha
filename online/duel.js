@@ -27,13 +27,14 @@ const Duel = (() => {
 
   /* ---------- the lobby ---------- */
   async function lobby(g, code) {
-    stop(); const app = $('#app'); app.replaceChildren(); const shut = Systems.game(g?.id) || Systems.first('games', 'online'); if (shut) return Systems.screen(app, shut, () => lobby(g, code)); page = el('section', app); page.className = 'duel'; page.game = g; if (g) page.style.setProperty('--c', g.c);
+    stop(); const app = $('#app'); app.replaceChildren(); const shut = Systems.game(g?.id) || Systems.first('games', 'online'); if (shut) return Systems.screen(app, shut, () => lobby(g, code)); page = el('section', app); page.className = 'duel'; page.game = g; barNote(app, 'match', () => { if (page && !now) lobby(g); }); if (g) page.style.setProperty('--c', g.c);
     stop = () => { if (now && !ready) leave(); page = null; stop = () => { }; };
     const old = !code && kept(); if (old && !now) { try { take(await Live.call('duel_open', { room: old })); if (now.state == 'play' && !me().done) { run(); return begin(); } drop(); } catch (e) { drop(); } if (!page?.isConnected) return; }
     if (code) return enter({ room: code }); draw();
   }
   async function enter(o) {
-    const p = page; p.replaceChildren(); wait(p, 'Connecting…'); try { const r = await Live.call('duel_open', o); if (p != page) return Live.call('duel_leave', { room: r.code }).catch(() => { }); now = null; take(r); page.game = G.find(g => g.id == r.game); page.style.setProperty('--c', page.game.c); page.talk = null; run(); if (now.state == 'play') return begin(); draw(); } catch (e) { if (p != page) return; if (!page.game) return visit(home, 'home'), toast(explain(e)); draw(); toast(explain(e)); }
+    if (barStop('match')) return draw();
+    const p = page; p.replaceChildren(); wait(p, 'Connecting…'); try { const r = await Live.call('duel_open', o); if (p != page) return Live.call('duel_leave', { room: r.code }).catch(() => { }); now = null; take(r); page.game = G.find(g => g.id == r.game); Games.load(r.game).catch(() => { }); page.style.setProperty('--c', page.game.c); page.talk = null; run(); if (now.state == 'play') return begin(); draw(); } catch (e) { if (p != page) return; if (!page.game) return visit(home, 'home'), toast(explain(e)); draw(); toast(explain(e)); }
   }
   function draw() {
     const g = page.game, P = page; if (!now) {

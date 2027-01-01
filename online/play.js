@@ -69,11 +69,12 @@ function matchChat(to, match) {
     const t = ++turn; let r; try { r = await Live.call('match_open', { room: match }); } catch (e) { if (first && box.isConnected && t == turn) { log.replaceChildren(); el('p', log, e.message == 'not in this match' ? 'You can chat after you join.' : explain(e)).className = 'sub'; } return; }
     if (t != turn || !box.isConnected) return; const key = JSON.stringify(r); if (key == was) return; was = key; const last = msgs.at(-1)?.n || 0; people = r.people; msgs = r.messages; if (!first && msgs.some(m => m.n > last && m.sender != Live.id)) ui(UI.tap); if (first) read = msgs.at(-1)?.n || 0; draw(); first = false;
   };
-  form.onsubmit = async e => { e.preventDefault(); const text = inp.value.trim(); if (!text || inp.disabled) return; inp.value = ''; try { await Live.call('match_say', { id: crypto.randomUUID(), room: match, body: text }); log.scrollTop = log.scrollHeight; await get(); } catch (x) { if (!inp.value) inp.value = text; toast(explain(x)); } };
+  form.onsubmit = async e => { e.preventDefault(); const text = inp.value.trim(); if (!text || inp.disabled) return; inp.value = ''; try { const r = await Live.call('match_say', { id: crypto.randomUUID(), room: match, body: text }); if (r.blocked) return notSent(r); log.scrollTop = log.scrollHeight; await get(); } catch (x) { if (!inp.value) inp.value = text; toast(explain(x)); } };
   for (const k of ['keydown', 'keyup']) box.addEventListener(k, e => e.stopPropagation()); // typing must not steer the game
   // New messages arrive live. Without a live connection the page asks every two seconds.
   let ch; const again = async () => { if (!box.isConnected) { ch && sb.removeChannel(ch); document.removeEventListener('fullscreenchange', full); return; } if (!document.hidden) await get(); setTimeout(again, live && !first ? 12000 : 2000); };
   const full = () => { if (document.fullscreenElement && open) show(false); }; document.addEventListener('fullscreenchange', full); // so it does not cover the game
+  let bar; const stopped = () => { bar?.remove(); bar = barNote(body, 'talk'); form.style.display = bar ? 'none' : ''; }; stopped(); Live.hear(box, 'social', stopped);
   net.then(n => { if (!n || !sb || !box.isConnected) return; ch = sb.channel('match-' + match + '-' + crypto.randomUUID()).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'match_chat', filter: 'room=eq.' + match }, () => get()).subscribe(s => live = s == 'SUBSCRIBED'); }); again();
   return { hush(text) { if (inp.disabled == !!text) return; inp.disabled = send.disabled = !!text; inp.placeholder = text || 'Write to everyone in this match'; } };
 }
