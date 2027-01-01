@@ -1,4 +1,0 @@
-# Only names the function that is published with the site. Everything else is set in the Supabase dashboard.
-# verify_jwt is off because the page uses the new publishable key. The function hands the player's own token to ai_ask(), which checks it.
-[functions.review-report]
-verify_jwt = false

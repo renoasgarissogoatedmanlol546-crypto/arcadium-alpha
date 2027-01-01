@@ -61,15 +61,6 @@ Rules and tables: `20270102010000_moderation.sql`. The report page, your record,
 - **Pictures** are made smaller in the browser, stored in the database and only shown to the owner and the moderator of the case. At most 150 MB in total.
 - **Another account of a barred player** is only marked for the owner. Only a brand-new guest in the same browser has to wait for the owner. A shared network alone never does anything. Clearing the browser data avoids it.
 
-### Switching the AI on
-
-The AI is Claude, called by `supabase/functions/review-report`. Without a key, every report simply waits for a person.
-
-1. Create an API key at https://platform.claude.com and set a spending limit there.
-2. In Supabase, open Edge Functions, then Secrets, and add it as `ANTHROPIC_API_KEY`. Never put it in this repository.
-
-Report texts and pictures are then sent to Anthropic, which the report form tells the player. The AI can close clear, small cases by the owner's rules (tab "AI and rules"). It can never suspend or ban.
-
 ## Automatic moderation
 
 Rules: `20270122020000_auto_moderation.sql`. Owner page: Moderation, Auto moderation.
@@ -148,8 +139,8 @@ The owner writes updates in the Owner Dashboard, Updates. Players read them unde
 cd tools && npm install        once
 node tools/test-db.cjs         checks the rules
 node tools/test-games.cjs      checks the marble tracks, pipe boards, words and fish odds
-node tools/test-moderation.cjs checks reports, moderators, appeals and the AI limits
+node tools/test-moderation.cjs checks reports, moderators, appeals and that the owner cannot be punished
 node tools/test-server.cjs     then open http://localhost:4173
 ```
 
-The test copy signs you in as the owner. Add `?as=nova`, `kai`, `mira`, `leo` or `guest` to be someone else. Nothing in it touches the live site. The AI there is a stand-in with made-up answers, not Claude. Live updates are off there, so pages ask again every few seconds.
+The test copy signs you in as the owner. Add `?as=nova`, `kai`, `mira`, `leo` or `guest` to be someone else. Nothing in it touches the live site. Live updates are off there, so pages ask again every few seconds.
