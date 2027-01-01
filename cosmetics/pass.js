@@ -53,7 +53,7 @@ function pass(from, track, lvl) {
   road(); view(); showSet(passSet);
 
   /* every cosmetic on the pass */
-  for (const t of ['premium', 'free']) { el('h3', app, t == 'premium' ? 'Premium exclusives' : 'Free track highlights'); const g = el('div', app); g.className = 'closet pt-all'; all.filter(x => x[0] == t).forEach(([, l]) => { const i = passItem(t, l), s = passState(t, l, claims), b = el('button', g); b.className = 'item r' + i.r + (s == 'got' ? ' have' : ' locked'); b.style.setProperty('--c', RCOL[i.r]); itemArt(b, i); el('strong', b, i.name); tag(b, i); el('small', b, s == 'got' ? '✓ Claimed' : 'Level ' + l); b.onclick = () => { show(t, l); box.scrollIntoView?.({ block: 'center' }); }; }); }
+  for (const t of ['premium', 'free']) { el('h3', app, t == 'premium' ? 'Premium exclusives' : 'Free track highlights'); const g = el('div', app); g.className = 'closet pt-all'; grow(g, all.filter(x => x[0] == t), ([, l]) => { const i = passItem(t, l), s = passState(t, l, claims), b = el('button', g); b.className = 'item r' + i.r + (s == 'got' ? ' have' : ' locked'); b.style.setProperty('--c', RCOL[i.r]); itemArt(b, i); el('strong', b, i.name); tag(b, i); el('small', b, s == 'got' ? '✓ Claimed' : 'Level ' + l); b.onclick = () => { show(t, l); box.scrollIntoView?.({ block: 'center' }); }; }); }
 
   async function claim(t, l, b) { b.disabled = true; b.textContent = 'Claiming…'; const r = await serverAsk('claim_pass', { track: t, lvl: l }); if (r) { publish(); if (Motion.on('reward')) Motion.coins(b, '#lv button', 18); jingle(true); const m = Motion.on('reward') && Motion.middle(b); if (m && r.items.length) burst(...m, ['spark', 'confetti'], 40); } if (onPage(top)) again(); }
   async function upgrade(b) {

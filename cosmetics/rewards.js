@@ -1,4 +1,4 @@
-/* Daily rewards, weekly challenges, the X2 weekend, the ARC Market, the Gem Exchange and rewards for finished games.
+/* Daily rewards, weekly challenges, the X2 weekend, prices on buttons and rewards for finished games.
    The server decides everything (supabase/migrations/*_rewards.sql). This file asks, shows and copies the answer.
    All times are UTC. Loaded before the main script; the functions use its globals only when they are called. */
 const { byKey } = Cosmetics, SLOT = 216e5, DAY = 864e5; // a market lasts six hours
@@ -96,7 +96,7 @@ function rewards() {
       const m = el('div', a); m.className = 'meter'; m.setAttribute('role', 'progressbar'); m.setAttribute('aria-label', c.title); m.setAttribute('aria-valuemax', c.goal); m.setAttribute('aria-valuenow', c.have); el('i', m).style.width = c.have / c.goal * 100 + '%'; el('small', a, c.have.toLocaleString() + ' of ' + c.goal.toLocaleString()).className = 'count'; const foot = el('footer', a); prize(foot, c, c.claimed ? 1 : k);
       const b = el('button', foot, c.claimed ? '✓ Claimed' : full ? 'Claim' : 'In progress'); b.className = full && !c.claimed ? 'go claim' : ''; b.disabled = c.claimed || !full; b.onclick = () => claimNow(b, 'claim_weekly', { challenge: c.id }, `.wk [data-id=${c.id}]`); });
     /* gems */
-    const g = el('section', body); g.className = 'panel gemline'; g.innerHTML = GEM; const t = el('div', g); el('h3', t, hub.gems.toLocaleString() + ' Gems'); el('p', t, 'Earn Gems from login days, weekly challenges and full-score games (up to ten games a day). Trade them for Legendary cosmetics.'); el('button', g, 'Open the Gem Exchange').onclick = () => { shopTab = 'gems'; visit(shop, 'shop'); }; tickHub();
+    const g = el('section', body); g.className = 'panel gemline'; g.innerHTML = GEM; const t = el('div', g); el('h3', t, hub.gems.toLocaleString() + ' Gems'); el('p', t, 'Earn Gems from login days, weekly challenges and full-score games (up to ten games a day). Anything in the ARC Market can be bought with them.'); el('button', g, 'Open the ARC Market').onclick = () => { aisle = 'now'; visit(shop, 'shop'); }; tickHub();
   });
 }
 const CHEST = '<svg viewBox="0 0 64 54" aria-hidden="true"><path d="M6 24Q6 6 22 6H42Q58 6 58 24Z" fill="#8a4fd0" stroke="#120c28" stroke-width="3"/><path d="M6 24H58V48H6Z" fill="#5b2fa0" stroke="#120c28" stroke-width="3"/><path d="M16 7V48M48 7V48" stroke="#f0c766" stroke-width="5"/><path d="M6 24H58" stroke="#120c28" stroke-width="3"/><path d="M26 19H38V33Q32 38 26 33Z" fill="#f0c766" stroke="#120c28" stroke-width="2.6"/><circle cx="32" cy="26" r="2.6" fill="#120c28"/></svg>';
@@ -106,40 +106,10 @@ async function claimNow(b, fn, args, spot) {
   await syncHub();
 }
 
-/* ---------- ARC Market and Gem Exchange ---------- */
-let shopTab = 'arc';
-function shop() {
-  const app = $('#app'); app.replaceChildren(); el('h2', app, shopTab == 'arc' ? 'ARC Market' : 'Gem Exchange'); const tabs = el('p', app); [['arc', 'ARC Market'], ['gems', 'Gem Exchange']].forEach(([k, n]) => { const b = el('button', tabs, n); if (k == shopTab) b.className = 'go'; b.onclick = () => { shopTab = k; Motion.fresh(); shop(); }; }); Motion.tabs(tabs, tabs.querySelector('.go'), 'shop');
-  const body = el('div', app); if (hubState != 'ok' || !limited().length) syncHub();
-  live(body, () => {
-    if (body.querySelector('.busy,.sure')) return; body.replaceChildren(); Wallet.boxes(body); if (hubState != 'ok') { el('p', body, hubText()).className = 'notice'; if (hubState == 'off') el('button', body, 'Try again').onclick = syncHub; return; }
-    if (shopTab == 'gems') {
-      el('p', body, 'Every Legendary that is not a pass reward, and everything else that can be bought with Gems right now. Gems are earned by playing; they are not sold for money.').className = 'sub'; const g = el('div', body); g.className = 'closet wide'; [...WEAR, ...Cosmetics.extras].filter(i => prices(i).gem || (i.gems && i.r == 4 && hasIt(i))).sort((a, b) => a.gems - b.gems || a.r - b.r).forEach(i => { const c = el('article', g); c.className = 'item' + (hasIt(i) ? ' have' : ''); c.style.setProperty('--c', RCOL[i.r]); itemArt(c, i); el('strong', c, i.name); tag(c, i); el('small', c, CATS[rackOf(i)] + (i.market == 'legend_moving' ? ', animated' : '')); getButton(c, i, shop); }); return;
-    }
-    const c = el('h3', body, 'New items in '); c.className = 'timer'; el('b', c).dataset.until = 'slot'; el('p', body, 'The server picks new items every six hours: 00:00, 06:00, 12:00 and 18:00 UTC. At least 15 cosmetics each time, the same for everyone. You keep what you buy.').className = 'sub';
-    if (weekendOff()) { const s = el('div', body), t = el('div', s); s.className = 'wk-sale'; el('b', s, '−' + weekendOff() + '%').className = 'wk-pct'; s.prepend(s.lastChild); el('strong', t, 'Weekend sale'); el('p', t, 'Everything in this market costs ' + weekendOff() + '% less until Monday 00:00 UTC, in ARC and in Gems. The usual price is crossed out.'); el('b', s).dataset.until = 'x2'; }
-    buyAll(body);
-    const grid = el('div', body); grid.className = 'grid market'; limited().forEach(i => offer(grid, i, shop));
-    el('small', body, 'Chance per refresh: a Legendary 20%, of which an animated Legendary 10%. An ARCADIUM item 1%. These are market chances, not pack chances.').className = 'sub';
-    const old = el('details', body); el('summary', old, 'Earlier markets'); old.ontoggle = async () => { if (!old.open || old.children.length > 1) return; const p = el('p', old, 'Loading…'); try { const { data, error } = await sb.from('market_refreshes').select('slot,items').order('slot', { ascending: false }).range(1, 8); if (error) throw error; p.remove(); data.forEach(m => el('p', old, new Date(m.slot * SLOT).toISOString().slice(0, 16).replace('T', ' ') + ' UTC: ' + m.items.map(nameOf).join(', '))); if (!data.length) el('p', old, 'This is the first one.'); } catch (e) { p.textContent = 'Could not load the list.'; } };
-    const hist = el('details', body); el('summary', hist, 'Transaction history'); S.log.forEach(l => el('p', hist, `${l[0]}: ${l[1]}, ${l[2] > 0 ? '+' : ''}${(+l[2] || 0).toLocaleString()} ARC (balance ${(+l[3] || 0).toLocaleString()})`)); tickHub();
-  });
-}
-// Everything in the market that is not owned yet, in one purchase. The server refuses it if the total is not the one shown here.
-function buyAll(to) {
-  const left = limited().filter(i => !hasIt(i) && prices(i).arc); if (!limited().length) return; const cost = left.reduce((n, i) => n + costOf(i), 0), was = left.reduce((n, i) => n + (prices(i).arc[1] || costOf(i)), 0), other = left.filter(i => !fits(i)).length, d = el('div', to), t = el('div', d); d.className = 'buy-all';
-  el('strong', t, left.length ? (left.length == 1 ? '1 item' : left.length + ' items') + ' you do not own yet' : 'You own everything in this market'); el('p', t, left.length ? 'Buy them all at once, for the sum of their prices.' + (other ? ' ' + other + (other == 1 ? ' is' : ' are') + ' for ' + (bodyOf(S.wear) == 'male' ? 'female' : 'male') + ' characters.' : '') : 'New items come with the next refresh.').className = 'sub'; if (!left.length) return;
-  const b = buyButton(el('button', d), 'arc', 'Buy all', free() ? 'free test' : cost), old = !free() && was > cost && Object.assign(document.createElement('s'), { textContent: was.toLocaleString() }), short = () => { broke({ name: 'Buying everything', price: cost }); return false; }; if (old) b.lastChild.prepend(old, ' ');
-  b.onclick = async () => {
-    if (!free() && S.arc < cost) return short(); if (!sure(b, 'Confirm: buy ' + left.length)) return;
-    const mark = $('#app').firstElementChild; working(b, 'Buying…'); const r = await serverAsk('buy_market', { cost, free: free() }, () => free() || S.arc >= cost || short()); b.classList.remove('busy', 'sure');
-    if (r) { publish(); jingle(true); burst(...(Motion.middle(b) || center('#app')), ['spark', 'confetti'], 60); } else await syncHub(); if (onPage(mark)) shop();
-  };
-}
 /* ---------- on the home page ---------- */
 function homeHub(to) {
   const box = document.createElement('div'); box.className = 'homehub'; to.prepend(box); live(box, () => {
     box.replaceChildren(); Live.banner(box); x2Banner(box); if (hubState != 'ok') return; const row = el('div', box); row.className = 'hubrow'; const card = (title, text, go, hot) => { const b = el('button', row); b.className = hot ? 'hot' : ''; el('strong', b, title); el('small', b, text); b.onclick = go; }, to = () => visit(rewards, 'rewards'), done = hub.weekly.filter(c => c.have >= c.goal).length, ready = hub.weekly.filter(c => c.have >= c.goal && !c.claimed).length;
-    card(hub.login.claimed ? 'Daily login claimed' : 'Daily login: day ' + hub.login.step, hub.login.claimed ? 'Come back tomorrow for the next one' : 'Your reward is waiting', to, !hub.login.claimed); card('Weekly challenges: ' + done + ' of 7', ready ? ready + ' ready to claim' : 'New ones every Monday', to, ready); const top = [...limited()].sort((a, b) => b.r - a.r)[0]; if (top) card('In the market: ' + top.name, RAR[top.r] + ', ' + Object.entries(prices(top)).map(([k, [n]]) => n.toLocaleString() + ' ' + CUR[k].name).join(' or ') + (weekendOff() ? ', −' + weekendOff() + '% this weekend' : ''), () => { shopTab = 'arc'; visit(shop, 'shop'); }, top.r > 3); tickHub();
+    card(hub.login.claimed ? 'Daily login claimed' : 'Daily login: day ' + hub.login.step, hub.login.claimed ? 'Come back tomorrow for the next one' : 'Your reward is waiting', to, !hub.login.claimed); card('Weekly challenges: ' + done + ' of 7', ready ? ready + ' ready to claim' : 'New ones every Monday', to, ready); const top = [...limited()].sort((a, b) => b.r - a.r)[0]; if (top) card('In the market: ' + top.name, RAR[top.r] + ', ' + Object.entries(prices(top)).map(([k, [n]]) => n.toLocaleString() + ' ' + CUR[k].name).join(' or ') + (weekendOff() ? ', −' + weekendOff() + '% this weekend' : ''), () => { aisle = 'now'; visit(shop, 'shop'); }, top.r > 3); tickHub();
   });
 }

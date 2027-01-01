@@ -34,7 +34,7 @@ export async function play(root, o) {
     pack.update(t, dt); card.update(t, turn); lights.update(t, pack.rig); env.update(t, pack.rig, card.rig); bits.uniforms.focus.value = cam.update(t, dt, card.rig); bits.update(t, dt);
     const u = post.uniforms; for (const k of LENS) u[k].value = fx[k]; u.time.value = t; post.render(scene, cam.camera);
     // too slow for this device: draw fewer pixels first, then drop shadows
-    if (delta < 200) { sum += delta; if (++frames == 40) { if (sum / frames > 24 && slow < 3) { slow++; if (slow < 3) { scale *= .72; size(); } else renderer.shadowMap.autoUpdate = false; } frames = sum = 0; } }
+    if (delta < 200) { sum += delta; if (++frames == 40) { if (sum / frames > 18 && slow < 3) { slow++; if (slow < 3) { scale *= .72; size(); } else renderer.shadowMap.autoUpdate = false; } frames = sum = 0; } }
   };
   const watch = new ResizeObserver(size); size(); watch.observe(host);
 
@@ -67,7 +67,7 @@ export async function play(root, o) {
   s.add(() => { ended = true; gsap.ticker.remove(draw); gsap.killTweensOf([fx, cam.rig]); watch.disconnect(); audio.stop(); lights.dispose(); post.dispose(); free(); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = true; renderer.domElement.remove(); });
 
   // draw once with everything visible, hidden behind the dark cover, so the first real frames do not stall
-  env.cone.visible = env.wheel.visible = true; pack.rig.core = card.rig.s = 1; pack.update(0, 0); card.update(0); renderer.compile(scene, cam.camera); post.render(scene, cam.camera); pack.rig.core = card.rig.s = 0; time.value = 0;
+  env.cone.visible = env.wheel.visible = true; pack.rig.core = card.rig.s = 1; pack.update(0, 0); card.update(0); await M.kit.warm(renderer, [[scene, cam.camera], post.parts()], () => !ended && root.isConnected); if (ended || !root.isConnected) { s.kill(); return null; } post.render(scene, cam.camera); pack.rig.core = card.rig.s = 0; time.value = 0;
   gsap.ticker.add(draw); tl.play(0); setTimeout(() => { if (phase == 'opening' && !ended) { skip.hidden = false; skip.focus({ preventScroll: true }); } }, 600); root.dataset.phase = 'opening';
   return { timeline: tl, end, quiet: () => audio.stop(), skip: () => skip.onclick(), stats: () => ({ phase, sounds: audio.live, bits: bits.count, scale, drawn: card.drawn, memory: { ...renderer.info.memory }, card: Object.fromEntries(Object.keys(SHOW.card).map(k => [k, card.rig[k]])) }) };
 }

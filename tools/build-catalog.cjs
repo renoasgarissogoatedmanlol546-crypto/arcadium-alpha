@@ -2,7 +2,7 @@
 // Once that migration is applied, point file to a new one.
 // node tools/build-catalog.cjs          write it
 // node tools/build-catalog.cjs --check  only check that it is up to date
-const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), file = path.join(root, 'supabase/migrations/20270109010000_cosmetics_expansion.sql');
+const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), file = path.join(root, 'supabase/migrations/20270129010000_market.sql');
 for (const f of ['kit', 'hair', 'new-hair', 'tops', 'legs', 'outfits', 'new-wear', 'head', 'makeup', 'beards', 'earrings', 'new-face', 'back', 'scenes', 'pets', 'new-world', 'xmas', 'emperor', 'catalog']) require(path.join(root, 'cosmetics', f + '.js'));
 const C = globalThis.Cosmetics, RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'ARCADIUM'], q = s => "'" + String(s).replace(/'/g, "''") + "'", bad = [];
 
@@ -41,7 +41,9 @@ const full = r => real.filter(i => i.full && !i.royal && i.r == r).length; for (
 
 const { CARS, BIKES } = C.vehicles, shop = [...C.items, ...CARS, ...BIKES].filter(i => i.price > 0).map(i => `  (${q(C.key(i))}, ${i.price}, 'shop', null)`);
 for (const i of [...C.items, ...C.extras]) if (i.market) shop.push(`  (${q(C.key(i))}, ${i.cost}, ${q(i.market)}, ${i.market == 'market' ? C.WEIGHT[i.r] : 'null'})`);
-const gems = C.items.filter(i => i.gems).map(i => `  (${q(C.key(i))}, ${i.gems})`);
+const forSale = [...C.items, ...C.extras, ...CARS, ...BIKES].filter(i => i.price > 0 || i.market); for (const i of forSale) if (!(i.gems > 0)) bad.push(i.id + ' is for sale and has no price in Gems');
+require(path.join(root, 'cosmetics/crops.js')); for (const i of forSale) if (i.slot && !['hc', 'bg', 'aura'].includes(i.slot) && !C.CROPS[i.id]) bad.push(i.id + ' has no measured picture for the shop: node tools/crop-items.cjs');
+const gems = forSale.map(i => `  (${q(C.key(i))}, ${i.gems})`);
 // Games: the score that pays in full (par) and the daily challenge goal, read from the page.
 const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), HARD = Object.fromEntries(page.match(/const HARD=\{(.+?)\}/)[1].split(',').map(x => x.split(':'))), rows = [...page.matchAll(/^\['(\w+)',.*?,(\d+),'</gm)].map(m => [m[1], +m[2]]);
 // Same order as the list G in the page, which decides the game of the day.

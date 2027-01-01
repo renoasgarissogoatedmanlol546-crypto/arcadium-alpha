@@ -165,17 +165,17 @@ button:active:not(:disabled){transform:scale(.97)}
 @keyframes notein{from{opacity:0;transform:translateX(110%)}}[data-gfx=low] .note{animation:fadein .15s}[data-gfx=low] .note.out{transform:none}
 .notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid #ffffff1a}.notice.new{border-left:4px solid var(--a)}.notice span{margin-right:auto}.notice i{font-style:normal}
 .fresh-games{margin:0 0 26px;padding:20px 22px 14px;border-radius:24px;border:1px solid color-mix(in srgb,var(--a) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--a) 20%,var(--card)),var(--card) 70%)}.fresh-games h2{margin:0;font-size:clamp(1.7rem,4vw,2.4rem)}.fresh-games .sub{margin:4px 0 12px}.fresh-games .shelf{grid-auto-columns:minmax(250px,290px)}.fresh-games .cab{position:relative}.fresh-games .cab::after{content:"New";position:absolute;z-index:3;top:10px;left:10px;padding:3px 12px;border-radius:99px;background:#ffd34d;color:#241500;font-weight:700;font-size:.82rem}@media(max-width:600px){.fresh-games{padding:16px 14px 8px}.fresh-games .shelf{grid-auto-columns:minmax(210px,78%)}}
-</style><link rel="stylesheet" href="motion.css?v=6"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=10"><link rel="stylesheet" href="games/games.css?v=4"><link rel="stylesheet" href="menu.css?v=5"><link rel="stylesheet" href="wallet.css?v=6"><link rel="stylesheet" href="settings.css?v=2"><link rel="stylesheet" href="online/online.css?v=18"><link rel="stylesheet" href="online/updates.css?v=1"><link rel="stylesheet" href="achievements/achievements.css?v=2"><link rel="stylesheet" href="seasons/seasons.css?v=2"></head><body>
+</style><link rel="stylesheet" href="motion.css?v=7"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=11"><link rel="stylesheet" href="games/games.css?v=4"><link rel="stylesheet" href="menu.css?v=5"><link rel="stylesheet" href="wallet.css?v=6"><link rel="stylesheet" href="settings.css?v=2"><link rel="stylesheet" href="online/online.css?v=18"><link rel="stylesheet" href="online/updates.css?v=1"><link rel="stylesheet" href="achievements/achievements.css?v=2"><link rel="stylesheet" href="seasons/seasons.css?v=2"></head><body>
 <header><span id="lv"></span><div class="brand"><div class="brand-mark"><img class="brand-logo" src="arcadium-logo.svg" alt="ARCADIUM" width="357" height="126"></div><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="updates">Updates</button><button data-v="report">Report</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
 <script src="menu.js?v=6"></script>
 <script src="wallet.js?v=6"></script>
-<script src="motion.js?v=8"></script>
+<script src="motion.js?v=9"></script>
 <script src="themes.js?v=2"></script>
 <script src="seasons/seasons.js?v=2"></script>
-<script src="cosmetics/kit.js?v=7"></script>
+<script src="cosmetics/kit.js?v=8"></script>
 <script src="cosmetics/hair.js?v=4"></script>
 <script src="cosmetics/new-hair.js?v=1"></script>
 <script src="cosmetics/tops.js?v=4"></script>
@@ -193,12 +193,12 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="cosmetics/new-world.js?v=1"></script>
 <script src="cosmetics/xmas.js?v=1"></script>
 <script src="cosmetics/emperor.js?v=1"></script>
-<script src="cosmetics/catalog.js?v=8"></script>
-<script src="cosmetics/shop.js?v=20"></script>
-<script src="cosmetics/packs.js?v=2"></script>
-<script src="cosmetics/checkout.js?v=1"></script>
-<script src="cosmetics/rewards.js?v=10"></script>
-<script src="cosmetics/pass.js?v=8"></script>
+<script src="cosmetics/catalog.js?v=9"></script><script src="cosmetics/crops.js?v=1"></script>
+<script src="cosmetics/shop.js?v=21"></script>
+<script src="cosmetics/packs.js?v=3"></script>
+<script src="cosmetics/checkout.js?v=2"></script>
+<script src="cosmetics/rewards.js?v=11"></script><script src="cosmetics/market.js?v=1"></script>
+<script src="cosmetics/pass.js?v=9"></script>
 <script src="sound/engine.js?v=1"></script>
 <script src="sound/music.js?v=1"></script>
 <script src="settings.js?v=4"></script>
@@ -213,7 +213,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="online/trade.js?v=6"></script>
 <script src="online/events.js?v=3"></script>
 <script src="online/security.js?v=3"></script>
-<script src="online/account.js?v=1"></script>
+<script src="online/account.js?v=2"></script>
 <script src="games/kit.js?v=5"></script>
 <script src="games/list.js?v=1"></script>
 <script src="games/next.js?v=3"></script>
@@ -404,7 +404,7 @@ const REVEAL=[
 {dark:'#12003a',n:64,rays:true,cosmic:true,fx:(i,w,h)=>{const a=i*2.4,r=Math.max(w,h)*.6,x=Math.cos(a)*r,y=Math.sin(a)*r;return[[{transform:`translate(${x}px,${y}px) scale(.3)`,opacity:0},{transform:'translate(0,0) scale(1.6)',opacity:1,offset:.45},{transform:`translate(${-x*.7}px,${-y*.7}px) scale(.8) rotate(540deg)`,opacity:0}],2600,['✦','★','●','✺'][i%4]]}}];
 async function cinemaFlat(item,preview){const sounds=await import('./cinematic/audio.js').catch(()=>null);if($('#cine:not([inert])'))return;
 const k=rarity(item),V=REVEAL[k],id=preview?null:S.pend.id,o=el('div',document.body);o.id='cine';o.className='k'+k;o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Pack opening');o.style.setProperty('--c',RCOL[k]);o.style.setProperty('--d',V.dark);
-const s=Motion.scope(o),live=!Motion.quiet('pack'),layer=c=>{const e=el('div',o);e.className=c;return e},snd=sounds?sounds.createAudio({ctx:audio(),out:bus(),volume:()=>S.mute?0:S.vol/70},k):new Proxy({},{get:()=>()=>{}}),/* the same sounds as the 3D opening */close=()=>{s.kill();snd.stop();Motion.out(o,preview?showcase:undefined,{keepId:true,duration:.35})};
+const release=cover(),s=Motion.scope(o),live=!Motion.quiet('pack'),layer=c=>{const e=el('div',o);e.className=c;return e},snd=sounds?sounds.createAudio({ctx:audio(),out:bus(),volume:()=>S.mute?0:S.vol/70},k):new Proxy({},{get:()=>()=>{}}),/* the same sounds as the 3D opening */close=()=>{s.kill();snd.stop();release();Motion.out(o,preview?showcase:undefined,{keepId:true,duration:.35})};
 layer('edge');if(V.rays)layer('rays');const wave=layer('wave'),white=layer('white'),stage=layer('cstage');
 const pack=el('div',stage);pack.className='pk';pack.innerHTML=['top','body'].map(c=>`<svg class="${c}" viewBox="0 0 200 280"><path d="M24 20l12 8 12-8 13 8 13-8 13 8 13-8 13 8 13-8 13 8 13-8 12 8 12-8v240l-12-8-12 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-12-8-12 8z" fill="${V.dark}" stroke="${RCOL[k]}" stroke-width="4"/><path d="M100 78L146 190H120L100 138L80 190H54Z" fill="${RCOL[k]}"/><path d="M76 166h48" stroke="#fff" stroke-width="7"/><path d="M40 40L90 40L40 200Z" fill="#fff" opacity=".13"/><text x="100" y="232" text-anchor="middle" font-size="19" font-weight="700" fill="#fff" letter-spacing="3">ARCADIUM</text></svg>`).join('')+'<i class="seam"></i>';
 const card=el('div',stage);card.className='rc';card.hidden=true;const flip=el('div',card);flip.className='flip';const back=el('div',flip);back.className='face back';el('b',back,'A');const front=el('div',flip);front.className='face front';const art=el('div',front);art.innerHTML=hero(onBlank(item));el('h3',front,item.name);tag(front,item);if(!preview&&copiesOf(item)>1)el('small',front,'Duplicate, you now have '+copiesOf(item).toLocaleString());
@@ -426,11 +426,12 @@ at(3.1,()=>{snd.emerge();card.hidden=false});t.fromTo(card,{y:150,scale:.12,opac
 for(let i=0;i<4;i++)at(3.6+i*(land-3.6)/4,()=>snd.turn(i/4));t.fromTo(flip,{rotationY:0},{rotationY:k==5?900:540,duration:land-3.45,ease:'arcInOut',...late},3.6);
 at(land,()=>{pack.hidden=true;snd.reveal();flare(Motion.config.rarity[k].sparks/2);if(k>=4)sparks()});t.fromTo(stage,{scale:1.1},{scale:1,duration:.7,ease:'arcSpring',...late},land);
 at(land+.75,()=>{gsap.set([card,flip],{clearProps:'all'});flip.classList.add('shown');choose()})}
+/* The opening covers everything, so the page behind it rests: it used to take two thirds of each frame. The height is kept, so the page stays where it was scrolled. Returns the way back. */
+function cover(){const page=[$('header'),$('#app')],root=document.documentElement,body=document.body;body.style.minHeight=body.offsetHeight+'px';page.forEach(e=>e.inert=true);root.classList.add('cine-on');return()=>{page.forEach(e=>e.inert=false);root.classList.remove('cine-on');body.style.minHeight=''}}
 /* Shows an item that is already in the save. 3D lives in cinematic/; Low graphics, reduced motion and devices without 3D get cinemaFlat. */
 async function cinema(item,preview){if($('#cine:not([inert])'))return;if(Motion.quiet('pack')||Systems.is('fx.packs')||!Motion.level.webgl)return cinemaFlat(item,preview);
-const k=rarity(item),id=preview?null:S.pend.id,o=el('div',document.body),page=[$('header'),$('#app')];let show;o.id='cine';o.className='three k'+k;o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Pack opening');o.style.setProperty('--c',RCOL[k]);
-const wait=el('div',o);wait.className='cwait';Motion.loading(el('span',wait,'PREPARING YOUR PACK'));page.forEach(e=>e.inert=true);document.documentElement.classList.add('cine-on');
-const release=()=>{page.forEach(e=>e.inert=false);document.documentElement.classList.remove('cine-on')},shut=()=>{show?.quiet();release();Motion.out(o,()=>showcase(0),{keepId:true,duration:.35})},done=async sell=>{await settlePack(item,id,sell);shut();publish();hud();packs()};
+const k=rarity(item),id=preview?null:S.pend.id,o=el('div',document.body);let show;o.id='cine';o.className='three k'+k;o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Pack opening');o.style.setProperty('--c',RCOL[k]);
+const wait=el('div',o);wait.className='cwait';Motion.loading(el('span',wait,'PREPARING YOUR PACK'));const release=cover(),shut=()=>{show?.quiet();release();Motion.out(o,()=>showcase(0),{keepId:true,duration:.35})},done=async sell=>{await settlePack(item,id,sell);shut();publish();hud();packs()};
 const actions=preview?[{label:'Back to packs',primary:true,run:shut}]:[{label:fits(item)?'Keep and equip':'Keep, switch to '+bodyFor(item)+' and equip',primary:true,run:()=>{if(!fits(item))setBody(bodyFor(item));S.wear=wearItem(S.wear,item);save();done()}},{label:'Keep',run:()=>done()},{label:S.pend.paid?'Sell for '+(S.pend.sell??PACKS[k].sell).toLocaleString()+' ARC':'Discard (test pack, 0 ARC)',confirm:'Confirm: you lose this '+(copiesOf(item)>1?'copy':'item'),run:()=>done(true)}];
 try{show=await Promise.race([new Promise((_,no)=>setTimeout(()=>no(new Error('3D took too long to load')),45000)),cine3d().then(m=>m.play(o,{rarity:k,category:'All',item:{name:item.name,slot:CATS[rackOf(item)]||'Cosmetic',svg:hero(onBlank(item))},info:(CATS[rackOf(item)]||'Cosmetic')+(preview?' · Preview only, not a reward':copiesOf(item)>1?' · Duplicate, you now have '+copiesOf(item).toLocaleString():' · Yours to keep'),actions,onEscape:()=>preview?shut():done(),quality:GFX[S.gfx],
 audio:{ctx:audio(),out:bus(),volume:()=>S.mute?0:S.vol/70,get:()=>({mute:S.mute,vol:S.vol}),set:v=>{Object.assign(S,v);save();hud()}}}))]);wait.remove();cinema.show=show}
@@ -444,7 +445,7 @@ let screenHz=0,driver=0,rest=0;const held=new Set();
 /* Moving parts inside drawings are repainted by the browser on every frame of the screen, which is wasted work on fast screens: step them together at a fixed rate. Everything else runs freely. */
 function capFrames(){cancelAnimationFrame(driver);clearTimeout(rest);const all=()=>document.getAnimations?.()||[];all().forEach(a=>{if(a.capped){a.capped=false;a.play()}});const{fps:cap,art}=GFX[S.gfx];Motion.cap(cap&&(!screenHz||screenHz>cap*1.25)?cap:0);/* the small portrait in the menu breathes one pixel per second: 20 steps look the same as 200, and it is on every page */const free=!art||(screenHz&&screenHz<=art*1.25),every=free?50:1000/art,small=t=>t.closest('#lv');let last=performance.now(),scan=0,list=[],quick=false;
 /* between two steps nothing is asked of the browser, so a fast screen does not redo its work 200 times a second */const ask=()=>driver=requestAnimationFrame(tick),tick=now=>{const gap=now-last;if(gap<every-2)return ask();last=now;rest=setTimeout(ask,quick?every-4:list.length?46:200);if(document.hidden)return;
-if((scan-=gap)<=0){scan=200;for(const a of held)if(!a.effect?.target?.isConnected){a.cancel();held.delete(a)}/* a paused animation would keep the whole page it was on in memory */list=all().filter(a=>{const t=a.effect?.target;return (!free&&a.animationName=='ptready'&&!t.closest('.offscreen'))||t?.closest?.('svg')&&(!free||small(t))&&a.effect.getComputedTiming().iterations==Infinity&&!t.closest('.offscreen,.closet button:not(:hover):not(.sel):not(:focus-visible),.pt-tile:not(:hover):not(.sel),.rank')});quick=false;for(const a of list){a.small=small(a.effect.target);quick||=!a.small}}
+if((scan-=gap)<=0){scan=200;for(const a of held)if(!a.effect?.target?.isConnected){a.cancel();held.delete(a)}/* a paused animation would keep the whole page it was on in memory */list=document.documentElement.classList.contains('cine-on')?[]:all().filter(a=>{const t=a.effect?.target;return (t?.closest?.('svg')?!free||small(t):!free&&a.animationName=='sway')&&a.effect.getComputedTiming().iterations==Infinity&&!t.closest('.offscreen,.closet button:not(:hover):not(.sel):not(:focus-visible),.pk-top button:not(:hover):not(:focus-visible),.pt-tile:not(:hover):not(.sel),.rank')});quick=false;for(const a of list){a.small=small(a.effect.target);quick||=!a.small}}
 for(const a of list){if(!a.capped){a.capped=true;held.add(a);a.wait=0;a.pause()}a.wait+=Math.min(gap,100);if(a.small&&a.wait<46)continue;a.currentTime=(a.currentTime||0)+a.wait;a.wait=0}};ask()}
 function setGfx(v){S.gfx=v;S.lite=v=='low';save();hud();capFrames()}
 /* Looks at 120 frames, then rests: asking for every frame would keep the page busy for nothing. */
