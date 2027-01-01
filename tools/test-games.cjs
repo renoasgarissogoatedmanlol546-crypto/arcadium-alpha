@@ -45,7 +45,62 @@ const load = id => { vm.runInContext(read(`games/${id}.js`), box); return box.Ga
 }
 
 {
+  // Highway Rush and Moto Rush: what the cars and motorcycles promise on a dry and a wet road.
+  vm.runInContext(read('games/highway-rules.js'), box); const { spec, car, bike, impact, slideOn, H, G, EDGE, CARS, BIKES } = box.Highway;
+  const cat = read('cosmetics/catalog.js'), shop = k => { const i = cat.indexOf(k + ': [[') + k.length + 2; return vm.runInNewContext('(' + cat.slice(i, cat.indexOf('}))', i) + 3) + ')'); }, seen = new Set, fine = k => Object.values(k).concat(k.load, k.spin, k.slip).every(v => typeof v != 'number' || Number.isFinite(v));
+  for (const [moto, list, make, specs] of [[false, shop('CARS'), car, CARS], [true, shop('BIKES'), bike, BIKES]]) for (const ride of list) {
+    assert(specs[ride.id], ride.name + ' has its own handling'); const v = spec(ride, moto), top = ride.top * 28 / 3.6, say = [ride.name], put = (u, x = 1.75) => make(v, x, u), go = (k, t, c, wet = 0, each) => { for (let i = 0; i < t / H; i++) { k.step(typeof c == 'function' ? c(k) : c, wet); each?.(k); assert(fine(k), ride.name + ' keeps real numbers'); } return k; };
+    let k = put(0), t = 0; while (k.u * 3.6 < 100 && t < 30) { k.step({ gas: 1 }, 0); t += H; } say.push('0-100 ' + t.toFixed(1) + ' s'); assert(t > 2.5 && t < 11, ride.name + ' accelerates like its class');
+    k = go(put(top * .9), 20, { gas: 1 }); say.push('top ' + Math.round(k.u * 3.6) + ' km/h'); assert(Math.abs(k.u / top - 1) < .03, ride.name + ' reaches the speed the shop shows'); assert(Math.abs(k.x - 1.75) < .05, 'and goes straight without steering'); const fast = k.u; go(k, 6, { gas: 1, boost: true }); assert(k.u > fast * 1.08 && k.u < top * 1.33, 'nitro is faster, and limited'); const gears = k.e.gear; go(k, 2, {}); assert(k.u < fast * 1.3 && gears > 1, 'it slows down by itself and has gears');
+    k = put(top * .45); const roll = k.u; go(k, 1, { gas: 1 }); assert(k.u > roll + 1, ride.name + ' pulls away at once in a rolling start');
+    const still = go(put(0), 4, {}); assert(still.u < .1 && Math.abs(still.Z) < .02 && Math.abs(still.load.reduce((a, b) => a + b) - v.m * G) < v.m * G * .03, ride.name + ' stands still on its springs');
+    const stop = wet => { const q = put(100 / 3.6); let front = 0, n = 0; while (q.u > .3 && n++ < 3000) { q.step({ brake: 1 }, wet); const L = q.load, f = moto ? L[0] : L[0] + L[1]; if (n == 90) front = f / L.reduce((a, b) => a + b); } return [q.z, front]; }, [dry, nose] = stop(0), [rain] = stop(1); say.push('stops from 100 in ' + dry.toFixed() + ' m, wet ' + rain.toFixed() + ' m'); assert(dry > 30 && dry < 62 && rain > dry * 1.02 && rain < dry * 1.5, ride.name + ' stops later on a wet road'); assert(nose > v.b / v.base + .05, 'weight moves to the front under braking');
+    const change = (u, wet) => { const q = put(u, -1.75); let lean = 0, counter = 0, over = 0, when = 0, ay = 0, n = 0; go(q, 5, k => ({ gas: .5, steer: clamp((1.75 - k.x - k.vx * (moto ? .45 : .12)) * 2 / v.side, -1, 1) }), wet, k => { n++; ay = Math.max(ay, Math.abs(k.ay)); lean = Math.max(lean, Math.abs(k.lean || 0)); if (n * H < .4) counter = Math.min(counter, k.steer); over = Math.max(over, k.x - 1.75); if (!when && k.x > 1.25) when = n * H; }); return { lean: lean * 57.3, counter, over, when, ay: ay / G, end: q.x }; };
+    for (const u of [14, top * .6, top]) { const a = change(u, 0), b = change(u, 1); if (u == top) say.push('lane change ' + a.when.toFixed(1) + ' s, wet ' + b.when.toFixed(1) + ' s'); for (const q of [a, b]) assert(q.when && q.when < 2.4 && q.over < 1.3 && Math.abs(q.end - 1.75) < .35, ride.name + ' settles in the next lane: ' + JSON.stringify(q)); assert(a.ay < v.mu * 1.5 && b.ay < a.ay * 1.02, 'never more grip on water'); if (moto) assert(a.counter < -.002 && a.lean > 15 && a.lean < v.lean * 1.1 && b.lean < a.lean, ride.name + ' steers the other way to lean, leans less in the wet'); }
+    // no steering while it rolls at any angle: it comes back up by itself and stays on the road
+    const wild = go(put(top, 0), 20, k => ({ gas: 1, boost: true, steer: Math.sin(k.z * .01) > 0 ? 1 : -1 }), 1); assert(Math.abs(wild.x) <= EDGE && Math.abs(wild.Z) < .15, 'wild steering stays between the barriers'); const into = put(top, EDGE - 1.5), before = into.u; go(into, .5, { steer: 1 }); assert(into.u <= before + .01, 'the barrier never adds speed');
+    const sig = [dry, rain, t].map(n => n.toFixed(2)).join(); assert(!seen.has(sig), ride.name + ' is not a copy'); seen.add(sig); console.log(say.join(', '));
+  }
+  // crashes: momentum stays, energy only gets less, from every side and with every mass
+  const die = box.Stage3.dice(9), energy = (...l) => l.reduce((s, q) => s + q.m * (q.vx ** 2 + q.vz ** 2) / 2, 0), sum = (k, ...l) => l.reduce((s, q) => s + q.m * q[k], 0);
+  for (let i = 0; i < 3000; i++) { const one = () => ({ x: die() * 3, z: die() * 5, vx: die() * 20 - 10, vz: die() * 130, m: 200 + die() * 12000, w: 1 + die() * 1.5, len: 2 + die() * 9 }), a = one(), b = one(), e = energy(a, b), px = sum('vx', a, b), pz = sum('vz', a, b); impact(a, b); assert(energy(a, b) <= e * 1.000001, 'a crash adds no energy'); assert(Math.abs(sum('vx', a, b) - px) < 1e-3 * (1 + Math.abs(px)) && Math.abs(sum('vz', a, b) - pz) < 1e-3 * (1 + Math.abs(pz)), 'momentum stays'); let was = energy(a, b); for (let n = 0; n < 200; n++) { slideOn(a, H); slideOn(b, H); const now = energy(a, b); assert(now <= was + 1e-6); was = now; } }
+}
+{
+  // The run does not depend on the frame rate, and nothing drives through a car at the highest speed.
+  box.S = {}; box.boom = box.whoosh = box.drive = () => { }; const quiet = new Proxy({}, { get: () => () => { } }), key = k => a => a.keys[k]; Object.assign(box.GameKit, { left: key('a'), right: key('d'), up: key('w'), down: key('s'), any: l => l[box.Math.random() * l.length | 0] });
+  const cat = read('cosmetics/catalog.js'), shop = k => { const i = cat.indexOf(k + ': [[') + k.length + 2; return vm.runInNewContext('(' + cat.slice(i, cat.indexOf('}))', i) + 3) + ')'); }; box.Cosmetics = { vehicles: { CARS: shop('CARS'), BIKES: shop('BIKES') } }; box.GameKit.sfx = quiet; const real = Math.random;
+  const run = (moto, id, fps, time, each) => { box.Math.random = box.Stage3.dice(4); box.S[moto ? 'bike' : 'car'] = id; const a = { d: 1, keys: { w: true }, sc: 0, score(n) { this.sc = n; }, finish() { this.over = true; } }, s = box.Highway.rules(a, moto, {}, { weather: 'clear' }); for (let i = 0; i < time * fps && !a.over; i++) { each?.(s, a, i / fps); s.step(1 / fps); } return { a, s }; };
+  try {
+    for (const moto of [false, true]) { const L = [30, 60, 144, 240].map(fps => { const { a, s } = run(moto, moto ? 'b2' : 'sport', fps, 6, (s, a, t) => { s.cars.length = 0; a.keys.d = t > 1.99 && t < 2.99; }); return [s.me.z, s.me.x]; }); console.log(moto ? 'Moto Rush' : 'Highway Rush', '6 s at 30, 60, 144 and 240 pictures a second:', L.map(l => l.map(n => n.toFixed(2)).join('/')).join(' ')); for (const l of L) assert(Math.abs(l[0] - L[1][0]) < 2.5 && Math.abs(l[1] - L[1][1]) < .05, 'the same drive at every frame rate'); }
+    for (const [moto, id] of [[false, 'chiron'], [true, 'b3']]) { const { a, s } = run(moto, id, 10, 20, s => { s.me.u = Math.max(s.me.u, 125); s.cars.length = Math.min(s.cars.length, 1); if (s.cars[0]) { s.cars[0].x = s.me.x; s.cars[0].to = s.me.x / 7; } }); assert(a.over && s.wreck, 'at 450 km/h and 10 pictures a second the car ahead is still hit'); }
+  } finally { box.Math.random = real; }
+}
+
+{
+  // The engine you hear must be the engine that drives: same red line, idle and gears. And its sound must never clip or break.
+  const P = {}, rules = box.Highway, drive = new Function('document', read('sound/engine.js') + ';return drive')({ currentScript: { src: 'engine.js' } }), sr = 24000;
+  vm.runInNewContext(read('sound/engine-worklet.js'), { sampleRate: sr, AudioWorkletProcessor: class { constructor() { this.port = {}; } }, registerProcessor: (n, c) => P.c = c });
+  for (const [id, v] of Object.entries({ ...rules.CARS, ...rules.BIKES })) {
+    const e = drive.engineOf({ id }); for (const k of ['red', 'idle', 'gears']) assert.deepEqual([...[e[k]].flat()], [...[v[k]].flat()], id + ': ' + k + ' differs between sound/engine.js and highway-rules.js');
+    const p = new P.c({ processorOptions: e }); let peak = 0, sum = 0; for (let n = 0; n < 190; n++) { const out = [0, 1].map(() => [new Float32Array(128), new Float32Array(128)]); p.process([], out, { rpm: [n < 90 ? e.red : e.idle], load: [n < 90 ? 1 : .06], speed: [1], skid: [0], wet: [1], gain: [.8] }); for (const o of out) for (const x of o[0]) { assert(Number.isFinite(x), id + ': broken sound'); peak = Math.max(peak, Math.abs(x)); sum += x * x; } }
+    assert(peak < 1 && sum > .1, id + ': too loud or silent, ' + peak);
+    // starter motor, a gear change and the loudest backfire on top of full throttle
+    p.port.onmessage({ data: { key: .1 } }); let bang = 0; for (let n = 0; n < 150; n++) { if (n == 60) { p.port.onmessage({ data: { shift: 1 } }); p.port.onmessage({ data: { bang: 1.7 } }); } const out = [0, 1].map(() => [new Float32Array(128), new Float32Array(128)]); p.process([], out, { rpm: [e.red * 1.03], load: [n < 30 ? .06 : 1], speed: [1], skid: [0], wet: [0], gain: [.8] }); for (const x of out[0][0]) { assert(Number.isFinite(x), id + ': broken sound'); bang = Math.max(bang, Math.abs(x)); } } assert(bang < 1.2, id + ': backfire too loud, ' + bang);
+  }
+  // backfire follows the gas pedal, and only where the vehicle has it. The echo depends on the walls
+  {
+    let time = 0; const ac = { currentTime: 0, audioWorklet: { addModule: () => Promise.reject() } }, d = new Function('document', 'audio', 'ac', 'performance', 'S', read('sound/engine.js') + ';return drive')({ currentScript: { src: 'engine.js' } }, () => { }, ac, { now: () => time }, { vol: 100 });
+    const bangs = id => { let n = 0; for (let i = 0; i < 4800; i++) { time += 16; const gas = i % 120 < 80; d({ id, top: 32, acc: 17 }, 0, 20, 32, gas, 0, { rev: .9, load: gas ? 1 : .05, gear: 2, skid: 0 }); n += d.flames().length; } return n; }, l = ['starter', 'chiron', 'sport'].map(bangs);
+    console.log('backfires in 40 times off the gas: sedan, Chiron, Aventador', l.join(' ')); assert(!l[0] && l[1] && l[2] > l[1] * 1.3, 'each vehicle backfires in its own way: ' + l);
+    const T = ['tile', 'concrete', 'old', 'rock'].map(walls => d.ring({ w: 17.35, h: 6.9, walls })); assert(T.every((t, i) => t > .5 && t < 4 && (!i || t < T[i - 1])) && d.ring({ w: 30, h: 12, walls: 'tile' }) > T[0], 'hard walls and a large tunnel ring longer'); console.log('tunnels ring for', T.map(t => t.toFixed(1) + ' s').join(' '));
+  }
+}
+{
   // Games are downloaded on demand: each file a game needs must exist, and no game file may be left out.
   const kit = read('games/kit.js'), files = Object.keys(vm.runInNewContext('(' + kit.slice(kit.indexOf('{', kit.indexOf('Games.FILES =')), kit.indexOf('};', kit.indexOf('Games.FILES =')) + 1) + ')')).map(f => f.split('?')[0]);
+  // a setting that is missing from the save list in index.html is gone after a reload
+  const saved = read('index.html').match(/const KEY='recess\.v1',base=\{.*/)[0], used = new Set([...read('settings.js').matchAll(/\bS\.(\w+) = /g), ...read('settings.js').matchAll(/\['(vol\w+)'/g)].map(m => m[1])); for (const s of used) assert(saved.includes(s + ':'), 'the setting ' + s + ' is not saved');
+  // the effects of the highway games: every graphics level has a value for each, and what a player saved wrongly is ignored
+  const fx = {}; vm.runInNewContext(read('settings.js').match(/const RX = \[[\s\S]*?\nconst rx = .*/)[0].replace(/const (RX_SET|RX|rx) =/g, '$1 =').replace(', RX_SET =', '; RX_SET ='), Object.assign(fx, { S: { gfx: 'low', rx: { ao: 3, sky: 9, water: 'x' } } })); for (const g of ['low', 'medium', 'high', 'ultra']) assert(fx.RX_SET[g].length == fx.RX.length && Object.values(fx.rx(g)).every(v => v >= 0 && v <= 3)); assert(fx.rx().ao == 3 && fx.rx().sky == 1 && fx.rx().water == 1 && fx.rx('low').blur == 0, 'effects: by hand or from the level');
   const rest = ['kit.js', 'list.js', 'next.js', 'preview.js']; assert.deepEqual([...files].sort(), fs.readdirSync(path.join(root, 'games')).filter(f => f.endsWith('.js') && !rest.includes(f)).sort());
 }
