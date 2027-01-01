@@ -58,7 +58,7 @@ Object.assign(Cosmetics, (() => {
   }
 
   const vehicles = {
-    CARS: [['starter', 'Rusty Hatch', 0, 4.2, 1.5, '#8fa0b8'], ['coupe', 'Street Coupe', 400, 6, 2.5, '#3ee6b0'], ['muscle', 'Muscle V8', 1200, 7.5, 3.3, '#ffa42e'], ['sport', 'Neon Supercar', 3500, 9.5, 4.5, '#ff3d68'], ['chiron', 'Bugatti Chiron', 10000, 15, 7, '#1f5bff']].map(([id, name, price, top, acc, color], shape) => ({ id, name, price, top, acc, color, shape, kind: 'car' })),
+    CARS: [['starter', 'Luxury Sedan', 0, 4.2, 1.5, '#a39c78'], ['coupe', 'Sport Coupe', 400, 6, 2.5, '#b3161c'], ['muscle', 'Porsche 911 GT3 RS', 1200, 7.5, 3.3, '#e6e9ec'], ['sport', 'Lamborghini Aventador SVJ', 3500, 9.5, 4.5, '#8a1fff'], ['chiron', 'Bugatti Chiron', 10000, 15, 7, '#2f8fff']].map(([id, name, price, top, acc, color], shape) => ({ id, name, price, top, acc, color, shape, kind: 'car' })),
     BIKES: [['b0', 'City 125', 0, 4.6, 2, '#8fa0b8'], ['b1', 'Street Fighter', 800, 7, 3.2, '#3ee6b0'], ['b2', 'Sport R', 2500, 9.5, 4.6, '#ff3d68'], ['b3', 'Hyperbike X', 7000, 13.5, 6.8, '#7b4dff']].map(([id, name, price, top, acc, color], shape) => ({ id, name, price, top, acc, color, shape, bike: 1, kind: 'bike' }))
   };
 

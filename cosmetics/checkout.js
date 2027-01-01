@@ -21,7 +21,7 @@ function buyRow(to, i, again) {
 }
 const timed = (to, i) => { if (i.ev) { const t = el('span', to, 'Limited time'); t.className = 'timed'; } };
 function goodsArt(to, it, now) {
-  const art = el('div', to); art.className = 'art'; if (it.slot) picture(art, Cosmetics.solo(it), Cosmetics.crop(it), now); else if (it.top) { const c = el('canvas', art); c.width = 200; c.height = 160; drawRide(c.getContext('2d'), 100, 150, 1.15, it); } else { const p = el('span', art); p.className = 'pic flat'; p.innerHTML = plaque(it); } if (it.r == 5 && !it.top) Aura.wrap(art, it); return art;
+  const art = el('div', to); art.className = 'art'; if (it.slot) picture(art, Cosmetics.solo(it), Cosmetics.crop(it), now); else if (it.top) { const c = el('img', art); c.src = 'previews/rides/' + it.id + '.webp?v=1'; c.alt = ''; c.loading = 'lazy'; } else { const p = el('span', art); p.className = 'pic flat'; p.innerHTML = plaque(it); } if (it.r == 5 && !it.top) Aura.wrap(art, it); return art;
 }
 /* The purchase window: what, how rare, which currency, the exact price, what you have and what stays. With too little of one currency it says so and offers the other one, if that is enough. */
 function checkout(i, k, again) {

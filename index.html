@@ -85,7 +85,7 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 .tiles button.card{height:100px;padding:0;background:none;box-shadow:none;perspective:500px}.card span{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s}.card.up span{transform:rotateY(180deg)}
 .card i,.card em{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;box-shadow:0 4px 10px #0007}.card i{border:5px solid #fff;background:repeating-linear-gradient(45deg,#b3122e 0 6px,#e0334f 6px 12px)}.card em{background:#fff;color:#111;display:grid;place-items:center;font-size:2.4rem;font-style:normal;transform:rotateY(180deg)}.card.got em{box-shadow:0 0 0 4px #2fd07f,0 0 22px #2fd07f;animation:gotit .6s}@keyframes gotit{50%{scale:1.14}}
 .tiles.sm.c4{gap:6px;padding:10px;background:#1557d6;border-radius:14px;box-shadow:0 8px 0 #0b347f}.tiles.sm.c4 button{border-radius:50%;background:#0a1233;box-shadow:inset 0 3px 6px #000a}.tiles.sm.c4 button.win{outline:3px solid #fff;animation:flash 1s 2}
-.art{display:flex;justify-content:center;padding:6px}.art>svg{width:130px!important;border-radius:12px}.art>b{font-size:4rem}.art>canvas{max-width:200px}
+.art{display:flex;justify-content:center;padding:6px}.art>svg{width:130px!important;border-radius:12px}.art>b{font-size:4rem}.art>canvas{max-width:200px}.credits{font-size:.8rem;opacity:.75;margin-top:18px}.art>img{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:12px}
 .most{list-style:none;padding:0}.most li{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:10px 14px;margin:8px 0}.most span{margin-right:auto}.lite .card span{transition:none}@media(prefers-reduced-motion:reduce){.card span{transition:none}.card.got em{animation:none}}
 .rar{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.7rem;font-weight:700;background:var(--c);color:#0c0824}.rar.r5{background:linear-gradient(90deg,#ffd34d,#ff4fd8,#3ee6ff,#ffd34d);background-size:200%}
 .cab.r3,.cab.r4{box-shadow:0 0 22px color-mix(in srgb,var(--c) 55%,transparent);border-color:var(--c)}.cab.r5{border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,#ffd34d,#ff4fd8,#3ee6ff) border-box;box-shadow:0 0 30px #ff8a5c55}
@@ -165,7 +165,7 @@ button:active:not(:disabled){transform:scale(.97)}
 @keyframes notein{from{opacity:0;transform:translateX(110%)}}[data-gfx=low] .note{animation:fadein .15s}[data-gfx=low] .note.out{transform:none}
 .notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid #ffffff1a}.notice.new{border-left:4px solid var(--a)}.notice span{margin-right:auto}.notice i{font-style:normal}
 .fresh-games{margin:0 0 26px;padding:20px 22px 14px;border-radius:24px;border:1px solid color-mix(in srgb,var(--a) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--a) 20%,var(--card)),var(--card) 70%)}.fresh-games h2{margin:0;font-size:clamp(1.7rem,4vw,2.4rem)}.fresh-games .sub{margin:4px 0 12px}.fresh-games .shelf{grid-auto-columns:minmax(250px,290px)}.fresh-games .cab{position:relative}.fresh-games .cab::after{content:"New";position:absolute;z-index:3;top:10px;left:10px;padding:3px 12px;border-radius:99px;background:#ffd34d;color:#241500;font-weight:700;font-size:.82rem}@media(max-width:600px){.fresh-games{padding:16px 14px 8px}.fresh-games .shelf{grid-auto-columns:minmax(210px,78%)}}
-</style><link rel="stylesheet" href="motion.css?v=7"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=11"><link rel="stylesheet" href="games/games.css?v=4"><link rel="stylesheet" href="menu.css?v=5"><link rel="stylesheet" href="wallet.css?v=6"><link rel="stylesheet" href="settings.css?v=2"><link rel="stylesheet" href="online/online.css?v=18"><link rel="stylesheet" href="online/updates.css?v=1"><link rel="stylesheet" href="achievements/achievements.css?v=2"><link rel="stylesheet" href="seasons/seasons.css?v=2"></head><body>
+</style><link rel="stylesheet" href="motion.css?v=7"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=11"><link rel="stylesheet" href="games/games.css?v=5"><link rel="stylesheet" href="menu.css?v=5"><link rel="stylesheet" href="wallet.css?v=6"><link rel="stylesheet" href="settings.css?v=2"><link rel="stylesheet" href="online/online.css?v=18"><link rel="stylesheet" href="online/updates.css?v=1"><link rel="stylesheet" href="achievements/achievements.css?v=2"><link rel="stylesheet" href="seasons/seasons.css?v=2"></head><body>
 <header><span id="lv"></span><div class="brand"><div class="brand-mark"><img class="brand-logo" src="arcadium-logo.svg" alt="ARCADIUM" width="357" height="126"></div><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="updates">Updates</button><button data-v="report">Report</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -193,15 +193,15 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="cosmetics/new-world.js?v=1"></script>
 <script src="cosmetics/xmas.js?v=1"></script>
 <script src="cosmetics/emperor.js?v=1"></script>
-<script src="cosmetics/catalog.js?v=9"></script><script src="cosmetics/crops.js?v=1"></script>
+<script src="cosmetics/catalog.js?v=10"></script><script src="cosmetics/crops.js?v=1"></script>
 <script src="cosmetics/shop.js?v=21"></script>
 <script src="cosmetics/packs.js?v=3"></script>
-<script src="cosmetics/checkout.js?v=2"></script>
+<script src="cosmetics/checkout.js?v=3"></script>
 <script src="cosmetics/rewards.js?v=11"></script><script src="cosmetics/market.js?v=1"></script>
 <script src="cosmetics/pass.js?v=9"></script>
-<script src="sound/engine.js?v=1"></script>
+<script src="sound/engine.js?v=2"></script>
 <script src="sound/music.js?v=1"></script>
-<script src="settings.js?v=4"></script>
+<script src="settings.js?v=5"></script>
 <script src="online/systems.js?v=2"></script>
 <script src="online/core.js?v=22"></script>
 <script src="online/flair.js?v=3"></script>
@@ -214,18 +214,18 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="online/events.js?v=3"></script>
 <script src="online/security.js?v=3"></script>
 <script src="online/account.js?v=2"></script>
-<script src="games/kit.js?v=5"></script>
+<script src="games/kit.js?v=6"></script>
 <script src="games/list.js?v=1"></script>
 <script src="games/next.js?v=3"></script>
 <script src="online/duel.js?v=4"></script>
 <script src="achievements/list.js?v=1"></script>
 <script src="achievements/achievements.js?v=1"></script>
-<script src="games/preview.js?v=4"></script>
+<script src="games/preview.js?v=5"></script>
 <script>
 /* Thousands are separated by commas everywhere, whatever language the browser is set to. */
 {const plain=Number.prototype.toLocaleString;Number.prototype.toLocaleString=function(l='en-US',o){return plain.call(this,l,o)}}
 const $=s=>document.querySelector(s),R=n=>Math.floor(Math.random()*n);
-const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,cl:[],prem:false,at:0,uid:'',musicOn:false,musicGame:false,volMusic:50,volUi:50,notes:[],seen:[],off:{},calm:false,noSeason:false,dnd:false,achShow:'full',achSound:true,gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},fits:[],fit:'',kn:[],kn0:false,dd:'',ds:0,title:'',own:[],dup:{},rcp:[],log:[],mute:false,share:false,friends:[],vol:50,looks:{},fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
+const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,cl:[],prem:false,at:0,uid:'',musicOn:false,musicGame:false,volMusic:50,volUi:50,volEngine:100,volRoad:100,volEnv:100,volFx:100,lookSpeed:100,lookMax:150,spatial:true,soundQ:'',rx:{},notes:[],seen:[],off:{},calm:false,noSeason:false,dnd:false,achShow:'full',achSound:true,gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},fits:[],fit:'',kn:[],kn0:false,dd:'',ds:0,title:'',own:[],dup:{},rcp:[],log:[],mute:false,share:false,friends:[],vol:50,looks:{},fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
 let S={...base};try{const d=JSON.parse(localStorage.getItem(KEY));for(const k in base)if(d&&typeof d[k]==typeof base[k]&&Array.isArray(d[k])==Array.isArray(base[k]))S[k]=d[k]}catch(e){}
 var cloud,cloudTimer,cloudWarned;
 const save=()=>{S.at=Date.now();S.fit=Flair.named();Wallet.dress();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(push,3000)}};
@@ -321,7 +321,7 @@ const el=(tag,parent,text='')=>{const e=document.createElement(tag);e.textConten
 const HARD={snake:400,bricks:400,blast:600,traffic:500,draw:250,memory:760,mole:350,react:1900,flap:250,runner:700,aim:450,color:350,mines:850,slide:850,echo:240,carhw:6000,motohw:6000};
 const daily=()=>{const u=new Date(serverNow()),d=new Date(+u+u.getTimezoneOffset()*6e4).toDateString()/* the UTC date, like the server */,n=[...d].reduce((s,c)=>s+c.charCodeAt(0),0),P=G.filter(g=>HARD[g.id]),g=P[n%P.length];return{d,g,goal:HARD[g.id]}};
 let stop=()=>{},cat='All',q='';
-function hud(){$('header>[data-v=rewards]').dataset.n=claimable()||'';$('#mute').classList.toggle('off',S.mute);$('#mute').lastChild.textContent=S.mute?'Muted':'Sound';$('#mute').setAttribute('aria-label',S.mute?'Turn sound on':'Turn sound off');if($('#muteAll')){$('#muteAll').checked=S.mute;document.dispatchEvent(new Event('song'))}document.documentElement.dataset.look=S.look;if(!GFX[S.gfx]){S.gfx=S.lite?'low':'high';save()}S.lite=S.gfx=='low';document.documentElement.classList.toggle('lite',S.lite);document.documentElement.dataset.gfx=S.gfx;Motion.setQuality(GFX[S.gfx]);Motion.prefs({...S.off,...Systems.fx()},S.calm);const party=Season.apply();document.documentElement.dataset.site=party?'':S.site;Themes.set(party?'':S.site);badge();Wallet.draw()}
+function hud(){$('header>[data-v=rewards]').dataset.n=claimable()||'';$('#mute').classList.toggle('off',S.mute);$('#mute').lastChild.textContent=S.mute?'Muted':'Sound';$('#mute').setAttribute('aria-label',S.mute?'Turn sound on':'Turn sound off');if($('#muteAll')){$('#muteAll').checked=S.mute;document.dispatchEvent(new Event('song'))}document.documentElement.dataset.look=S.look;if(!GFX[S.gfx]){S.gfx=S.lite?'low':fitGfx();save()}S.lite=S.gfx=='low';document.documentElement.classList.toggle('lite',S.lite);document.documentElement.dataset.gfx=S.gfx;Motion.setQuality(GFX[S.gfx]);Motion.prefs({...S.off,...Systems.fx()},S.calm);const party=Season.apply();document.documentElement.dataset.site=party?'':S.site;Themes.set(party?'':S.site);badge();Wallet.draw()}
 
 // New games go in front of this list.
 const NEWEST=['kart','climb','marbles','fishing','pipes','word','bowling','hoopm','stack','ringtoss','blocks','trivia','pool','chess','maze','ghosts','hoops','golf','hockey','soccer','buzzer','typing','redlight','sudoku','sort','spot','wordsearch'];
@@ -447,6 +447,9 @@ function capFrames(){cancelAnimationFrame(driver);clearTimeout(rest);const all=(
 /* between two steps nothing is asked of the browser, so a fast screen does not redo its work 200 times a second */const ask=()=>driver=requestAnimationFrame(tick),tick=now=>{const gap=now-last;if(gap<every-2)return ask();last=now;rest=setTimeout(ask,quick?every-4:list.length?46:200);if(document.hidden)return;
 if((scan-=gap)<=0){scan=200;for(const a of held)if(!a.effect?.target?.isConnected){a.cancel();held.delete(a)}/* a paused animation would keep the whole page it was on in memory */list=document.documentElement.classList.contains('cine-on')?[]:all().filter(a=>{const t=a.effect?.target;return (t?.closest?.('svg')?!free||small(t):!free&&a.animationName=='sway')&&a.effect.getComputedTiming().iterations==Infinity&&!t.closest('.offscreen,.closet button:not(:hover):not(.sel):not(:focus-visible),.pk-top button:not(:hover):not(:focus-visible),.pt-tile:not(:hover):not(.sel),.rank')});quick=false;for(const a of list){a.small=small(a.effect.target);quick||=!a.small}}
 for(const a of list){if(!a.capped){a.capped=true;held.add(a);a.wait=0;a.pause()}a.wait+=Math.min(gap,100);if(a.small&&a.wait<46)continue;a.currentTime=(a.currentTime||0)+a.wait;a.wait=0}};ask()}
+/* the first level for a new player, from what the browser says about the device. A level that was chosen by hand is never changed */
+function fitGfx(){const cores=navigator.hardwareConcurrency||4,memory=navigator.deviceMemory||8;let name='';try{const g=document.createElement('canvas').getContext('webgl2'),x=g.getExtension('WEBGL_debug_renderer_info');name=g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER);const can=g.getParameter(g.MAX_TEXTURE_SIZE)>=8192&&!!(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float'));g.getExtension('WEBGL_lose_context')?.loseContext();if(!can)return'low'}catch(e){return'low'}return gfxFor(name,cores,memory,innerWidth*innerHeight*(devicePixelRatio||1)**2)}
+function gfxFor(name,cores,memory,pixels=0){if(/swiftshader|llvmpipe|software|basic render/i.test(name)||cores<=2||memory<=2||cores<=4&&memory<=4||/HD Graphics [456]0[05]\b|Mali-(T|G[35]\d\b)|Adreno[^\d]*[2-5]\d\d/i.test(name))return'low';return cores<=4||memory<=4||/HD Graphics|UHD|Mali|PowerVR|Adreno[^\d]*[2-6]\d\d/i.test(name)||pixels>9e6&&/Intel|Apple M1\b|Radeon\(TM\) Graphics/i.test(name)?'medium':'high'}
 function setGfx(v){S.gfx=v;S.lite=v=='low';save();hud();capFrames()}
 /* Looks at 120 frames, then rests: asking for every frame would keep the page busy for nothing. */
 function watchPerf(){const gaps=[];let last=0,slow=0,asked=false;const tick=t=>{if(!document.hidden&&last&&t-last<500)gaps.push(t-last);last=t;
@@ -454,7 +457,7 @@ if(!screenHz&&gaps.length==40){screenHz=Math.round(1000/[...gaps].sort((a,b)=>a-
 if(gaps.length>=120){const m=[...gaps].sort((a,b)=>a-b)[60];gaps.length=last=0;setTimeout(()=>requestAnimationFrame(tick),8000);slow=1000/m<40?slow+1:0;const order=Object.keys(GFX),i=order.indexOf(S.gfx);if(slow>=2&&i>0&&!asked){asked=true;const o=el('div',document.body);o.className='perf';o.setAttribute('role','status');el('span',o,'Animations are running slowly. Try '+GFX[order[i-1]].name+' graphics?');el('button',o,'Switch').onclick=()=>{setGfx(order[i-1]);o.remove()};el('button',o,'Not now').onclick=()=>o.remove()}return}
 requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 let master,mus,busKind='sfx',gestured=false,lastUi=0,lastNote=0;
-function bus(){if(!master){master=ac.createDynamicsCompressor();master.connect(ac.destination)}return master}
+function bus(){if(!master){master=ac.createDynamicsCompressor();master.connect(ac.destination)}return busKind=='sfx'&&typeof drive=='function'&&drive.out()||master}
 function ui(fn){if(!gestured||S.mute||!S.volUi)return;busKind='ui';try{fn()}finally{busKind='sfx'}}
 const UI={tap:()=>note(620,.06,'sine',.85,0,.6),nav:()=>{note(440,.09,'sine',1.2,0,.6);note(660,.11,'sine',1,.05,.5)},wear:()=>[880,1175,1568].forEach((f,i)=>note(f,.14,'sine',1,i*.045,.45)),buy:()=>{note(988,.08,'triangle',1,0,.7);note(1319,.2,'triangle',1,.07,.7)},menu:()=>note(330,.14,'triangle',1.5,0,.6)};
 const NOTE_SOUND={achievement:[523,659,784,1047],level:[392,523,659,784,1047],arc:[988,1319],reward:[784,1047],purchase:[659,988],pack:[330,494,740],cosmetic:[740,932,1109],invite:[880,1109,880],update:[523,659,988],system:[587,440],trade:[523,659],gift:[784,988,1319],security:[440,440],friend:[523,784],info:[660]};
@@ -526,7 +529,9 @@ const equip=(it,again)=>{Ach.soon(3000);if(it.slot){if(!fits(it))setBody(bodyFor
 function offer(grid,it,again){const card=el('article',grid);card.className='cab'+(it.top?'':' r'+rarity(it));card.style.setProperty('--c',it.top?it.color:RCOL[rarity(it)]);el('h3',card,it.name);goodsArt(card,it,true);
 const row=el('div',card);el('small',row,it.top?'Top speed '+Math.round(it.top*28)+' km/h':it.market=='legend_moving'?'Animated Legendary':it.full?'Full outfit':(CATS[rackOf(it)]||'')+(bodyFor(it)?' for '+bodyFor(it)+' characters':''));if(!it.top){tag(row,it);timed(row,it)}
 if(!it.top)return getButton(row,it,again);if(it.price&&!ownsIt(it))return buyRow(row,it,again);const b=el('button',row,S[it.kind]==it.id?'Equipped':'Equip');b.className='go';b.disabled=S[it.kind]==it.id;b.onclick=()=>equip(it,again)}
-function garage(g){const app=$('#app'),moto=g.id=='motohw';app.replaceChildren();el('h2',app,g.name+' garage');el('p',app,'Balance: '+S.arc.toLocaleString()+' ARC');el('button',app,'Back to the game').onclick=()=>play(g);const grid=el('div',app);grid.className='grid';(moto?BIKES:CARS).forEach(v=>offer(grid,v,()=>garage(g)))}
+// the license of the models (CC BY 4.0) asks for this; details in models/cars/CREDITS.md
+function carCredits(to){const p=el('p',to,'3D car models, adapted for this game: '),link=(t,u)=>{const a=el('a',p,t);a.href=u;a.target='_blank';a.rel='noopener'};p.className='credits';[['Midsize luxury sedan','MaG80','midsize-luxury-sedan-dab00c8791c34b6aab2130e68de6c2cb'],['Generic Sport Coupé Car','Márcio Meireles','generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882'],['Porsche 911 Gt3 Rs','musiss','porsche-911-gt3-rs-73a595bff7d5498fa1891c4a78787d26'],['Lamborghini Aventador SVJ SDC','SDC PERFORMANCE','lamborghini-aventador-svj-sdc-free-784e4656aca649cca55d6b18740a19b2'],['Free Bugatti Chiron','ALIEEEN','free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18']].forEach(([n,by,u])=>{link(n,'https://sketchfab.com/3d-models/'+u);p.append(' by '+by+', ')});p.append('all ');link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/');p.append('.')}
+function garage(g){const app=$('#app'),moto=g.id=='motohw';app.replaceChildren();el('h2',app,g.name+' garage');el('p',app,'Balance: '+S.arc.toLocaleString()+' ARC');el('button',app,'Back to the game').onclick=()=>play(g);const grid=el('div',app);grid.className='grid';(moto?BIKES:CARS).forEach(v=>offer(grid,v,()=>garage(g)));if(!moto)carCredits(app)}
 const fullscreen=()=>document.documentElement.requestFullscreen?.().catch(()=>toast('Fullscreen is not available here'));
 let menuEl=null,menuClose=null;
 function closeMenu(){if(!menuEl)return;Motion.out(menuEl);menuEl=null;const f=menuClose;menuClose=null;f&&f()}

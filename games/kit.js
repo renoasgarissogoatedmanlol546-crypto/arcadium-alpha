@@ -113,7 +113,7 @@ window.GameKit = (() => {
 
 /* A game is downloaded the first time it is wanted: when its Play button is touched, or when it starts. file?version: the games in it. Raise the version when the file changes. */
 Games.FILES = {
-  'arcade.js?v=1': 'snake bricks blast flap runner', 'racing.js?v=2': 'traffic carhw motohw', 'puzzle.js?v=3': 'memory mines slide', 'skill.js?v=2': 'mole react aim color echo', 'board.js?v=2': 'ttt four draw', 'online.js?v=1': 'ttt four memory draw', 'pong.js?v=1': 'pong',
+  'arcade.js?v=1': 'snake bricks blast flap runner', 'racing.js?v=3': 'traffic', 'highway-rules.js?v=1': 'carhw motohw', 'highway-models.js?v=1': 'carhw motohw', 'highway-places.js?v=1': 'carhw motohw', 'highway-world.js?v=1': 'carhw motohw', 'highway.js?v=1': 'carhw motohw', 'puzzle.js?v=3': 'memory mines slide', 'skill.js?v=2': 'mole react aim color echo', 'board.js?v=2': 'ttt four draw', 'online.js?v=1': 'ttt four memory draw', 'pong.js?v=1': 'pong',
   'quiz.js?v=2': 'trivia buzzer typing', 'logic.js?v=1': 'sudoku wordsearch spot sort', 'chase.js?v=1': 'redlight ghosts maze', 'sports.js?v=1': 'hockey hoops soccer golf', 'pool.js?v=1': 'pool', 'chess.js?v=1': 'chess',
   'stage.js?v=2': 'bowling hoopm stack ringtoss blocks word climb pipes fishing marbles kart', 'bowling.js?v=1': 'bowling', 'hoopm.js?v=1': 'hoopm', 'stack.js?v=1': 'stack', 'ringtoss.js?v=1': 'ringtoss', 'blocks.js?v=1': 'blocks', 'words.js?v=1': 'word',
   'climb.js?v=1': 'climb', 'pipes.js?v=1': 'pipes', 'fishing.js?v=1': 'fishing', 'marbles.js?v=1': 'marbles', 'kart-rules.js?v=1': 'kart', 'kart.js?v=1': 'kart',

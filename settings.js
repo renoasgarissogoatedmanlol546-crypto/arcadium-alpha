@@ -34,10 +34,21 @@ function themeRoom(box) {
   const todo = cards.filter(x => x.t.live), one = () => { if (!box.isConnected || !todo.length || !art) return; const i = todo.findIndex(x => paint(x, 40)); if (i >= 0) todo.splice(i, 1)[0].b.classList.add('drawn'); setTimeout(one, i < 0 ? 60 : 16); }; todo.forEach(x => art?.ready(x.t.id)); setTimeout(one, 60);
 }
 
+/* The effects of Highway Rush and Moto Rush, each from 0 (off) to 3 (high). RX_SET: what the four graphics levels use; S.rx holds what the player set by hand. highway-world.js reads rx() when a run starts. */
+const RX = [ // key, name, what it does, name of the lowest step where it is not simply off
+  ['sky', 'Atmospheric scattering', 'Color of the sky, haze and distant hills.'], ['smoke', 'Volumetric smoke', 'Tires, exhaust, steam and dust.'], ['leaf', 'Foliage', 'Trees, bushes and grass.', 'Simple'], ['water', 'Water', 'Waves, foam and reflections.', 'Simple'], ['paint', 'Materials', 'How rough or shiny surfaces are, and what paint reflects.', 'Simple'],
+  ['glow', 'Light through leaves', 'Leaves and grass light up against the sun.'], ['rays', 'Volumetric light', 'Sun shafts and cones of light under lamps.'], ['ao', 'Ambient occlusion', 'Soft shadows where things meet.'], ['blur', 'Motion blur', 'Grows with your speed. Your own vehicle stays sharp.'],
+], RX_SET = { low: [1, 1, 0, 1, 1, 1, 0, 0, 0], medium: [2, 2, 1, 2, 1, 2, 1, 1, 1], high: [2, 2, 2, 2, 2, 2, 2, 2, 2], ultra: [3, 3, 3, 3, 3, 3, 3, 3, 3] };
+const rx = (gfx = S.gfx) => Object.fromEntries(RX.map(([k], i) => [k, [0, 1, 2, 3].includes(S.rx?.[k]) ? S.rx[k] : (RX_SET[gfx] || RX_SET.high)[i]]));
+
 function gfxRoom(box) {
   const p = el('section', box); p.className = 'panel set-panel'; el('h3', p, 'Graphics quality'); const row = el('div', p); row.className = 'set-levels'; const keys = Object.keys(GFX);
-  keys.forEach((k, i) => { const b = el('button', row), bars = el('span', b); bars.className = 'bars'; bars.setAttribute('aria-hidden', 'true'); keys.forEach((_, j) => el('i', bars).className = j <= i ? 'lit' : ''); el('b', b, GFX[k].name); el('small', b, GFX[k].text); b.setAttribute('aria-pressed', k == S.gfx); b.onclick = () => { setGfx(k); [...row.children].forEach((c, j) => c.setAttribute('aria-pressed', keys[j] == k)); }; });
+  keys.forEach((k, i) => { const b = el('button', row), bars = el('span', b); bars.className = 'bars'; bars.setAttribute('aria-hidden', 'true'); keys.forEach((_, j) => el('i', bars).className = j <= i ? 'lit' : ''); el('b', b, GFX[k].name); el('small', b, GFX[k].text); b.setAttribute('aria-pressed', k == S.gfx); b.onclick = () => { setGfx(k); [...row.children].forEach((c, j) => c.setAttribute('aria-pressed', keys[j] == k)); autos.forEach(a => a.show()); }; });
   if (Motion.calm()) el('p', p, (Motion.device ? 'Your device asks for reduced motion' : 'Reduced Motion is on') + ', so animations stay minimal at every level.').className = 'set-hint';
+  const e = el('section', box); e.className = 'panel set-panel'; el('h3', e, 'Highway Rush and Moto Rush'); el('p', e, 'Auto follows the graphics quality above. Changes start with your next run.').className = 'set-hint'; const LEVEL = ['Off', 'Low', 'Medium', 'High'], autos = [];
+  const draw = () => { rows.replaceChildren(); autos.length = 0; for (const [k, t, hint, off] of RX) autos.push(fader(rows, t, hint, S.rx?.[k] >= 0 ? S.rx[k] + 1 : 0, 4, v => (v ? '' : 'Auto: ') + ((v ? v - 1 : rx()[k]) ? LEVEL[v ? v - 1 : rx()[k]] : off || 'Off'), v => { S.rx = { ...S.rx }; if (v) S.rx[k] = v - 1; else delete S.rx[k]; }, save)); }, rows = el('div', e); draw();
+  const all = el('button', e, 'Set all to Auto'); all.onclick = () => { S.rx = {}; save(); draw(); };
+  fader(e, 'Look around: speed', 'Hold the right mouse button and move the mouse.', S.lookSpeed ?? 100, 200, v => v + '%', v => { S.lookSpeed = v; }, save); fader(e, 'Look around: how far', '', S.lookMax ?? 150, 180, v => v + '°', v => { S.lookMax = v; }, save);
   const f = el('section', box); f.className = 'panel set-panel'; el('h3', f, 'Frame rate'); const last = FPS_STEPS.length - 1, allowed = v => !v || !hz || v <= hz * 1.05;
   const at = Math.max(0, FPS_STEPS.indexOf(S.fps)), fd = fader(f, 'Limit in games', 'Lower saves battery.', at, last, i => FPS_STEPS[i] ? FPS_STEPS[i] + ' FPS' : 'No limit', (i, r) => { if (!allowed(FPS_STEPS[i])) { const top = FPS_STEPS.findLastIndex(v => v && allowed(v)); r.value = i > (top + last) / 2 ? last : top; } S.fps = FPS_STEPS[r.value]; }, () => save());
   const info = el('p', f, 'Checking your screen…'); info.className = 'set-hint'; info.id = 'hz'; rocker(f, 'Show FPS during games', '', S.showFps, v => { S.showFps = v; save(); });
@@ -51,6 +62,8 @@ function soundRoom(box) {
   rocker(m, 'Play music in the menus', 'Three songs in turn. It stops while you play a game.', S.musicOn, v => { S.musicOn = v; save(); show(); });
   const x = el('section', box); x.className = 'panel set-panel'; el('h3', x, 'Volume');
   for (const [k, t, hint] of [['volMusic', 'Music', ''], ['vol', 'Games', 'Effects and engines'], ['volUi', 'Buttons and menus', '']]) fader(x, t, hint, S[k], 100, v => v + '%', v => { S[k] = v; if (k == 'volMusic') show(); }, () => { save(); k == 'volUi' ? ui(UI.wear) : k == 'vol' && beep(500); });
+  const r = el('section', box); r.className = 'panel set-panel'; el('h3', r, 'Driving games'); for (const [k, t, hint] of [['volEngine', 'Engine', ''], ['volRoad', 'Tires, road and wind', ''], ['volEnv', 'Traffic and rain', ''], ['volFx', 'Crashes and pickups', '']]) fader(r, t, hint, S[k] ?? 100, 100, v => v + '%', v => { S[k] = v; }, save);
+  rocker(r, 'Sound from the left and right', 'You hear on which side a car passes. Best with headphones.', S.spatial !== false, v => { S.spatial = v; save(); }); rocker(r, 'Light sound', 'Shorter tunnel echo and fewer cars you can hear. For slower devices.', S.soundQ == 'light', v => { S.soundQ = v ? 'light' : ''; save(); });
   rocker(x, 'Mute all sound', '', S.mute, v => { S.mute = v; save(); hud(); show(); }).id = 'muteAll'; show();
 }
 
