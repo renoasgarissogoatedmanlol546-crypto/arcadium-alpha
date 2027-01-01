@@ -18,7 +18,7 @@ function pass(from, track, lvl) {
 
   /* top: level, progress, claim everything */
   const top = el('section', app); top.className = 'panel pt-top'; const done = lv >= max, pct = done ? 100 : (S.xp - xpFor(lv)) / (xpFor(lv + 1) - xpFor(lv)) * 100;
-  const ring = el('div', top); ring.className = 'pt-ring'; ring.style.setProperty('--p', pct + '%'); el('b', ring, lv); el('small', ring, 'LEVEL'); const head = el('div', top); head.className = 'pt-head'; el('h2', head, 'Arcadium Pass');
+  const ring = el('div', top); ring.className = 'pt-ring'; ring.style.setProperty('--p', pct + '%'); levelNo(ring, lv); el('small', ring, 'LEVEL'); const head = el('div', top); head.className = 'pt-head'; el('h2', head, 'Arcadium Pass');
   el('p', head, done ? 'You finished the pass!' : (xpFor(lv + 1) - S.xp).toLocaleString() + ' XP to level ' + (lv + 1) + '. Every game you finish gives XP.'); const bar = el('div', head); bar.className = 'bar pt-bar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Progress to the next level'); bar.setAttribute('aria-valuenow', Math.round(pct)); el('i', bar).style.width = pct + '%';
   el('p', head, 'Level ' + lv + ' of ' + max.toLocaleString() + ' · Free track ' + (lv / max * 100).toFixed(1) + '% · Premium ' + (S.prem ? 'active' : 'not owned')).className = 'sub';
   const claimAll = el('button', head, ready ? 'Claim all ' + ready + ' rewards (' + readyArc.toLocaleString() + ' ARC)' : 'Nothing to claim right now'); claimAll.id = 'claimAll'; claimAll.className = 'go'; claimAll.disabled = !ready; claimAll.onclick = () => claim('all', null, claimAll);

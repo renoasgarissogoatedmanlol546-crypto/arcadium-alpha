@@ -5,6 +5,10 @@ const copiesOf = i => hasIt(i) ? 1 + (S.dup[Cosmetics.key(i)] || 0) : 0;
 const copyTag = (to, i) => { const n = copiesOf(i); if (n < 2) return; const t = el('b', to, '×' + n.toLocaleString()); t.className = 'copies'; t.title = n + ' copies'; t.setAttribute('aria-label', n + ' copies'); };
 
 /* ---------- packs ---------- */
+// The chance of a duplicate, as the server counts it (pack_pool): the more of the pack a player owns, the higher. The owner sets [highest chance in percent, curve] per rarity.
+let PACK_ODDS = [[80, 1], [78, 1.1], [75, 1.2], [72, 1.3], [68, 1.4], [65, 1.5]];
+const dupChance = (r, had, n, [most, curve] = PACK_ODDS[r]) => !had ? 0 : had == n ? 1 : most / 100 * (had / n) ** curve;
+const percent = x => x > 0 && x < .01 ? 'under 1%' : x < 1 && x > .99 ? 'over 99%' : Math.round(x * 100) + '%';
 let packRar = 5;
 const packPool = r => WEAR.filter(i => i.pack && !i.off && i.r == r && fits(i)); // never something this character cannot wear
 // The hardest to find: not always in the shop, then the animated ones. One per category first, so the row shows what kinds there are.
@@ -14,7 +18,7 @@ const packBest = (pool, n = 6) => {
 };
 const PACK_SAY = ['A simple start for a new look.', 'A little more color, a little more character.', 'Cool pieces that people notice.', 'Bold designs with a dark side.', 'Gold standard. Most of these move.', 'The top of ARCADIUM. Every item is alive.'];
 function packs() {
-  const app = $('#app'), kept = $('#app .show3d'), r = packRar, name = RAR[r], pool = packPool(r), n = pool.length, { price, sell } = PACKS[r]; app.replaceChildren();
+  const app = $('#app'), kept = $('#app .show3d'), r = packRar, name = RAR[r], pool = packPool(r), n = pool.length, had = pool.filter(ownsIt).length, dup = dupChance(r, had, n), { price, sell } = PACKS[r]; app.replaceChildren();
   el('h2', app, 'Packs'); el('p', app, 'Pick a rarity. Each pack holds one cosmetic of that rarity, and it can be anything from a hat to a pet.' + (free() ? ' TEST MODE: free.' : '')).className = 'sub';
   const shelf = el('div', app); shelf.className = 'packs'; shelf.setAttribute('role', 'group'); shelf.setAttribute('aria-label', 'Pack rarity');
   RAR.forEach((t, k) => { const b = el('button', shelf); b.className = 'pack r' + k + (k == r ? ' sel' : ''); b.setAttribute('aria-pressed', k == r); b.style.setProperty('--c', RCOL[k]); b.insertAdjacentHTML('beforeend', packIcon(k)); el('strong', b, t); const p = el('b', b); p.innerHTML = COIN; p.append(PACKS[k].price.toLocaleString()); b.onclick = () => { if (asking || k == packRar) return; packRar = k; Motion.fresh(); packs(); $('#app .pack.sel').focus({ preventScroll: true }); }; });
@@ -22,7 +26,7 @@ function packs() {
 
   const st = el('section', app), show = el('div', st), info = el('div', st); st.className = 'pk-stage r' + r; st.style.setProperty('--c', RCOL[r]); st.setAttribute('aria-label', name + ' Pack'); show.className = 'pk-view'; info.className = 'pk-info'; show.innerHTML = packIcon(r);
   tag(info, { r }); el('h3', info, name + ' Pack'); el('p', info, PACK_SAY[r]);
-  const dl = el('dl', info); [['Inside', '1 ' + name + ' item'], ['Possible items', n.toLocaleString()], ['Chance of each', n ? '1 in ' + n.toLocaleString() : 'None'], ['You own', pool.filter(ownsIt).length.toLocaleString() + ' of ' + n.toLocaleString()]].forEach(([k, v]) => { const d = el('div', dl); el('dt', d, k); el('dd', d, v); });
+  const dl = el('dl', info); [['Inside', '1 ' + name + ' item'], ['Possible items', n.toLocaleString()], ['You own', had.toLocaleString() + ' of ' + n.toLocaleString()], ['Chance of something new', n ? percent(1 - dup) : 'None']].forEach(([k, v]) => { const d = el('div', dl); el('dt', d, k); el('dd', d, v); });
   const b = buyButton(el('button', info), 'pack', 'Open pack', free() ? 'free test' : price); b.id = 'openPack'; b.style.setProperty('--ac', RCOL[r]); b.disabled = !n || asking; b.onclick = () => buyPack();
   el('p', info, n ? 'You can get something you already have. Keep it as a spare, trade it, or sell it back for ' + sell.toLocaleString() + ' ARC right after opening.' : 'There is nothing in this pack right now.').className = 'sub';
   if (!Motion.quiet('pack') && Motion.level.webgl) { if (kept?.dataset.rar == r) show.append(kept); else { const h = el('div', show); h.className = 'show3d'; h.dataset.cat = 'All'; h.dataset.rar = r; el('small', h, 'Drag to spin'); } showcase(kept ? 0 : 650); }
@@ -30,7 +34,7 @@ function packs() {
   import('./cinematic/audio.js').catch(() => { }); // ready before the simple opening needs it
 
   if (n) {
-    el('h3', app, 'The rarest things inside'); el('p', app, 'Possible rewards, not guaranteed. These are the hardest to find anywhere else, but in this pack every item has the same chance: 1 in ' + n.toLocaleString() + '.').className = 'sub';
+    el('h3', app, 'The rarest things inside'); el('p', app, 'Possible rewards, not guaranteed. These are the hardest to find anywhere else. The more of this rarity you own, the higher the chance of a duplicate: ' + percent(dup) + ' for you right now.' + (had && had < n ? ' Every item you do not own has the same chance, 1 in ' + Math.round((n - had) / (1 - dup)).toLocaleString() + '.' : n ? ' Every item has the same chance, 1 in ' + n.toLocaleString() + '.' : '')).className = 'sub';
     const top = el('div', app); top.className = 'pk-top'; packBest(pool).forEach(i => { const c = el('button', top); c.className = 'item r' + r; c.style.setProperty('--c', RCOL[r]); const pic = itemArt(c, i, true); if (r == 5) Aura.wrap(pic, i, 5); el('strong', c, i.name); tag(c, i); el('small', c, CATS[rackOf(i)] + (ownsIt(i) ? ', you own it' : '')); copyTag(c, i); c.onclick = () => visit(() => character(rackOf(i), i.id), 'char'); });
     const all = el('details', app); all.className = 'pk-all'; el('summary', all, 'See all ' + n.toLocaleString() + ' possible items'); all.ontoggle = () => {
       if (!all.open || all.children.length > 1) return; let at = 'all'; const racks = Object.keys(CATS).filter(k => pool.some(i => rackOf(i) == k)), bar = el('div', all), grid = el('div', all); grid.className = 'closet';

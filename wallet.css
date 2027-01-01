@@ -19,11 +19,11 @@
 @media(min-width:900px){header>#lv{grid-template-columns:64px minmax(0,1fr);column-gap:8px;padding:8px;position:sticky;top:0;z-index:3;align-self:start;margin:0 -6px 4px;box-shadow:0 0 0 14px var(--side,#121423);clip-path:inset(-14px -14px -6px round 18px)}#lv .hud-lv small{display:none}#lv .hud-lv{font-size:.92rem}#lv .purse{gap:5px;padding:3px 5px}#lv .purse .cur{width:18px;height:18px}}
 @media(max-width:899px){#lv{grid-template-columns:78px repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;padding:10px}#lv .hud-me{grid-area:1/1/4/2}#lv :is(.hud-lv,.bar){grid-column:2/-1}#lv .hud-lv{font-size:1rem}#lv .hud-lv small{font-size:.8rem}#lv .purse{--room:calc((100vw - 260px)/2);padding:6px 9px}}
 
-/* The level number wears the color of its tier (Wallet.tier). From level 200 the color fades away and the rainbow behind it shows through. */
+/* The level number wears the color of its tier (Wallet.tier), in the menu (#lv) and wherever else it shows (.lvn; rings and bars use --lv). From level 200 the color fades away and the rainbow behind it shows through. */
 #lv .hud-me{contain:layout;will-change:transform}/* its own layer: breathing does not repaint the menu */
 #lv .hud-lv b{color:var(--lv);transition:color .9s ease;font-variant-numeric:tabular-nums}
-#lv [data-tier="1"]{--lv:#cd7f32}#lv [data-tier="2"]{--lv:#c0c0c0}#lv [data-tier="3"]{--lv:#e5b63d}#lv [data-tier="4"]{--lv:#69c7d4}#lv [data-tier="5"]{--lv:#55b9ff}#lv [data-tier="6"]{--lv:#36c982}#lv [data-tier="7"]{--lv:#e34c68}#lv [data-tier="8"]{--lv:#a66be8}#lv [data-tier="9"]{--lv:#8585a5}
-#lv .hud-lv [data-tier="10"]{--lv:transparent;background:linear-gradient(90deg,#ff8595,#ffb26b,#f5d76e,#74d99a,#66c4f7,#a79bff,#ee8fd6,#ff8595) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;animation:lvflow 7s linear infinite}@keyframes lvflow{to{background-position:-183.334% 0}}
-.lite #lv .hud-lv b{animation:none}
+[data-tier="1"]{--lv:#cd7f32}[data-tier="2"]{--lv:#c0c0c0}[data-tier="3"]{--lv:#e5b63d}[data-tier="4"]{--lv:#69c7d4}[data-tier="5"]{--lv:#55b9ff}[data-tier="6"]{--lv:#36c982}[data-tier="7"]{--lv:#e34c68}[data-tier="8"]{--lv:#a66be8}[data-tier="9"]{--lv:#8585a5}
+[data-tier="10"]{--lv:#a79bff}.lvn{color:var(--lv);font-style:normal;font-variant-numeric:tabular-nums}:is(#lv .hud-lv b,.lvn)[data-tier="10"]{--lv:transparent;background:linear-gradient(90deg,#ff8595,#ffb26b,#f5d76e,#74d99a,#66c4f7,#a79bff,#ee8fd6,#ff8595) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;animation:lvflow 7s linear infinite}@keyframes lvflow{to{background-position:-183.334% 0}}
+.lite :is(#lv .hud-lv b,.lvn){animation:none}
 /* a thin dark edge keeps the pale colors readable on the light themes */
-:root:is([data-site=white],[data-site=sky]) #lv .hud-lv b{filter:drop-shadow(0 0 .4px #14102c) drop-shadow(0 0 .7px #14102ccc)}
+:root:is([data-site=white],[data-site=sky]) :is(#lv .hud-lv b,.lvn){filter:drop-shadow(0 0 .4px #14102c) drop-shadow(0 0 .7px #14102ccc)}

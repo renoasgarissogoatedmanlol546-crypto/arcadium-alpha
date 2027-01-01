@@ -10,6 +10,11 @@ async function account() {
   if (!guest && (recovering || !u.user_metadata?.has_password)) {
     msg.textContent = recovering ? 'Choose a new password for ' + u.email + '.' : 'Your email ' + u.email + ' is confirmed. Choose a password to finish, so you can sign in on other devices.' + saved; return passwordForm(app, msg, recovering ? 'New password' : 'Choose a password', async () => { const was = recovering; recovering = false; if (was) { await sb.auth.signOut({ scope: 'others' }); toast('Password changed. Every other device was signed out.'); } account(); });
   }
+  msg.remove(); app.querySelector('h2').remove(); Account.page(app, u, saved);
+}
+// Passwords, the guest's email, devices and signing out. One room of the Account page (account.js).
+function securityRoom(app, u, saved) {
+  const guest = u.is_anonymous, n = { id: u.id }, msg = el('p', app); msg.className = 'notice ac-say'; msg.setAttribute('role', 'status');
   if (guest) {
     msg.textContent = 'You are playing as Guest ' + codeOf(n.id) + '.' + (saved || ' Your progress saves automatically for this browser. Add an email to keep it if you clear your browser or change device.');
     const wait = u.new_email, P = part(app, wait ? 'Confirm your email' : 'Create an account'); el('p', P, wait ? 'We sent a link to ' + wait + '. Open it, then come back here and press the button. It can take a few minutes. Look in your spam folder too.' : 'Type your email and press Send confirmation link. Open the link in that email, then choose a password. Your progress, items and ARC stay the same.').className = 'sub';
@@ -21,7 +26,7 @@ async function account() {
     msg.textContent = 'Signed in as ' + u.email + '. Friend code: ' + codeOf(n.id) + '.' + (saved || ' Your progress is saved to this account.');
     const P = part(app, 'Password'); el('p', P, 'Change it here, or if you forgot it, get a link by email.').className = 'sub'; const a = el('p', P); a.className = 'acts'; el('button', a, 'Change password').onclick = e => { e.target.disabled = true; passwordForm(P, msg, '', () => { toast('Password changed.'); account(); }, u.email); }; doing(a, msg, 'Email me a reset link', () => reset(u.email, msg));
   }
-  const D = part(app, 'Where you are signed in'); el('p', D, 'If you do not recognise a device, sign it out and change your password. A device that is not used for 30 days is signed out by itself.').className = 'sub'; const box = el('div', D);
+  const D = part(app, 'Where you are signed in'); el('p', D, 'If you do not recognize a device, sign it out and change your password. A device that is not used for 30 days is signed out by itself.').className = 'sub'; const box = el('div', D);
   const list = () => { box.replaceChildren(); load(box, 'my_sessions', {}, r => {
     r.open.forEach(s => { const x = el('div', box); x.className = 'notice' + (s.odd ? ' new' : ''); const t = el('span', x); el('strong', t, s.device); el('small', t, s.here ? 'This device' : 'Last used ' + ago(s.used)); if (s.odd) el('small', t, 'New place and device').className = 'warn'; if (s.here) el('span', x, 'Here').className = 'chip done'; else { const b = el('button', x, 'Sign out'); b.onclick = async () => { b.disabled = true; if (await Live.ask('end_session', { session: s.id })) toast(s.device + ' was signed out.'); list(); }; } });
     if (r.history.length) { const d = el('details', box); el('summary', d, 'Sign-in history'); r.history.forEach(h => el('p', d, new Date(h.at).toLocaleString() + ', ' + h.device + (h.odd ? ' (new place and device)' : ''))); }
