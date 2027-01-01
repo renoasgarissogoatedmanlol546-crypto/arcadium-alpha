@@ -165,7 +165,7 @@ button:active:not(:disabled){transform:scale(.97)}
 @keyframes notein{from{opacity:0;transform:translateX(110%)}}[data-gfx=low] .note{animation:fadein .15s}[data-gfx=low] .note.out{transform:none}
 .notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid #ffffff1a}.notice.new{border-left:4px solid var(--a)}.notice span{margin-right:auto}.notice i{font-style:normal}
 .fresh-games{margin:0 0 26px;padding:20px 22px 14px;border-radius:24px;border:1px solid color-mix(in srgb,var(--a) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--a) 20%,var(--card)),var(--card) 70%)}.fresh-games h2{margin:0;font-size:clamp(1.7rem,4vw,2.4rem)}.fresh-games .sub{margin:4px 0 12px}.fresh-games .shelf{grid-auto-columns:minmax(250px,290px)}.fresh-games .cab{position:relative}.fresh-games .cab::after{content:"New";position:absolute;z-index:3;top:10px;left:10px;padding:3px 12px;border-radius:99px;background:#ffd34d;color:#241500;font-weight:700;font-size:.82rem}@media(max-width:600px){.fresh-games{padding:16px 14px 8px}.fresh-games .shelf{grid-auto-columns:minmax(210px,78%)}}
-</style><link rel="stylesheet" href="motion.css?v=7"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=11"><link rel="stylesheet" href="games/games.css?v=5"><link rel="stylesheet" href="menu.css?v=5"><link rel="stylesheet" href="wallet.css?v=6"><link rel="stylesheet" href="settings.css?v=2"><link rel="stylesheet" href="online/online.css?v=18"><link rel="stylesheet" href="online/updates.css?v=1"><link rel="stylesheet" href="achievements/achievements.css?v=2"><link rel="stylesheet" href="seasons/seasons.css?v=2"></head><body>
+</style><link rel="stylesheet" href="motion.css?v=7"><link rel="stylesheet" href="cinematic/cinematic.css?v=1"><link rel="stylesheet" href="cosmetics/cosmetics.css?v=11"><link rel="stylesheet" href="games/games.css?v=6"><link rel="stylesheet" href="menu.css?v=5"><link rel="stylesheet" href="wallet.css?v=6"><link rel="stylesheet" href="settings.css?v=3"><link rel="stylesheet" href="online/online.css?v=18"><link rel="stylesheet" href="online/updates.css?v=1"><link rel="stylesheet" href="achievements/achievements.css?v=2"><link rel="stylesheet" href="seasons/seasons.css?v=2"></head><body>
 <header><span id="lv"></span><div class="brand"><div class="brand-mark"><img class="brand-logo" src="arcadium-logo.svg" alt="ARCADIUM" width="357" height="126"></div><span>YOUR NEXT LEVEL OF PLAY.</span><small>GAMES • CHALLENGES • COMPETITION</small></div><h1></h1><button data-v="home" class="on">Games</button><button data-v="fav">Favorites</button><button data-v="board">Leaderboard</button><button data-v="net">Friends</button><button data-v="msgs">Messages</button><button data-v="me" class="gap">Profile</button><button data-v="char">Character</button><button data-v="events">Events</button><button data-v="rewards">Rewards</button><button data-v="ach">Achievements</button><button data-v="cos" class="gap">Cosmetics</button><button data-v="packs">Packs</button><button data-v="pass">Arcadium Pass</button><button data-v="shop">ARC Market</button><button data-v="updates">Updates</button><button data-v="report">Report</button><button data-v="set" class="dock">Settings</button><button data-v="account" class="dock">Account</button><button data-v="notes" id="bell" class="dock">Alerts</button><button id="mute" class="dock">Sound</button></header>
 <main id="app"></main><div id="toast" role="status"></div><div id="banner" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -201,7 +201,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="cosmetics/pass.js?v=9"></script>
 <script src="sound/engine.js?v=2"></script>
 <script src="sound/music.js?v=1"></script>
-<script src="settings.js?v=5"></script>
+<script src="settings.js?v=6"></script>
 <script src="online/systems.js?v=2"></script>
 <script src="online/core.js?v=22"></script>
 <script src="online/flair.js?v=3"></script>
@@ -214,7 +214,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <script src="online/events.js?v=3"></script>
 <script src="online/security.js?v=3"></script>
 <script src="online/account.js?v=2"></script>
-<script src="games/kit.js?v=6"></script>
+<script src="games/kit.js?v=7"></script>
 <script src="games/list.js?v=1"></script>
 <script src="games/next.js?v=3"></script>
 <script src="online/duel.js?v=4"></script>
@@ -225,7 +225,7 @@ button:active:not(:disabled){transform:scale(.97)}
 /* Thousands are separated by commas everywhere, whatever language the browser is set to. */
 {const plain=Number.prototype.toLocaleString;Number.prototype.toLocaleString=function(l='en-US',o){return plain.call(this,l,o)}}
 const $=s=>document.querySelector(s),R=n=>Math.floor(Math.random()*n);
-const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,cl:[],prem:false,at:0,uid:'',musicOn:false,musicGame:false,volMusic:50,volUi:50,volEngine:100,volRoad:100,volEnv:100,volFx:100,lookSpeed:100,lookMax:150,spatial:true,soundQ:'',rx:{},notes:[],seen:[],off:{},calm:false,noSeason:false,dnd:false,achShow:'full',achSound:true,gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},fits:[],fit:'',kn:[],kn0:false,dd:'',ds:0,title:'',own:[],dup:{},rcp:[],log:[],mute:false,share:false,friends:[],vol:50,looks:{},fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
+const KEY='recess.v1',base={name:'Player',av:'🙂',look:'',arc:0,earned:0,car:'starter',bike:'b0',bp:0,cl:[],prem:false,at:0,uid:'',musicOn:false,musicGame:false,volMusic:50,volUi:50,volEngine:100,volRoad:100,volEnv:100,volFx:100,lookSpeed:100,lookMax:150,spatial:true,soundQ:'',rx:{},drive:'',steady:true,fp:{},notes:[],seen:[],off:{},calm:false,noSeason:false,dnd:false,achShow:'full',achSound:true,gfx:'',ledger:[],got:[],free:false,pend:{},recent:[],hist:[],site:'',diff:1,st:{},wear:{},fits:[],fit:'',kn:[],kn0:false,dd:'',ds:0,title:'',own:[],dup:{},rcp:[],log:[],mute:false,share:false,friends:[],vol:50,looks:{},fps:0,showFps:false,lite:false,xp:0,best:{},fav:[],played:[],ach:[],day:''};
 let S={...base};try{const d=JSON.parse(localStorage.getItem(KEY));for(const k in base)if(d&&typeof d[k]==typeof base[k]&&Array.isArray(d[k])==Array.isArray(base[k]))S[k]=d[k]}catch(e){}
 var cloud,cloudTimer,cloudWarned;
 const save=()=>{S.at=Date.now();S.fit=Flair.named();Wallet.dress();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(push,3000)}};

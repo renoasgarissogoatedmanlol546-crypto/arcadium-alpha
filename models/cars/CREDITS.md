@@ -13,3 +13,7 @@ Each original names the license Creative Commons Attribution 4.0 (https://creati
 | chiron | [Free Bugatti Chiron](https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18) | [ALIEEEN](https://sketchfab.com/ALIEEEN) |
 
 Open question: material names inside the Porsche ("TwiXeR_992…", "ID05_…", "amdb11_…") and some in the Lamborghini look like parts taken from game mods. If so, the uploader could not give this license. Porsche, Lamborghini and Bugatti are also trademarks. Check both before a commercial release.
+
+## Cockpits and hands
+
+The `*-cab.car` files (view from the driver's seat) are made by `models/source/build_cabs.py`. Coupe, Porsche and Chiron use the interior of the models above. The Lamborghini has no interior and the sedan only a rough one, so both were modelled for this game. `arm.car` (arms and gloves) is made by `models/source/build_hands.py` and contains no outside work. The steering wheels of the Porsche and the Chiron show the emblems of their makers: part of the open question above.
