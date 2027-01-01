@@ -64,8 +64,11 @@ svg.offscreen,.offscreen svg,.asleep svg,.hidden-tab svg,.lite svg{--play:paused
 .stand{position:relative;perspective:900px;width:min(100%,300px);aspect-ratio:200/260;margin:auto;touch-action:pan-y;cursor:grab;user-select:none}
 .doll3d{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));animation:turn3d 9s ease-in-out infinite}
 .stand.held .doll3d,.stand.back .doll3d,.stand.still .doll3d{animation:none}.stand.held{cursor:grabbing}.stand.back .doll3d{transition:transform .65s cubic-bezier(.22,1,.36,1)}
-@keyframes turn3d{0%,50%,100%{transform:none}25%{transform:rotateX(2deg) rotateY(-20deg)}75%{transform:rotateX(-2deg) rotateY(20deg)}}
+/* zero degrees and not "none": with "none" the browser cannot leave the turning to the graphics chip */
+@keyframes turn3d{0%,50%,100%{transform:rotateX(0deg) rotateY(0deg)}25%{transform:rotateX(2deg) rotateY(-20deg)}75%{transform:rotateX(-2deg) rotateY(20deg)}}
 .d3{position:absolute;inset:0;transform:translateZ(var(--z));pointer-events:none}.d3 svg{width:100%!important;height:100%;display:block;overflow:visible}
+/* breathing, as .bob does it (3 of 260 units, times .89), but the finished layer is moved: the drawing in it is not painted again */
+.sway{animation:sway 2.4s ease-in-out infinite}.sway .bob{animation:none}@keyframes sway{50%{translate:0 -1.027%}}@media(prefers-reduced-motion:reduce){.sway{animation:none}}:root[data-off~=idle] .sway:not(:is(.closet,.cab,.pt-tile,.pt-view,.room-scene) *),:root[data-off~=preview] :is(.closet,.cab,.pt-tile,.pt-view) .sway{animation:none}
 .d3-bg svg{border-radius:22px;overflow:hidden;box-shadow:0 18px 50px #0009}
 .offscreen .doll3d{animation-play-state:paused}.lite .doll3d{animation:none}@media(prefers-reduced-motion:reduce){.doll3d{animation:none}}
 .preview{gap:36px}.preview>.stand{margin:0 20px;width:min(100%,260px)}.preview>div:last-child{flex:1;min-width:220px}.preview button{margin:0 8px 8px 0}

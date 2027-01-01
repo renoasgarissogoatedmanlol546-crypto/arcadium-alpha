@@ -34,7 +34,7 @@ const Duel = (() => {
   }
   async function enter(o) {
     if (barStop('match')) return draw();
-    const p = page; p.replaceChildren(); wait(p, 'Connecting…'); try { const r = await Live.call('duel_open', o); if (p != page) return Live.call('duel_leave', { room: r.code }).catch(() => { }); now = null; take(r); page.game = G.find(g => g.id == r.game); page.style.setProperty('--c', page.game.c); page.talk = null; run(); if (now.state == 'play') return begin(); draw(); } catch (e) { if (p != page) return; if (!page.game) return visit(home, 'home'), toast(explain(e)); draw(); toast(explain(e)); }
+    const p = page; p.replaceChildren(); wait(p, 'Connecting…'); try { const r = await Live.call('duel_open', o); if (p != page) return Live.call('duel_leave', { room: r.code }).catch(() => { }); now = null; take(r); page.game = G.find(g => g.id == r.game); Games.load(r.game).catch(() => { }); page.style.setProperty('--c', page.game.c); page.talk = null; run(); if (now.state == 'play') return begin(); draw(); } catch (e) { if (p != page) return; if (!page.game) return visit(home, 'home'), toast(explain(e)); draw(); toast(explain(e)); }
   }
   function draw() {
     const g = page.game, P = page; if (!now) {

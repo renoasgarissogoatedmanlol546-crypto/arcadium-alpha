@@ -2,7 +2,7 @@
 // Once: cd tools && npm install.  Start: node tools/test-server.cjs   Open: http://localhost:4173
 // You are the owner and have plenty of ARC. Add ?as=nova (or kai, mira, leo) to be another player, ?as=guest to be a new visitor. A restart forgets everything.
 const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), PORT = +process.env.PORT || 4173, LIVE = 'https://zkfwwkbcabsyufafowqt.supabase.co';
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary', '.webm': 'video/webm', '.mp4': 'video/mp4', '.aac': 'audio/aac' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp4': 'video/mp4', '.aac': 'audio/aac' };
 let D; const players = {};
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), token = p => b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: p.id, session_id: p.session, exp: Math.floor(Date.now() / 1000) + 86400 }) + '.x';
 const user = async id => { const u = (await D.q('select * from auth.users where id = $1', [id]))[0]; return u && { id, aud: 'authenticated', role: 'authenticated', email: u.email || '', is_anonymous: u.is_anonymous, created_at: u.created_at, user_metadata: u.raw_user_meta_data }; };

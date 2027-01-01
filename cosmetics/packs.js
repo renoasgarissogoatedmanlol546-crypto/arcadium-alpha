@@ -25,7 +25,7 @@ function packs() {
   const dl = el('dl', info); [['Inside', '1 ' + name + ' item'], ['Possible items', n.toLocaleString()], ['Chance of each', n ? '1 in ' + n.toLocaleString() : 'None'], ['You own', pool.filter(ownsIt).length.toLocaleString() + ' of ' + n.toLocaleString()]].forEach(([k, v]) => { const d = el('div', dl); el('dt', d, k); el('dd', d, v); });
   const b = buyButton(el('button', info), 'pack', 'Open pack', free() ? 'free test' : price); b.id = 'openPack'; b.style.setProperty('--ac', RCOL[r]); b.disabled = !n || asking; b.onclick = () => buyPack();
   el('p', info, n ? 'You can get something you already have. Keep it as a spare, trade it, or sell it back for ' + sell.toLocaleString() + ' ARC right after opening.' : 'There is nothing in this pack right now.').className = 'sub';
-  if (!Motion.quiet('pack') && Motion.level.webgl && window.THREE) { if (kept?.dataset.rar == r) show.append(kept); else { const h = el('div', show); h.className = 'show3d'; h.dataset.cat = 'All'; h.dataset.rar = r; el('small', h, 'Drag to spin'); } showcase(kept ? 0 : 650); }
+  if (!Motion.quiet('pack') && Motion.level.webgl) { if (kept?.dataset.rar == r) show.append(kept); else { const h = el('div', show); h.className = 'show3d'; h.dataset.cat = 'All'; h.dataset.rar = r; el('small', h, 'Drag to spin'); } showcase(kept ? 0 : 650); }
   else if (!Motion.calm() && !Motion.level.webgl) { const p = el('p', app, 'The 3D packs and opening animations are off because graphics are set to ' + GFX[S.gfx].name + '. '); p.className = 'notice'; el('button', p, 'Turn them on').onclick = () => { setGfx('high'); Motion.fresh(); packs(); }; }
   import('./cinematic/audio.js').catch(() => { }); // ready before the simple opening needs it
 

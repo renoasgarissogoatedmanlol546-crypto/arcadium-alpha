@@ -114,7 +114,7 @@ globalThis.Cosmetics = (() => {
   /* The character as one picture. view: a slot name zooms in on that part. */
   function hero(w, view) { start(); const p = parts(w), s = p.map(x => x.s).join(''), d = defs.join(''); defs = []; return `${tag(view)}<defs>${d}</defs>${s}</svg>`; }
   /* The character as real layers at different depths, for the 3D preview. Every layer stays animated. */
-  function layers(w, view) { start(); const p = parts(w), d = defs.join(''); defs = []; const list = p.filter(x => x.s); return `<div class="doll3d">${list.map((x, i) => `<div class="d3 d3-${x.k}" style="--z:${x.z}px">${tag(view)}${i ? '' : `<defs>${d}</defs>`}${x.s}</svg></div>`).join('')}</div>`; }
+  function layers(w, view) { start(); const p = parts(w), d = defs.join(''); defs = []; const list = p.filter(x => x.s); return `<div class="doll3d">${list.map((x, i) => `<div class="d3 d3-${x.k}${x.s.includes('class="bob"') ? ' sway' : ''}" style="--z:${x.z}px">${tag(view)}${i ? '' : `<defs>${d}</defs>`}${x.s}</svg></div>`).join('')}</div>`; }
 
   /* Does the item itself move? Used by the market, the build check and the tests. */
   function moving(i) { start(); const sk = '#e8ae7e', hp = { fill: '#000', use: '', dark: '#000', light: '#000', hc: '#000' }; cur = i; let o = i.draw ? i.draw(i.slot == 'hair' ? hp : { sk, hp, w: {} }) : ''; if (o && (o.b || o.f) && i.slot == 'hair') o = [...(o.b || []), ...(o.f || [])].map(s => lock(s, hp)).join('') + (o.x || '') + (o.xb || ''); cur = {}; const d = defs.join(''); defs = []; return /class="ca/.test((typeof o == 'string' ? o : JSON.stringify(o)).replace(/\\"/g, '"') + d); }

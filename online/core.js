@@ -5,7 +5,11 @@ const Live = (() => {
   let id = '', events = [], state = { unread: 0, asks: 0 }, joined = false, stopped = false, beatTimer, started = new Set(), sale = new Map(), edges = [];
   const tell = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
   // Listens for as long as the node is on the page.
-  const hear = (node, name, f) => { const g = e => node.isConnected ? f(e.detail) : document.removeEventListener(name, g); document.addEventListener(name, g); };
+  // Listeners of pages that are gone are dropped at the next call: an event that never comes would keep the page in memory. A new node gets 10 s to appear.
+  const heard = new Set(), hear = (node, name, f) => {
+    const now = Date.now(); for (const h of heard) if (!h.node.isConnected && now - h.at > 1e4) { document.removeEventListener(h.name, h.g); heard.delete(h); }
+    const h = { node, name, at: now, g: e => { if (node.isConnected) f(e.detail); } }; heard.add(h); document.addEventListener(name, h.g);
+  };
   // Runs again and again for as long as the node is on the page. Slower when live updates work.
   const poll = (node, f, fast = 4000, slow = 20000) => { let t; const go = () => { t = setTimeout(async () => { if (!node.isConnected) return; if (!document.hidden) try { await f(); } catch (e) { } go(); }, joined ? slow : fast); }; go(); };
   async function call(fn, args = {}, ms) { const n = await Promise.race([net, new Promise(r => setTimeout(r, 12000))]); if (!n || !sb) throw new Error('offline'); return rpc(fn, args, ms); }

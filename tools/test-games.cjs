@@ -43,3 +43,9 @@ const load = id => { vm.runInContext(read(`games/${id}.js`), box); return box.Ga
     const still = K.place(T, K.kart(), 5); for (let i = 0; i < 300; i++) K.step(T, still, 1 / 60, { brake: true, steer: 0 }); if (still.gate || still.prog > 1) bad.push('driving backwards counts'); if (look) console.log('  ', bad.join('; ') || 'fine'); else assert(!bad.length, D.n + ': ' + bad.join('; '));
   });
 }
+
+{
+  // Games are downloaded on demand: each file a game needs must exist, and no game file may be left out.
+  const kit = read('games/kit.js'), files = Object.keys(vm.runInNewContext('(' + kit.slice(kit.indexOf('{', kit.indexOf('Games.FILES =')), kit.indexOf('};', kit.indexOf('Games.FILES =')) + 1) + ')')).map(f => f.split('?')[0]);
+  const rest = ['kit.js', 'list.js', 'next.js', 'preview.js']; assert.deepEqual([...files].sort(), fs.readdirSync(path.join(root, 'games')).filter(f => f.endsWith('.js') && !rest.includes(f)).sort());
+}

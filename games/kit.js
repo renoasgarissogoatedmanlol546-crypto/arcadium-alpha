@@ -110,3 +110,15 @@ window.GameKit = (() => {
 
   return { W, H, TAU, clamp, lerp, rnd, any, shuffle, view, left, right, up, down, swipe, sfx, tune, hud, spray, secs };
 })();
+
+/* A game is downloaded the first time it is wanted: when its Play button is touched, or when it starts. file?version: the games in it. Raise the version when the file changes. */
+Games.FILES = {
+  'arcade.js?v=1': 'snake bricks blast flap runner', 'racing.js?v=2': 'traffic carhw motohw', 'puzzle.js?v=3': 'memory mines slide', 'skill.js?v=2': 'mole react aim color echo', 'board.js?v=2': 'ttt four draw', 'pong.js?v=1': 'pong',
+  'quiz.js?v=2': 'trivia buzzer typing', 'logic.js?v=1': 'sudoku wordsearch spot sort', 'chase.js?v=1': 'redlight ghosts maze', 'sports.js?v=1': 'hockey hoops soccer golf', 'pool.js?v=1': 'pool', 'chess.js?v=1': 'chess',
+  'stage.js?v=2': 'bowling hoopm stack ringtoss blocks word climb pipes fishing marbles kart', 'bowling.js?v=1': 'bowling', 'hoopm.js?v=1': 'hoopm', 'stack.js?v=1': 'stack', 'ringtoss.js?v=1': 'ringtoss', 'blocks.js?v=1': 'blocks', 'words.js?v=1': 'word',
+  'climb.js?v=1': 'climb', 'pipes.js?v=1': 'pipes', 'fishing.js?v=1': 'fishing', 'marbles.js?v=1': 'marbles', 'kart-rules.js?v=1': 'kart', 'kart.js?v=1': 'kart',
+};
+Games.files = id => { const l = Object.keys(Games.FILES).filter(f => Games.FILES[f].split(' ').includes(id)).map(f => 'games/' + f); return l[0].includes('stage') || id.endsWith('hw') ? ['lib/three.min.js', ...l] : l; };
+Games.ready = id => Games.files(id).every(Motion.script.done);
+// All files travel at once, but each one runs after the one it needs.
+Games.load = async id => { const l = Games.files(id); l.forEach(Motion.script.ahead); for (const f of l) await Motion.script(f); };
