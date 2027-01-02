@@ -88,6 +88,7 @@ window.Highway = (() => {
       const ay = wantSide(k, v, c.steer || 0, feel), rt = ay / low, front = k.load[0] + k.load[1], go = (k.w + v.a * k.r) / low, aim = go - frontFor((v.m * ay * v.b + Iz * 9 * (rt - k.r)) / v.base, front, feel, t.sy); k.steer += clamp(clamp(aim, -.55, .55) - k.steer, -v.quick * .55 * H, v.quick * .55 * H);
       // engine: the governor ends at the top speed from the shop, traction control holds the driven wheels near their best slip
       const limit = e.top * (c.boost ? 1.3 : 1), spins = v.front == 1 ? max(k.spin[0], k.spin[1]) : v.front ? max(...k.spin) : max(k.spin[2], k.spin[3]), over = (spins * v.R - u) / low / t.sx, gas = k.gas * clamp((limit * 1.004 - u) / (limit * .02), 0, 1) * clamp(1 - (over - .9) * 2.5 * v.tc, .08, 1), torque = e.step(spins, gas, c.boost, H), engineI = .1 * e.ratio[e.gear] ** 2 * min(1, v.m / 1500);
+      k.slips = !!v.tc && k.gas > .1 && over > 1; // the traction control is at work: for the lamp on the dashboard
       let Fx = 0, Fy = 0, M = 0;
       for (let i = 0; i < 4; i++) {
         const fr = i < 2, d = fr ? k.steer : 0, vy = k.w + xs[i] * k.r, vl = u * cos(d) + vy * sin(d), vs = (vy * cos(d) - u * sin(d)) / low, ratio = (k.spin[i] * v.R - vl) / low, [fx, fy, q] = tire(k.load[i], mu[i], ratio, vs, t), share = (fr ? v.front : 1 - v.front) / 2; k.slip[i] = q;
@@ -123,6 +124,7 @@ window.Highway = (() => {
       const push = (G * sin(k.lean) - acc * arm) / upright; // to lean to the right, the tires have to push to the left first
       const most = clamp(push, -can * .98, can * .98); k.ay += (most - k.ay) * min(1, H / .042); if (abs(k.ay) > can) k.ay = sign(k.ay) * can;
       const limit = e.top * (c.boost ? 1.3 : 1), over = (k.spin[1] * v.R - u) / low / t.sx, light = clamp(k.load[0] / F0[0] * 5 - .25, 0, 1), gas = k.gas * clamp((limit * 1.004 - u) / (limit * .02), 0, 1) * clamp(1 - (over - .8) * 2.5 * max(.35, v.tc), .05, 1) * min(light, 1 - .85 * min(1, max(abs(goal), abs(k.lean)) / deep)), keep = .16 + .48 * min(1, abs(k.ask) + abs(k.lean) * 3), torque = min(e.step(k.spin[1], gas, c.boost, H), max(.1, (v.m * G * v.b + air * v.a) * (1 - keep) / v.h) * (v.R + (.5 + .012 * e.ratio[e.gear] ** 2) / v.m / v.R)); // wheelie control: the front wheel keeps a share of its weight, more in a bend, or it could not steer. The rider also eases the throttle in a deep lean
+      k.slips = !!v.tc && k.gas > .1 && over > .9; // the traction control is at work: for the lamp on the dashboard
       let Fx = 0; const side = [0, 1].map(i => -need(v.m * k.ay * part[i] / max(1, mu[i] * k.load[i])) * t.sy);
       for (let i = 0; i < 2; i++) {
         const ratio = (k.spin[i] * v.R - u) / low, [fx, , q] = tire(k.load[i], mu[i], ratio, side[i], t); k.slip[i] = q; k.pulls[i] = fx; Fx += fx;
@@ -193,9 +195,9 @@ window.Highway = (() => {
     s.slide = dt => { const w = s.wreck; w.time += dt; w.left = (w.left || 0) + dt; while (w.left >= H) { w.left -= H; slideOn(w.me, H, moto ? .55 : .75); slideOn(w.other, H); } };
     const toward = X => clamp((X - me.x - me.vx * (moto ? .45 : .12)) * (moto ? 2.5 - .7 * s.sky.wet : 2.2) / v.side, -1, 1);
     const tick = () => {
-      const f = s.finger, gas = up(a) || !!f, brake = down(a), want = (a.keys.Shift && gas) || f?.fast; s.boost = !!want && s.nitro > .02 && !brake; s.nitro = clamp(s.nitro + (s.boost ? -.24 : .035) * H, 0, 1); if (want && !s.boost && s.nitro <= .02) s.nitro = 0; s.top = ride.top * (s.boost ? 1.3 : 1); s.sky.step(H);
+      const f = s.finger, p = s.pad, gas = up(a) || !!f || p?.gas > .05, brake = down(a) || p?.brake > .05, want = ((a.keys.Shift || p?.boost) && gas) || f?.fast; s.boost = !!want && s.nitro > .02 && !brake; s.nitro = clamp(s.nitro + (s.boost ? -.24 : .035) * H, 0, 1); if (want && !s.boost && s.nitro <= .02) s.nitro = 0; s.top = ride.top * (s.boost ? 1.3 : 1); s.sky.step(H);
       const w = s.was; w.x = me.x; w.z = me.z; w.psi = me.psi; w.roll = me.roll; w.lean = me.lean; w.pitch = me.pitch; w.Z = me.Z; w.steer = me.steer; w.cam = s.cam;
-      me.step({ gas: gas && !brake ? 1 : 0, brake: brake ? 1 : 0, boost: s.boost, steer: f ? toward(f.x * HALF) : (right(a) ? 1 : 0) - (left(a) ? 1 : 0) }, s.sky.wet); s.cam += (me.x / HALF - s.cam) * min(1, H * 7);
+      me.step({ gas: gas && !brake ? up(a) || f ? 1 : p.gas : 0, brake: brake ? down(a) ? 1 : p.brake : 0, boost: s.boost, steer: f ? toward(f.x * HALF) : (right(a) ? 1 : 0) - (left(a) ? 1 : 0) || p?.steer || 0 }, s.sky.wet); s.cam += (me.x / HALF - s.cam) * min(1, H * 7);
       if (me.hit) { if (me.hit > 1.2) { sfx.hit(); on.rail?.(me.hit); } me.hit = 0; } if (me.scrape > .2 && (grind -= H) < 0) { grind = .09; on.scrape?.(); }
       s.km += me.go / KMH * H * 15; const mark = s.far | 0; s.far += me.go * H / 1000; if ((s.far | 0) > mark) { s.bonus += 100; s.nitro = 1; sfx.level(); on.mark?.(s.far | 0); } if ((s.hold -= H) < 0) s.combo = 0; if (s.sky.turned) { s.sky.turned = false; on.weather?.(s.sky); }
       traffic(); s.gas = gas && !brake; s.braking = brake;
