@@ -33,33 +33,45 @@ window.Highway = (() => {
   /* ---------- tires ---------- */
   // Share of the grip in use for a slip of q (1 is the most the tire can give). Past the peak it slides and holds less.
   const B = tan(PI / 3), curve = q => sin(1.5 * atan(B * q)), need = f => tan(asin(clamp(f, -.985, .985)) / 1.5) / B;
-  // One tire: slip ratio and slip angle share the same grip, so braking in a bend leaves less for turning.
-  function tire(load, mu, ratio, side, t) { const q = ratio / t.sx, p = side / t.sy, r = hypot(q, p); if (r < 1e-6 || load <= 0) return [0, 0, 0]; const F = mu * load * (1 - .05 * (load / t.load - 1)) * curve(r); return [F * q / r, -F * p / r, r]; }
+  // One tire: slip ratio and slip angle share the same grip, so braking in a bend leaves less for turning. Twice the load gives less than twice the grip (soft): that is why weight moving to the outer wheels costs grip.
+  function tire(load, mu, ratio, side, t) { const q = ratio / t.sx, p = side / t.sy, r = hypot(q, p); if (r < 1e-6 || load <= 0) return [0, 0, 0]; const F = mu * load * (1 - t.soft * (load / t.load - 1)) * curve(r); return [F * q / r, -F * p / r, r]; }
   const grip = (v, wet, pool, u) => v.mu * lerp(1, v.wet, wet) * (1 - .22 * pool * wet * clamp(u / 30, 0, 1)); // a puddle carries a fast tire a little
 
   /* ---------- engine and gearbox ---------- */
-  const pullAt = q => q < .6 ? lerp(.62, 1, max(0, q) / .6) : q < .9 ? lerp(1, .96, (q - .6) / .3) : max(0, lerp(.96, .7, (q - .9) / .15)); // torque over revs
+  // torque over revs, in tenths of the red line from 0 to 11. na: a big engine without turbo pulls best high up. turbo: a flat plateau, but it needs a moment to build pressure
+  const PULL = { na: [.45, .5, .58, .66, .74, .82, .9, .97, 1, .95, .82, 0], turbo: [.4, .5, .78, .97, 1, 1, 1, .97, .9, .81, .7, 0], mild: [.55, .62, .72, .84, .93, .98, 1, .98, .94, .87, .76, 0] };
+  const pullAt = (c, q) => { const i = clamp(q, 0, 1.09) * 10, n = i | 0; return lerp(c[n], c[n + 1], i - n); };
   function engine(v, u = 0) {
-    const last = v.gears.length - 1, red = v.red * PI / 30, top = v.top * KMH, ratio = v.gears.map((g, i) => red / (g * top * (i == last ? 1.36 : 1.02) / v.R)), peak = v.kw * 1000 / (red * .9 * .965);
-    const fits = ratio.findIndex(r => u / v.R * r / red < .8), e = { gear: fits < 0 ? last : fits, rpm: v.idle, cut: 0, load: 0, ratio, last, top }; // a rolling start is already in the right gear
+    const pull = PULL[v.pull || 'mild'], turbo = v.pull == 'turbo' ? .22 : 0, last = v.gears.length - 1, red = v.red * PI / 30, top = v.top * KMH, ratio = v.gears.map((g, i) => red / (g * top * (i == last ? 1.36 : 1.02) / v.R)), peak = v.kw * 1000 / red / max(...Array.from({ length: 61 }, (_, i) => (.4 + i * .01) * pullAt(pull, .4 + i * .01)));
+    const fits = ratio.findIndex(r => u / v.R * r / red < .8), e = { gear: fits < 0 ? last : fits, rpm: v.idle, cut: 0, load: 0, air: 0, want: 0, manual: false, ratio, last, top }; // a rolling start is already in the right gear
     e.step = (wheel, gas, boost, dt) => {
-      let rev = wheel * ratio[e.gear] / red; if ((e.cut -= dt) <= 0) { if (e.gear < last && rev > .97) { e.gear++; e.cut = v.shift; } else if (e.gear && rev * ratio[e.gear - 1] / ratio[e.gear] < .8) { e.gear--; e.cut = v.shift * .6; } rev = wheel * ratio[e.gear] / red; }
-      const slip = !e.gear && gas ? .35 : 0, q = max(rev, slip, v.idle / v.red); e.rpm += (min(1.03, q) * v.red - e.rpm) * min(1, dt * 22); e.load += ((e.cut > 0 ? .08 : gas ? .5 + gas * .5 : .05) - e.load) * min(1, dt * 20);
-      return (e.cut > 0 ? 0 : gas * peak * pullAt(q) * (boost ? 1.9 : 1) - (1 - gas) * peak * .13 * clamp(rev * 1.4, 0, 1)) * ratio[e.gear] * .9; // torque at the wheels; without gas the engine brakes
+      let rev = wheel * ratio[e.gear] / red; if ((e.cut -= dt) <= 0) {
+        const down = e.gear ? rev * ratio[e.gear - 1] / ratio[e.gear] : 9; // what the engine would turn one gear lower
+        if (e.manual) { if (e.want > 0 && e.gear < last) { e.gear++; e.cut = v.shift; } else if (e.want < 0 && down < 1.02) { e.gear--; e.cut = v.shift * .8; } e.want = 0; } else if (e.gear < last && rev > .97) { e.gear++; e.cut = v.shift; } else if (e.gear && down < .8) { e.gear--; e.cut = v.shift * .6; } rev = wheel * ratio[e.gear] / red; }
+      e.air += (gas * clamp(rev * 2.6, e.gear ? .15 : .8, 1) - e.air) * min(1, dt / (gas > e.air ? .22 : .12));
+      const slip = !e.gear && gas ? v.pull == 'na' ? .55 : .35 : 0, q = max(rev, slip, v.idle / v.red); e.rpm += (min(1.03, q) * v.red - e.rpm) * min(1, dt * 22); e.load += ((e.cut > 0 ? .08 : gas ? .5 + gas * .5 : .05) - e.load) * min(1, dt * 20);
+      return (e.cut > 0 ? 0 : gas * peak * (rev > 1.04 ? 0 : pullAt(pull, q)) * (1 - turbo + turbo * e.air) * (boost ? 1.9 : 1) - (1 - gas) * peak * .13 * clamp(rev * 1.4, 0, 1)) * ratio[e.gear] * .9; // torque at the wheels; without gas the engine brakes
     }; return e;
   }
   // the wheel between the engine, the brake and the road. Solved for the next moment, so it cannot start to shake.
   const turn = (w, drive, brake, road, stiff, inertia, R, dt) => { const k = inertia + dt * stiff * R, free = w + dt * (drive - road * R) / k, stop = dt * brake / k; return abs(free) <= stop ? 0 : free - sign(free) * stop; };
 
   /* ---------- vehicles ---------- */
-  // m mass (bikes with rider), base wheelbase, a from the centre of mass to the front axle, h its height, kw power, front share of the drive, mu grip, wet what is left of it on a wet road,
-  // cda air drag, down force from the air, hz and damp of the springs, stop braking in g, bias share of the front brakes, quick how fast the steering moves, side wanted sideways speed, abs, tc traction control, esp stability
+  // m mass (bikes with rider), base wheelbase, a from the centre of mass to the front axle, h its height, track between the wheels, kw power, pull the kind of engine, front share of the drive, lock how much the differential holds both wheels together,
+  // mu grip, hold grip of the front and rear tires next to each other, slip at the limit: along, sideways front and rear, lag meters a tire rolls until it pulls sideways, soft how much grip load costs, wet what is left of it on a wet road,
+  // cda air drag, down force from the air and its front share, hz springs front and rear, damp of them pressed and released, bar stabilizers front and rear, turn how hard the car is to turn around itself,
+  // stop braking in g that the brakes can do, bias share of the front, fade how much hot brakes lose, rack steering wheel per front wheel, quick and side for the steering aid, tc traction control, esp stability
   const CARS = {
-    starter: { m: 1560, base: 2.875, a: 1.32, h: .55, w: 1.82, len: 4.78, kw: 180, front: 1, mu: 1.1, wet: .72, cda: .7, down: 0, hz: 1.3, damp: .3, stop: 1, bias: .66, quick: 4.5, side: 6.2, abs: 0, tc: .5, esp: .45, R: .352, gears: [.27, .5, .74, 1], red: 6200, idle: 750, shift: .2 },
-    coupe: { m: 1480, base: 2.876, a: 1.4, h: .5, w: 1.95, len: 4.62, kw: 300, front: 0, mu: 1.24, wet: .74, cda: .68, down: .15, hz: 1.7, damp: .36, stop: 1.12, bias: .62, quick: 5.5, side: 7, abs: 1, tc: .75, esp: .55, R: .37, gears: [.25, .46, .7, 1], red: 7000, idle: 800, shift: .14 },
-    muscle: { m: 1530, base: 2.454, a: 1.49, h: .46, w: 1.9, len: 4.57, kw: 386, front: 0, mu: 1.36, wet: .7, cda: .86, down: 1.3, hz: 2.3, damp: .42, stop: 1.26, bias: .57, quick: 6.2, side: 7.5, abs: 1, tc: .7, esp: .6, R: .36, gears: [.22, .39, .58, .78, 1], red: 9000, idle: 950, shift: .08 },
-    sport: { m: 1650, base: 2.729, a: 1.54, h: .44, w: 2.04, len: 4.94, kw: 620, front: .3, mu: 1.46, wet: .73, cda: .78, down: 1.5, hz: 2.5, damp: .45, stop: 1.4, bias: .58, quick: 6.5, side: 8, abs: 1, tc: .9, esp: .75, R: .35, gears: [.22, .4, .6, .8, 1], red: 8700, idle: 900, shift: .07 },
-    chiron: { m: 2070, base: 2.733, a: 1.5, h: .46, w: 2.03, len: 4.544, kw: 1200, front: .3, mu: 1.48, wet: .76, cda: .74, down: 1, hz: 2.2, damp: .48, stop: 1.38, bias: .6, quick: 5.4, side: 7.6, abs: 1, tc: 1, esp: .8, R: .37, gears: [.2, .37, .57, .78, 1], red: 6900, idle: 760, shift: .08 },
+    // front-wheel drive, soft, runs wide at the limit
+    starter: { m: 1560, base: 2.875, a: 1.24, h: .55, w: 1.82, track: 1.58, len: 4.78, kw: 180, pull: 'mild', front: 1, lock: .05, mu: 1.06, hold: [.97, 1.05], slip: [.12, .155, .135], lag: .62, soft: .13, wet: .72, cda: .7, down: 0, aero: .5, hz: [1.25, 1.35], damp: [.24, .4], bar: [.75, .35], turn: 1.2, stop: 1.2, bias: .68, fade: .3, rack: 14.8, quick: 4.5, side: 6.2, abs: 1, tc: .6, esp: .9, R: .352, gears: [.27, .5, .74, 1], red: 6200, idle: 750, shift: .2 },
+    // rear-wheel drive with a turbo: the tail follows the throttle
+    coupe: { m: 1480, base: 2.876, a: 1.42, h: .5, w: 1.95, track: 1.62, len: 4.62, kw: 300, pull: 'turbo', front: 0, lock: .35, mu: 1.2, hold: [1, 1.03], slip: [.115, .135, .12], lag: .5, soft: .11, wet: .74, cda: .68, down: .15, aero: .4, hz: [1.6, 1.75], damp: [.3, .46], bar: [.7, .5], turn: 1.12, stop: 1.55, bias: .64, fade: .18, rack: 14.5, quick: 5.5, side: 7, abs: 1, tc: .75, esp: .8, R: .37, gears: [.25, .46, .7, 1], red: 7000, idle: 800, shift: .14 },
+    // light, stiff, engine behind the rear axle: sharp, planted by its wing, asks for a calm foot in a bend
+    muscle: { m: 1530, base: 2.454, a: 1.5, h: .45, w: 1.9, track: 1.6, len: 4.57, kw: 386, pull: 'na', front: 0, lock: .55, mu: 1.36, hold: [.98, 1.1], slip: [.1, .108, .098], lag: .34, soft: .09, wet: .7, cda: .86, down: 1.3, aero: .36, hz: [2.3, 2.45], damp: [.38, .55], bar: [.6, .6], turn: 1.08, stop: 1.85, bias: .6, fade: 0, rack: 13.2, quick: 6.2, side: 7.5, abs: 1, tc: .7, esp: .7, R: .36, gears: [.22, .39, .58, .78, 1], red: 9000, idle: 950, shift: .08 },
+    // middle engine, all wheels driven: turns in at once, pulls itself out of the bend
+    sport: { m: 1650, base: 2.729, a: 1.55, h: .44, w: 2.04, track: 1.71, len: 4.94, kw: 620, pull: 'na', front: .3, lock: .45, mu: 1.42, hold: [1, 1.07], slip: [.1, .112, .102], lag: .36, soft: .09, wet: .73, cda: .78, down: 1.5, aero: .42, hz: [2.5, 2.6], damp: [.4, .58], bar: [.65, .55], turn: .98, stop: 1.95, bias: .62, fade: 0, rack: 13, quick: 6.5, side: 8, abs: 1, tc: .9, esp: .8, R: .35, gears: [.22, .4, .6, .8, 1], red: 8700, idle: 900, shift: .07 },
+    // two tons and four turbos: enormous thrust after a breath, heavy in every change of direction
+    chiron: { m: 2070, base: 2.733, a: 1.5, h: .46, w: 2.03, track: 1.72, len: 4.544, kw: 1200, pull: 'turbo', front: .38, lock: .5, mu: 1.45, hold: [.98, 1.05], slip: [.105, .125, .11], lag: .46, soft: .1, wet: .76, cda: .74, down: 1, aero: .42, hz: [2.05, 2.15], damp: [.4, .56], bar: [.75, .55], turn: 1.3, stop: 1.9, bias: .64, fade: 0, rack: 14.2, quick: 5.4, side: 7.6, abs: 1, tc: 1, esp: .9, R: .37, gears: [.2, .37, .57, .78, 1], red: 6900, idle: 760, shift: .08 },
   };
   // Motorcycles: lean the deepest lean in degrees, roll how fast they lean (rad/s), rake and trail of the fork in degrees and meters, fork and shock in Hz
   const BIKES = {
@@ -70,35 +82,57 @@ window.Highway = (() => {
   };
   const spec = (ride, bike) => { const t = (bike ? BIKES : CARS)[ride.id] || (bike ? BIKES.b1 : CARS.coupe); return { ...t, top: ride.top, b: t.base - t.a }; };
 
-  /* What the driver does with the wheel: the rider asks for a sideways speed, the driver turns the front wheel as far as that needs and as the tire can hold. want: lateral acceleration */
+  /* Who steers. aid.steer 0: the keys turn the wheel and nobody helps. 1: the same, but without input the hands bring the vehicle back along the road, and they do not turn it further than the road allows.
+     2 (and every finger on the screen): the player says how fast to go sideways, the driver turns the front wheel as far as that needs and as the tire can hold. tc 0 to 3, abs and esp 0 or 1, manual: the player changes gear */
+  const AID = { steer: 1, tc: 2, abs: 1, esp: 1, manual: 0 };
   const wantSide = (k, v, steer, mu, lead = 0) => { k.ask += clamp(steer - k.ask, -v.quick * H, v.quick * H); const vt = k.ask * min(v.side, k.u * .3); return clamp((vt - k.vx - lead) * (lead === 0 ? 4.2 : 3.2), -mu * G * .93, mu * G * .93); };
   const frontFor = (F, load, mu, syp) => -need(F / max(1, mu * load)) * syp; // the slip that gives this force
+  const fade1 = (k, v, s) => { const most = max(.5, min(v.side * 1.3, k.u * .42)); return s * clamp((most - k.vx * sign(s)) / (most * .3), 0, 1); }; // steering aid 1: less and less the more the vehicle already goes sideways
+  const TC = [[0, 1], [.35, 1.25], [1, .9], [1.5, .75]]; // traction control: how hard it cuts the throttle, and from which share of the best slip on
 
   /* ---------- the car: four wheels on springs, a body that pitches and rolls, real load on every tire ---------- */
-  function car(v, x = 1.75, u = 0) {
-    const e = engine(v, u), T = v.w * .84, xs = [v.a, v.a, -v.b, -v.b], ys = [-T / 2, T / 2, -T / 2, T / 2], F0 = [v.b, v.b, v.a, v.a].map(l => v.m * G * l / v.base / 2), K = F0.map(f => f / G * (2 * PI * v.hz) ** 2), D = F0.map((f, i) => 2 * v.damp * sqrt(K[i] * f / G)), bar = K[0] * .55, Iz = v.m * (.25 * v.len) ** 2 * 1.15, Ip = v.m * (.25 * v.len) ** 2, Ir = v.m * (.3 * v.w) ** 2, t = { sx: .11, sy: .13, load: v.m * G / 4 };
-    const k = { kind: 'car', v, e, x, z: 0, vx: 0, u, go: u, w: 0, r: 0, psi: 0, ask: 0, steer: 0, gas: 0, brake: 0, spin: [0, 0, 0, 0].map(() => u / v.R), angle: [0, 0, 0, 0], Z: 0, vZ: 0, pitch: 0, vp: 0, roll: 0, vr: 0, sag: [0, 0, 0, 0], road: [0, 0, 0, 0], load: [...F0], slip: [0, 0, 0, 0], ax: 0, ay: 0, scrape: 0, half: v.w / 2, nitro: false };
-    k.step = (c, wet = 0) => { // c: {gas, brake, steer, boost}
-      const u = k.u, low = max(abs(u), 3), pools = xs.map((a, i) => wet ? puddle(k.x + ys[i], k.z + a) : 0), mu = pools.map(p => grip(v, wet, p, u)), feel = min(...mu);
-      k.gas += clamp((c.gas || 0) - k.gas, -9 * H, 4 * H); k.brake += clamp((c.brake || 0) - k.brake, -10 * H, 6 * H);
-      // springs: each wheel follows the road, the body follows the wheels
-      let lift = 0, nose = 0, side = 0; const sag = xs.map((a, i) => (k.road[i] += (bump(k.x + ys[i], k.z + a) - k.road[i]) * .45) - (k.Z + a * k.pitch - ys[i] * k.roll)), air = .6 * v.down * u * u / 4;
-      for (let i = 0; i < 4; i++) { const hit = abs(sag[i]) > .085 ? sign(sag[i]) * (abs(sag[i]) - .085) * K[i] * 6 : 0, f = max(0, F0[i] + K[i] * sag[i] + D[i] * (sag[i] - k.sag[i]) / H + bar * (sag[i] - sag[i ^ 1]) + hit); k.load[i] = f; lift += f; nose += xs[i] * f; side += ys[i] * f; } k.sag = sag;
-      // the driver: where to, and how far the wheel must turn for it
-      const ay = wantSide(k, v, c.steer || 0, feel), rt = ay / low, front = k.load[0] + k.load[1], go = (k.w + v.a * k.r) / low, aim = go - frontFor((v.m * ay * v.b + Iz * 9 * (rt - k.r)) / v.base, front, feel, t.sy); k.steer += clamp(clamp(aim, -.55, .55) - k.steer, -v.quick * .55 * H, v.quick * .55 * H);
+  function car(v, x = 1.75, u = 0, aid = AID) {
+    const e = engine(v, u), T = v.track, xs = [v.a, v.a, -v.b, -v.b], ys = [-T / 2, T / 2, -T / 2, T / 2], fr = [0, 0, 1, 1], F0 = [v.b, v.b, v.a, v.a].map(l => v.m * G * l / v.base / 2), K = F0.map((f, i) => f / G * (2 * PI * v.hz[fr[i]]) ** 2), D = F0.map((f, i) => 2 * sqrt(K[i] * f / G)), Iz = v.m * (.25 * v.len) ** 2 * v.turn, Ip = v.m * (.25 * v.len) ** 2, Ir = v.m * (.3 * v.w) ** 2, t = [1, 2].map(i => ({ sx: v.slip[0], sy: v.slip[i], load: v.m * G / 4, soft: v.soft })), [cutBy, cutAt] = TC[aid.tc]; e.manual = !!aid.manual;
+    // how far the front wheels slip for the same force more than the rear ones: where the car goes when nothing slides (for the stability control)
+    const bend = (t[0].sy / v.hold[0] - t[1].sy / v.hold[1]) / (v.mu * G) * .55;
+    const k = { kind: 'car', v, e, aid, x, z: 0, vx: 0, u, go: u, w: 0, r: 0, psi: 0, ask: 0, hand: 0, steer: 0, gas: 0, brake: 0, spin: [0, 0, 0, 0].map(() => u / v.R), angle: [0, 0, 0, 0], Z: 0, vZ: 0, pitch: 0, vp: 0, roll: 0, vr: 0, sag: [0, 0, 0, 0], road: [0, 0, 0, 0], load: [...F0], slip: [0, 0, 0, 0], side: [0, 0, 0, 0], ax: 0, ay: 0, hot: 0, scrape: 0, half: v.w / 2, nitro: false };
+    k.step = (c, wet = 0) => { // c: {gas, brake, steer, boost, shift, track: steer is a wish for sideways speed}
+      const u = k.u, low = max(abs(u), 3), soft = min(1, low / 25), pools = xs.map((a, i) => wet ? puddle(k.x + ys[i], k.z + a) : 0), mu = pools.map((p, i) => grip(v, wet, p, u) * v.hold[fr[i]]), feel = min(...mu);
+      k.gas += clamp((c.gas || 0) - k.gas, -9 * H, 4 * H); k.brake += clamp((c.brake || 0) - k.brake, -10 * H, 6 * H); if (c.shift) e.want = c.shift;
+      // springs: each wheel follows the road, the body follows the wheels. Stabilizers join left and right, the softer end keeps more grip in a bend
+      let lift = 0, nose = 0, side = 0; const sag = xs.map((a, i) => (k.road[i] += (bump(k.x + ys[i], k.z + a) - k.road[i]) * .45) - (k.Z + a * k.pitch - ys[i] * k.roll)), air = .6 * v.down * u * u;
+      for (let i = 0; i < 4; i++) { const hit = abs(sag[i]) > .085 ? sign(sag[i]) * (abs(sag[i]) - .085) * K[i] * 6 : 0, go = (sag[i] - k.sag[i]) / H, f = max(0, F0[i] + K[i] * sag[i] + D[i] * v.damp[go > 0 ? 0 : 1] * go + v.bar[fr[i]] * K[i] * (sag[i] - sag[i ^ 1]) + hit); k.load[i] = f; lift += f; nose += xs[i] * f; side += ys[i] * f; } k.sag = sag;
+      // the driver. go: where the front wheels roll without pulling sideways; a wheel that is let go turns there by itself (caster), which also catches a slide
+      const front = k.load[0] + k.load[1], go = (k.w + v.a * k.r) / low, s = clamp(c.steer || 0, -1, 1), limit1 = t[0].sy * lerp(1, v.wet, wet * .5); let aim, rt;
+      if (c.track || aid.steer == 2) { const ay = wantSide(k, v, s, feel); rt = ay / low; aim = go - frontFor((v.m * ay * v.b + Iz * 9 * (rt - k.r)) / v.base, front, feel, t[0].sy); }
+      else {
+        let want = aid.steer ? fade1(k, v, s) : s; k.ask += clamp(want - k.ask, -v.quick * 1.6 * H, v.quick * H / (1 + u / 28)); // keys are only on or off: the hands build up to it, slower the faster it goes
+        let slip1 = k.ask * limit1 * (aid.steer ? .92 : 1.25); if (aid.steer && !s) { const ay = clamp(-k.vx * 3.2, -feel * G * .6, feel * G * .6); slip1 += -frontFor((v.m * ay * v.b + Iz * 6 * (ay / low - k.r)) / v.base, front, feel, t[0].sy) * clamp(1 - abs(k.ask) * 2, 0, 1); }
+        aim = go * (aid.steer ? 1 : .85) + slip1; rt = clamp(u * k.steer / (v.base + bend * u * u * (bend > 0 ? 1 : .6)), -feel * G / low, feel * G / low);
+      }
+      const hands = 11.5 / v.rack * (c.track || aid.steer == 2 ? 1.7 : 1) * H; k.steer += clamp(clamp(aim, -.58, .58) - k.steer, -hands, hands);
       // engine: the governor ends at the top speed from the shop, traction control holds the driven wheels near their best slip
-      const limit = e.top * (c.boost ? 1.3 : 1), spins = v.front == 1 ? max(k.spin[0], k.spin[1]) : v.front ? max(...k.spin) : max(k.spin[2], k.spin[3]), over = (spins * v.R - u) / low / t.sx, gas = k.gas * clamp((limit * 1.004 - u) / (limit * .02), 0, 1) * clamp(1 - (over - .9) * 2.5 * v.tc, .08, 1), torque = e.step(spins, gas, c.boost, H), engineI = .1 * e.ratio[e.gear] ** 2 * min(1, v.m / 1500);
-      k.slips = !!v.tc && k.gas > .1 && over > 1; // the traction control is at work: for the lamp on the dashboard
-      let Fx = 0, Fy = 0, M = 0;
+      const limit = e.top * (c.boost ? 1.3 : 1), spins = v.front == 1 ? (k.spin[0] + k.spin[1]) / 2 : v.front ? (k.spin[0] + k.spin[1]) * v.front / 2 + (k.spin[2] + k.spin[3]) * (1 - v.front) / 2 : (k.spin[2] + k.spin[3]) / 2, fast = v.front == 1 ? max(k.spin[0], k.spin[1]) : v.front ? max(...k.spin) : max(k.spin[2], k.spin[3]), over = (fast * v.R - u) / low / t[0].sx;
+      // stability control: brakes one wheel when the car turns more or less than the steering asks for, and eases the throttle
+      const off = k.r - rt, wild = aid.esp ? clamp((abs(off) - .05 - .25 / low) * 4 * v.esp, 0, 1) * clamp(u / 8 - .5, 0, 1) : 0, much = off * k.r > 0, held1 = wild ? much ? k.r > 0 ? 0 : 1 : k.r > 0 ? 3 : 2 : -1; k.esp = wild > .15;
+      const gas = k.gas * clamp((limit * 1.004 - u) / (limit * .02), 0, 1) * (1 - .7 * wild), made = e.step(spins, gas, c.boost, H), engineI = .1 * e.ratio[e.gear] ** 2 * min(1, v.m / 1500);
+      // all-wheel drive sends the torque to the axle that slips less
+      const ahead = v.front > 0 && v.front < 1 ? clamp(v.front + ((k.spin[2] + k.spin[3] - k.spin[0] - k.spin[1]) * v.R / 2 / low) * 7 * soft, .1, .6) : v.front;
+      // traction control: no more torque than the driven tires can take, and less the more they slip
+      const room = (i, part) => part ? (k.load[i] * mu[i] + k.load[i + 1] * mu[i + 1]) * v.R / part : 1e9, torque = cutBy && over > cutAt - .35 ? min(made, max(min(room(0, ahead), room(2, 1 - ahead)) * (1 + (cutAt - over) * 1.4 * soft * v.tc * cutBy), .06 * made)) : made; k.slips = k.gas > .1 && torque < made * .9;
+      k.abs = false; let Fx = 0, Fy = 0, M = 0, work = 0;
       for (let i = 0; i < 4; i++) {
-        const fr = i < 2, d = fr ? k.steer : 0, vy = k.w + xs[i] * k.r, vl = u * cos(d) + vy * sin(d), vs = (vy * cos(d) - u * sin(d)) / low, ratio = (k.spin[i] * v.R - vl) / low, [fx, fy, q] = tire(k.load[i], mu[i], ratio, vs, t), share = (fr ? v.front : 1 - v.front) / 2; k.slip[i] = q;
-        let stop = k.brake * v.stop * v.m * G * v.R * (fr ? v.bias : 1 - v.bias) / 2; if (v.abs && -ratio > t.sx * .9) stop *= .25; // ABS lets go before the wheel locks
-        const held = k.load[i] * mu[i], stiff = max(held * .25, held * 2.6 * (1 - min(1, q))) / t.sx / low * v.R, inertia = 1.1 + engineI * share * 2; k.spin[i] = max(0, turn(k.spin[i], torque * share, stop, fx, stiff, inertia, v.R, H)); k.angle[i] = (k.angle[i] + k.spin[i] * H) % (2 * PI);
+        const f = i < 2, d = f ? k.steer : 0, tt = t[fr[i]], vy = k.w + xs[i] * k.r, vl = (u - ys[i] * k.r) * cos(d) + vy * sin(d), vs = (vy * cos(d) - u * sin(d)) / low; k.side[i] += (vs - k.side[i]) * (1 - Math.exp(-low * H / v.lag)); // a tire has to roll a little before it pulls sideways
+        const ratio = (k.spin[i] * v.R - vl) / low, [fx, fy, q] = tire(k.load[i], mu[i], ratio, k.side[i], tt), axle = torque * (f ? ahead : 1 - ahead); k.slip[i] = q;
+        // the differential: half for each side, and a part of it from the faster wheel to the slower one
+        const inertia = 1.1 + engineI * (f ? ahead : 1 - ahead), lock = abs(axle) * v.lock / 2 + (v.lock > .1 && axle ? 25 : 0), share = axle / 2 - clamp((k.spin[i] - k.spin[i ^ 1]) * inertia * 25, -lock, lock);
+        let stop = k.brake * v.stop * (1 - v.fade * clamp(k.hot - .45, 0, 1)) * v.m * G * v.R * (f ? v.bias : 1 - v.bias) / 2; work += stop * k.spin[i]; if (i == held1) stop += wild * k.load[i] * mu[i] * v.R * .8; const held = k.load[i] * mu[i], most = held * v.R * clamp(1 + (.9 + ratio / tt.sx) * 1.5 * soft, .1, 2); if (aid.abs && v.abs && stop > most) { stop = most; k.abs = k.brake > .2 && u > 2; } // ABS: no more brake than the tire can hold
+        const stiff = max(held * .25, held * 2.6 * (1 - min(1, q))) / tt.sx / low * v.R; k.spin[i] = max(0, turn(k.spin[i], share, stop, fx, stiff, inertia, v.R, H)); k.angle[i] = (k.angle[i] + k.spin[i] * H) % (2 * PI);
         const X = fx * cos(d) - fy * sin(d), Y = fx * sin(d) + fy * cos(d); Fx += X; Fy += Y; M += xs[i] * Y - ys[i] * X;
       }
-      M -= v.esp * Iz * 5 * clamp(k.r - rt, -1.2, 1.2) * clamp(u / 8, 0, 1); const wind = .6 * v.cda * u * abs(u) + v.m * G * (.012 + .02 * max(...pools) * wet) * clamp(u, -1, 1);
+      k.hot = clamp(k.hot + (work / v.m * .00042 - k.hot * (.012 + u * .0011)) * H, 0, 1.4); const wind = .6 * v.cda * u * abs(u) + v.m * G * (.012 + .02 * max(...pools) * wet) * clamp(u, -1, 1);
       k.ax = (Fx - wind) / v.m; k.ay = Fy / v.m; const du = k.ax + k.r * k.w, dw = k.ay - k.r * u, calm = u < 2 ? 1 - min(1, 6 * H) : 1; k.u = max(0, u + du * H); k.w = (k.w + dw * H) * calm; k.r = (k.r + M / Iz * H) * calm; if (u < 2) k.steer *= calm;
-      k.vZ += ((lift - v.m * G - air * 4) / v.m) * H; k.Z += k.vZ * H; k.vp += (nose + Fx * v.h) / Ip * H; k.pitch += k.vp * H; k.vr += (-side - Fy * v.h) / Ir * H; k.roll += k.vr * H;
+      k.vZ += ((lift - v.m * G - air) / v.m) * H; k.Z += k.vZ * H; k.vp += (nose + Fx * v.h - air * (v.aero * v.a - (1 - v.aero) * v.b)) / Ip * H; k.pitch += k.vp * H; k.vr += (-side - Fy * v.h) / Ir * H; k.roll += k.vr * H;
       k.psi = clamp(k.psi + k.r * H, -1.2, 1.2); k.vx = k.u * sin(k.psi) + k.w * cos(k.psi); k.go = k.u * cos(k.psi) - k.w * sin(k.psi); k.x += k.vx * H; k.z += k.go * H; k.nitro = !!c.boost; k.pool = max(...pools) * wet; rail(k); return k;
     }; return k;
   }
@@ -106,29 +140,31 @@ window.Highway = (() => {
   /* ---------- the motorcycle: falls into a bend and is caught by its own tires ---------- */
   // It leans like a pole on a cart: tires pushing right tip it to the left. So to lean right it must first steer a little to the left (countersteering), and the lean then holds the bend.
   // arm: how slowly it tips. A rider who moves the body along tips it about 3.4 times faster than the bare height says.
-  function bike(v, x = 1.75, u = 0) {
-    const e = engine(v, u), F0 = [v.m * G * v.b / v.base, v.m * G * v.a / v.base], K = F0.map((f, i) => f / G * (2 * PI * v.hz[i]) ** 2), D = F0.map((f, i) => 2 * v.damp * sqrt(K[i] * f / G)), Ip = v.m * .2, arm = (v.m * .09 + v.m * v.h ** 2) / (v.m * v.h) / 3.4, t = { sx: .12, sy: .11, load: v.m * G / 2 }, deep = v.lean * PI / 180, xs = [v.a, -v.b], part = [v.b / v.base, v.a / v.base];
-    const k = { kind: 'bike', v, e, x, z: 0, vx: 0, u, go: u, w: 0, r: 0, psi: 0, tail: 0, ask: 0, steer: 0, gas: 0, brake: 0, lean: 0, vl: 0, spin: [u / v.R, u / v.R], angle: [0, 0], Z: 0, vZ: 0, pitch: 0, vp: 0, sag: [0, 0], road: [0, 0], load: [...F0], slip: [0, 0], pulls: [0, 0], can: v.mu * G, ax: 0, ay: 0, scrape: 0, half: v.w / 2, nitro: false };
+  function bike(v, x = 1.75, u = 0, aid = AID) {
+    const e = engine(v, u), F0 = [v.m * G * v.b / v.base, v.m * G * v.a / v.base], K = F0.map((f, i) => f / G * (2 * PI * v.hz[i]) ** 2), D = F0.map((f, i) => 2 * v.damp * sqrt(K[i] * f / G)), Ip = v.m * .2, arm = (v.m * .09 + v.m * v.h ** 2) / (v.m * v.h) / 3.4, t = { sx: .12, sy: .11, load: v.m * G / 2, soft: .05 }, [cutBy, cutAt] = TC[aid.tc], deep = v.lean * PI / 180, xs = [v.a, -v.b], part = [v.b / v.base, v.a / v.base];
+    e.manual = !!aid.manual; const k = { kind: 'bike', v, e, aid, x, z: 0, vx: 0, u, go: u, w: 0, r: 0, psi: 0, tail: 0, ask: 0, steer: 0, gas: 0, brake: 0, lean: 0, vl: 0, spin: [u / v.R, u / v.R], angle: [0, 0], Z: 0, vZ: 0, pitch: 0, vp: 0, sag: [0, 0], road: [0, 0], load: [...F0], slip: [0, 0], pulls: [0, 0], can: v.mu * G, ax: 0, ay: 0, scrape: 0, half: v.w / 2, nitro: false };
     // the sideways speed that is still added while the bike stands up again: the rider has to start early enough
     const standing = most => { let l = k.lean, q = k.vl, add = k.ay * .042; for (let i = 0; i < 16; i++) { const p = clamp((G * sin(l) - (clamp(-l * 5, -v.roll, v.roll) - q) * 12 * arm) / cos(l), -most, most); q += (G * sin(l) - p * cos(l)) / arm * .04; l += q * .04; add += p * .04; } return add; };
+    // without the steering aid the keys say how far to lean. Let go, and the bike stands up and keeps its direction; with the small aid it also comes back along the road
+    const leanTo = (s, hold, sure) => { const want = aid.steer ? fade1(k, v, s) : s; k.ask += clamp(want - k.ask, -v.quick * 2 * H, v.quick * 2 * H / (1 + k.u / 60)); const most = hold * G * .93; return aid.steer && !s ? clamp((-k.vx - standing(sure)) * 2.4, -most * .7, most * .7) : k.ask * most; };
     k.step = (c, wet = 0) => {
       const u = k.u, low = max(u, 4), pools = xs.map(a => wet ? puddle(k.x, k.z + a) : 0), mu = pools.map(p => grip(v, wet, p, u)), feel = min(...mu);
-      k.gas += clamp((c.gas || 0) - k.gas, -9 * H, 4 * H); k.brake += clamp((c.brake || 0) * (1 - .24 * wet) - k.brake, -10 * H, 5 * H); // dry, the rear wheel lifting is the limit; on a wet road the rider brakes more carefully
+      k.gas += clamp((c.gas || 0) - k.gas, -9 * H, 4 * H); k.brake += clamp((c.brake || 0) * (1 - .24 * wet) - k.brake, -10 * H, 5 * H); if (c.shift) e.want = c.shift; // dry, the rear wheel lifting is the limit; on a wet road the rider brakes more carefully
       // fork and shock
       let lift = 0, nose = 0; const upright = cos(k.lean), air = .6 * v.down * u * u, sag = xs.map((a, i) => (k.road[i] += (bump(k.x, k.z + a) - k.road[i]) * .45) - (k.Z + a * k.pitch));
       for (let i = 0; i < 2; i++) { const hit = abs(sag[i]) > .1 ? sign(sag[i]) * (abs(sag[i]) - .1) * K[i] * 6 : 0, f = max(0, F0[i] + K[i] * sag[i] + D[i] * (sag[i] - k.sag[i]) / H + hit); k.load[i] = f; lift += f; nose += xs[i] * f; } k.sag = sag;
       // what each tire can still give sideways next to braking or driving; the weaker one decides
       const room = [0, 1].map(i => sqrt(max(0, (mu[i] * k.load[i]) ** 2 - k.pulls[i] ** 2)) / part[i] / v.m), can = min(room[0], room[1]); k.can += (can - k.can) * min(1, 9 * H); const sure = min(k.can, feel * G * 1.02);
       // the rider: the lean that holds the wanted bend, less of it on a wet road and while braking, and how fast to get there and still stop leaning in time
-      const hold = (1 - .2 * k.brake) * sure / G * .54, ay = wantSide(k, v, c.steer || 0, hold, standing(sure) || 1e-9), slow = clamp(u / 7, 0, 1), goal = clamp(atan(ay / G), -deep, deep) * slow, off = goal - k.lean, spare = max(.6, (sure * .95 - G * abs(tan(goal))) * .7 / arm), pace = min(v.roll, off * goal > 0 ? sqrt(.9 * spare * abs(off)) : 9), acc = (clamp(off * 5, -pace, pace) - k.vl) * 12;
+      const hold = (1 - .2 * k.brake) * sure / G * .54, own = !c.track && aid.steer < 2, s = clamp(c.steer || 0, -1, 1), ay = own ? leanTo(s, hold, sure) : wantSide(k, v, s, hold, standing(sure) || 1e-9), slow = clamp(u / 7, 0, 1), goal = clamp(atan(ay / G), -deep, deep) * slow, off = goal - k.lean, spare = max(.6, (sure * .95 - G * abs(tan(goal))) * .7 / arm), pace = min(v.roll, off * goal > 0 ? sqrt(.9 * spare * abs(off)) : 9), acc = (clamp(off * 5, -pace, pace) - k.vl) * 12;
       const push = (G * sin(k.lean) - acc * arm) / upright; // to lean to the right, the tires have to push to the left first
       const most = clamp(push, -can * .98, can * .98); k.ay += (most - k.ay) * min(1, H / .042); if (abs(k.ay) > can) k.ay = sign(k.ay) * can;
-      const limit = e.top * (c.boost ? 1.3 : 1), over = (k.spin[1] * v.R - u) / low / t.sx, light = clamp(k.load[0] / F0[0] * 5 - .25, 0, 1), gas = k.gas * clamp((limit * 1.004 - u) / (limit * .02), 0, 1) * clamp(1 - (over - .8) * 2.5 * max(.35, v.tc), .05, 1) * min(light, 1 - .85 * min(1, max(abs(goal), abs(k.lean)) / deep)), keep = .16 + .48 * min(1, abs(k.ask) + abs(k.lean) * 3), torque = min(e.step(k.spin[1], gas, c.boost, H), max(.1, (v.m * G * v.b + air * v.a) * (1 - keep) / v.h) * (v.R + (.5 + .012 * e.ratio[e.gear] ** 2) / v.m / v.R)); // wheelie control: the front wheel keeps a share of its weight, more in a bend, or it could not steer. The rider also eases the throttle in a deep lean
-      k.slips = !!v.tc && k.gas > .1 && over > .9; // the traction control is at work: for the lamp on the dashboard
+      const limit = e.top * (c.boost ? 1.3 : 1), over = (k.spin[1] * v.R - u) / low / t.sx, light = clamp(k.load[0] / F0[0] * 5 - .25, 0, 1), gas = k.gas * clamp((limit * 1.004 - u) / (limit * .02), 0, 1) * clamp(1 - (over - cutAt + .1) * 2.5 * max(.35, v.tc) * max(.3, cutBy), .05, 1) * min(light, 1 - .85 * min(1, max(abs(goal), abs(k.lean)) / deep)), keep = .16 + .48 * min(1, abs(k.ask) + abs(k.lean) * 3), torque = min(e.step(k.spin[1], gas, c.boost, H), max(.1, (v.m * G * v.b + air * v.a) * (1 - keep) / v.h) * (v.R + (.5 + .012 * e.ratio[e.gear] ** 2) / v.m / v.R)); // wheelie control: the front wheel keeps a share of its weight, more in a bend, or it could not steer. The rider also eases the throttle in a deep lean
+      k.slips = !!v.tc && aid.tc > 0 && k.gas > .1 && over > cutAt; k.abs = false; // the traction control is at work: for the lamp on the dashboard
       let Fx = 0; const side = [0, 1].map(i => -need(v.m * k.ay * part[i] / max(1, mu[i] * k.load[i])) * t.sy);
       for (let i = 0; i < 2; i++) {
         const ratio = (k.spin[i] * v.R - u) / low, [fx, , q] = tire(k.load[i], mu[i], ratio, side[i], t); k.slip[i] = q; k.pulls[i] = fx; Fx += fx;
-        let stop = k.brake * v.stop * v.m * G * v.R * (i ? 1 - v.bias : v.bias) * (i ? 1 : clamp(k.load[1] / F0[1] * 4 - .2, 0, 1)); if (-ratio > t.sx * (v.abs ? .8 : 1.1)) stop *= v.abs ? .2 : .5; // the rear wheel stays on the road
+        let stop = k.brake * v.stop * v.m * G * v.R * (i ? 1 - v.bias : v.bias) * (i ? 1 : clamp(k.load[1] / F0[1] * 4 - .2, 0, 1)); const guard = v.abs && aid.abs; if (-ratio > t.sx * (guard ? .8 : 1.1)) { stop *= guard ? .2 : .5; k.abs = !!guard && k.brake > .2; } // the rear wheel stays on the road
         const held = k.load[i] * mu[i], stiff = max(held * .25, held * 2.6 * (1 - min(1, q))) / t.sx / low * v.R, inertia = .5 + (i ? .012 * e.ratio[e.gear] ** 2 : 0); k.spin[i] = max(0, turn(k.spin[i], i ? torque : 0, stop, fx, stiff, inertia, v.R, H)); k.angle[i] = (k.angle[i] + k.spin[i] * H) % (2 * PI);
       }
       const wind = .6 * v.cda * u * u + v.m * G * (.014 + .02 * max(...pools) * wet) * clamp(u, 0, 1); k.ax = (Fx - wind) / v.m; k.u = max(0, u + k.ax * H);
@@ -164,8 +200,8 @@ window.Highway = (() => {
 
   // on: what the picture wants to hear about. o: {weather}
   function rules(a, moto, on = {}, o = {}) {
-    const { left, right, up, down, sfx } = GameKit, shop = Cosmetics.vehicles[moto ? 'BIKES' : 'CARS'], ride = shop.find(c => c.id == S[moto ? 'bike' : 'car']) || shop[0], v = spec(ride, moto), me = (moto ? bike : car)(v, LANES[2] * HALF, ride.top * KMH * .45);
-    const s = { ride, me, v, sky: weather(o.weather), X: .25, cam: .25, vx: 0, speed: 0, top: 1, km: 0, far: 0, bonus: 0, nitro: 1, boost: false, combo: 0, hold: 0, dead: false, cars: [], cans: [], finger: null, part: 0, was: {} }; let spawn = 0, canAt = 140, tap = 0, left0 = 0, grind = 0;
+    const { left, right, up, down, sfx } = GameKit, shop = Cosmetics.vehicles[moto ? 'BIKES' : 'CARS'], ride = shop.find(c => c.id == S[moto ? 'bike' : 'car']) || shop[0], v = spec(ride, moto), aid = typeof driving == 'function' ? driving() : AID, me = (moto ? bike : car)(v, LANES[2] * HALF, ride.top * KMH * .45, aid);
+    const s = { ride, me, v, aid, line: null, gears: 0, pick: 0, sky: weather(o.weather), X: .25, cam: .25, vx: 0, speed: 0, top: 1, km: 0, far: 0, bonus: 0, nitro: 1, boost: false, combo: 0, hold: 0, dead: false, cars: [], cans: [], finger: null, part: 0, was: {} }; let spawn = 0, canAt = 140, tap = 0, left0 = 0, grind = 0;
     s.touch = c => { c.onpointerdown = e => { if (e.button == 2) return; s.finger = { x: 0, fast: performance.now() - tap < 320 }; tap = performance.now(); move(e); }; const move = c.onpointermove = e => { if (!s.finger || e.buttons & 2) return; const r = c.getBoundingClientRect(); s.finger.x = clamp(((e.clientX - r.left) / r.width - .5) * 2.2, -.9, .9); }; c.onpointerup = c.onpointercancel = c.onpointerleave = () => s.finger = null; };
     // traffic and cans join the road SIGHT metres ahead, where they are a dot. about: how fast the traffic is on the whole
     const SIGHT = 640, about = (38 + .18 * ride.top * 28) / 3.6 * .97, put = (kind, lane, z, u) => { const [len, w, h, m] = KINDS[kind], c = { kind, l: lane, to: lane, x: lane * HALF, z, u, cruise: u, len, w, h, m, color: kind == 'taxi' ? '#f2b705' : any(PAINT), blink: 0, brake: 0, ax: 0, plan: Math.random() < .3 ? rnd(40, 75) : 0 }; s.cars.push(c); on.spawn?.(c); return c; };
@@ -195,9 +231,10 @@ window.Highway = (() => {
     s.slide = dt => { const w = s.wreck; w.time += dt; w.left = (w.left || 0) + dt; while (w.left >= H) { w.left -= H; slideOn(w.me, H, moto ? .55 : .75); slideOn(w.other, H); } };
     const toward = X => clamp((X - me.x - me.vx * (moto ? .45 : .12)) * (moto ? 2.5 - .7 * s.sky.wet : 2.2) / v.side, -1, 1);
     const tick = () => {
-      const f = s.finger, p = s.pad, gas = up(a) || !!f || p?.gas > .05, brake = down(a) || p?.brake > .05, want = ((a.keys.Shift || p?.boost) && gas) || f?.fast; s.boost = !!want && s.nitro > .02 && !brake; s.nitro = clamp(s.nitro + (s.boost ? -.24 : .035) * H, 0, 1); if (want && !s.boost && s.nitro <= .02) s.nitro = 0; s.top = ride.top * (s.boost ? 1.3 : 1); s.sky.step(H);
+      const f = s.finger, p = s.pad, pick = (a.keys.r ? 1 : 0) - (a.keys.f ? 1 : 0); if (pick && pick != s.pick) s.gears = pick; s.pick = pick; // one gear for each press
+      const gas = up(a) || !!f || p?.gas > .05, brake = down(a) || p?.brake > .05, want = ((a.keys.Shift || p?.boost) && gas) || f?.fast; s.boost = !!want && s.nitro > .02 && !brake; s.nitro = clamp(s.nitro + (s.boost ? -.24 : .035) * H, 0, 1); if (want && !s.boost && s.nitro <= .02) s.nitro = 0; s.top = ride.top * (s.boost ? 1.3 : 1); s.sky.step(H);
       const w = s.was; w.x = me.x; w.z = me.z; w.psi = me.psi; w.roll = me.roll; w.lean = me.lean; w.pitch = me.pitch; w.Z = me.Z; w.steer = me.steer; w.cam = s.cam;
-      me.step({ gas: gas && !brake ? up(a) || f ? 1 : p.gas : 0, brake: brake ? down(a) ? 1 : p.brake : 0, boost: s.boost, steer: f ? toward(f.x * HALF) : (right(a) ? 1 : 0) - (left(a) ? 1 : 0) || p?.steer || 0 }, s.sky.wet); s.cam += (me.x / HALF - s.cam) * min(1, H * 7);
+      me.step({ gas: gas && !brake ? up(a) || f ? 1 : p.gas : 0, brake: brake ? down(a) ? 1 : p.brake : 0, boost: s.boost, shift: s.gears, track: !!f || s.line != null, steer: f ? toward(f.x * HALF) : s.line != null ? toward(s.line) : (right(a) ? 1 : 0) - (left(a) ? 1 : 0) || p?.steer || 0 }, s.sky.wet); s.gears = 0; s.cam += (me.x / HALF - s.cam) * min(1, H * 7);
       if (me.hit) { if (me.hit > 1.2) { sfx.hit(); on.rail?.(me.hit); } me.hit = 0; } if (me.scrape > .2 && (grind -= H) < 0) { grind = .09; on.scrape?.(); }
       s.km += me.go / KMH * H * 15; const mark = s.far | 0; s.far += me.go * H / 1000; if ((s.far | 0) > mark) { s.bonus += 100; s.nitro = 1; sfx.level(); on.mark?.(s.far | 0); } if ((s.hold -= H) < 0) s.combo = 0; if (s.sky.turned) { s.sky.turned = false; on.weather?.(s.sky); }
       traffic(); s.gas = gas && !brake; s.braking = brake;
@@ -210,10 +247,10 @@ window.Highway = (() => {
       const u = max(4, me.go), span = 4, quick = (moto ? 7 : 8) * (1 - s.sky.wet * .25), late = moto ? .22 : .12, width = c => (c.w + v.w) * .47 + .55, seen = s.cars.filter(c => c.z > -c.len - 2 && c.z < u * span + 20);
       const crash = (X, slow) => { let q = me.x, vx = me.vx, go = u, z = 0; for (let t = 0; t < span; t += .06) { const to = clamp((X - q) * 2, -v.side * .8, v.side * .8); if (t > late) vx += clamp(to - vx, -quick * .06, quick * .06); q += vx * .06; if (slow) go = max(6, go - v.stop * 7.5 * .06 * (1 - s.sky.wet * .25)); z += go * .06; for (const c of seen) { const wait = max(0, c.blink), cx = c.x + clamp(c.to * HALF - c.x, -2.9 * max(0, t - wait), 2.9 * max(0, t - wait)); if (abs(c.z + c.u * t - z) < (c.len + v.len) * .5 + 1.5 && abs(cx - q) < width(c)) return t; } } return span; };
       const options = [me.x, ...LANES.map(l => l * HALF)].flatMap(X => [0, 1].map(slow => [crash(X, slow) * 10 - abs(X - me.x) * .1 - slow * 4 + (X === aim ? 1 : 0) + (s.cans.some(c => c.x == X && c.z < 90 && c.z > 0) ? .8 : 0), X, slow])).sort((p, q) => q[0] - p[0]), [, X, slow] = options[0]; aim = X;
-      a.keys.w = true; a.keys.s = !!slow && u > 8; a.keys.Shift = !slow && crash(X) >= span && (s.nitro > .35 || (s.boost && s.nitro > .05)); const go = toward(X) * v.side; a.keys.a = go < -1; a.keys.d = go > 1;
+      a.keys.w = true; a.keys.s = !!slow && u > 8; a.keys.Shift = !slow && crash(X) >= span && (s.nitro > .35 || (s.boost && s.nitro > .05)); s.line = X;
     };
     a.bot = s.bot; sync(); return s;
   }
-  return { rules, weather, WEATHER, PUDDLES, CELL, puddle, bump, car, bike, spec, impact, slideOn, tire, grip, KINDS, PAINT, LANES, CARS, BIKES, H, KMH, HALF, EDGE, G };
+  return { rules, weather, WEATHER, PUDDLES, CELL, puddle, bump, car, bike, spec, AID, impact, slideOn, tire, grip, KINDS, PAINT, LANES, CARS, BIKES, H, KMH, HALF, EDGE, G };
 })();
 

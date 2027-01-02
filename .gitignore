@@ -1,2 +1,4 @@
 tools/node_modules/
 models/source/cars/*.glb
+models/source/hands/
+models/source/__pycache__/

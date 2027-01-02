@@ -3,20 +3,20 @@
 window.HighwayCabin = (() => {
   'use strict';
   const { clamp, lerp } = GameKit, { Shape, KIND } = HighwayShapes, { sin, cos, abs, min, max, PI, round, floor, ceil } = Math, TAU = PI * 2, LEATHER = 10, SUEDE = 11, MIRROR = 13, OUT = 8; // OUT as glow: stands outside, gets rain and full light
-  /* gearbox: auto (selector stays), stick (hand and clutch), paddle. turns: how far the steering wheel goes each way, in degrees. ratio: steering wheel per front wheel.
-     amb: light in the footwell at night, glow: light of the dashboard. screens: pictures on the dash {at, w, h, tilt, yaw, u: [x, y, w, h] on a sheet of 1024 x 512}. needles: {at, tilt, r, of, from, to (degrees, 0 is up), max, color} */
+  /* gearbox: auto (selector stays), stick (hand and clutch), paddle. turns: how far the steering wheel goes each way, in degrees.
+     view: [cm up, cm ahead, degrees down, degrees to the right] from where the head rests to where the picture is best framed. amb: light in the footwell at night, glow: light of the dashboard. screens: pictures on the dash {at, w, h, tilt, yaw, u: [x, y, w, h] on a sheet of 1024 x 512}. needles: {at, tilt, r, of, from, to (degrees, 0 is up), max, color} */
   const CARS = {
-    starter: { name: 'Sedan', box: 'auto', ratio: 9, turns: 420, paint: 'sedan', amb: [.05, .032, .014], glow: [1, .72, .4], roof: { half: .56 }, seat: { y: .69, back: .08 }, wipers: [[-.56, .6, 1.72], [.06, .56, 1.72]],
+    starter: { name: 'Sedan', view: [-1, 3, 6.5, 1.5], box: 'auto', turns: 420, paint: 'sedan', amb: [.05, .032, .014], glow: [1, .72, .4], roof: { half: .56 }, seat: { y: .69, back: .08 }, wipers: [[-.56, .6, 1.72], [.06, .56, 1.72]],
       screens: [{ at: [-.425, .986, .466], w: .112, h: .112, tilt: 14, u: [0, 0, 256, 256], round: 1 }, { at: [-.235, .986, .466], w: .112, h: .112, tilt: 14, u: [256, 0, 256, 256], round: 1 }, { at: [-.33, .984, .4665], w: .062, h: .1, tilt: 14, u: [0, 256, 160, 256] }, { at: [.02, 1.0, .4862], w: .29, h: .154, tilt: 10, yaw: 6, u: [512, 0, 512, 272] }],
       needles: [{ at: [-.425, .986, .466], tilt: 14, r: .045, of: 'rpm', from: -130, to: 130, color: '#ff8a2a' }, { at: [-.235, .986, .466], tilt: 14, r: .045, of: 'mph', from: -130, to: 130, color: '#ff8a2a' }] },
-    coupe: { name: 'Sport coupe', box: 'stick', ratio: 8, turns: 400, amb: [.05, .012, .01], glow: [1, .32, .2], roof: { half: .5 }, seat: { y: .55, back: .06 }, stick: [.015, .565, -.1], wipers: [[-.56, .6, 1.72], [.04, .56, 1.72]],
+    coupe: { name: 'Sport coupe', view: [-1.5, 4, 8, 4], box: 'stick', turns: 400, amb: [.05, .012, .01], glow: [1, .32, .2], roof: { half: .5 }, seat: { y: .55, back: .06 }, stick: [.015, .565, -.1], wipers: [[-.56, .6, 1.72], [.04, .56, 1.72]],
       screens: [{ at: [-.437, .871, .2255], w: .288, h: .106, tilt: 9, u: [0, 0, 512, 188] }, { at: [-.01, .873, .2165], w: .25, h: .142, tilt: 35, u: [512, 0, 512, 290] }], needles: [{ at: [-.437, .868, .2245], tilt: 9, r: .04, of: 'rpm', from: -125, to: 125, color: '#ff3b2e' }] },
-    muscle: { name: 'Track car', box: 'paddle', ratio: 7, turns: 320, amb: [.014, .018, .022], glow: [.9, .95, 1], roof: { half: .5 }, seat: { y: .52, back: .1 }, wipers: [[-.5, .58, 1.75], [.08, .54, 1.75]],
+    muscle: { name: 'Track car', view: [-1.5, 3, 7, 1.5], box: 'paddle', turns: 320, amb: [.014, .018, .022], glow: [.9, .95, 1], roof: { half: .5 }, seat: { y: .52, back: .1 }, wipers: [[-.5, .58, 1.75], [.08, .54, 1.75]],
       screens: [{ at: [-.47, .902, .4465], w: .19, h: .122, tilt: 8, yaw: 11.5, u: [0, 0, 400, 256] }, { at: [-.218, .902, .4465], w: .19, h: .122, tilt: 8, yaw: -11.5, u: [0, 256, 400, 256] }, { at: [-.344, .914, .437], w: .104, h: .104, tilt: 6, u: [400, 0, 256, 256] }, { at: [.044, .853, .4315], w: .332, h: .113, tilt: 10, u: [400, 256, 624, 212] }],
       needles: [{ at: [-.344, .914, .4355], tilt: 6, r: .043, of: 'rpm', from: -125, to: 125, color: '#ffd21f' }] },
-    sport: { name: 'Supercar', box: 'paddle', ratio: 6.5, turns: 300, amb: [.045, .006, .006], glow: [1, .3, .18], roof: { half: .5 }, seat: { y: .42, back: .1 }, wipers: [[-.06, .8, 2.05]],
+    sport: { name: 'Supercar', view: [0, 3, 7.5, 1], box: 'paddle', turns: 300, amb: [.045, .006, .006], glow: [1, .3, .18], roof: { half: .5 }, seat: { y: .42, back: .1 }, wipers: [[-.06, .8, 2.05]],
       screens: [{ at: [-.37, .715, .628], w: .325, h: .122, tilt: 20, u: [0, 0, 680, 256] }, { at: [0, .637, .592], w: .212, h: .124, tilt: 47, u: [0, 256, 440, 256] }], needles: [] },
-    chiron: { name: 'Hypercar', box: 'paddle', ratio: 7, turns: 360, amb: [.012, .03, .07], glow: [.6, .8, 1], roof: { half: .46 }, seat: { y: .5, back: .1 }, wipers: [[-.02, .74, 2.0]],
+    chiron: { name: 'Hypercar', view: [-.5, 2, 7.5, 4], box: 'paddle', turns: 360, amb: [.012, .03, .07], glow: [.6, .8, 1], roof: { half: .46 }, seat: { y: .5, back: .1 }, wipers: [[-.02, .74, 2.0]],
       screens: [{ at: [-.397, .803, .7215], w: .082, h: .082, tilt: 0, u: [0, 0, 320, 320] }, { at: [-.45, .799, .7365], w: .112, h: .084, tilt: 12.5, u: [320, 0, 340, 255] }, { at: [-.337, .799, .7365], w: .112, h: .084, tilt: 12.5, u: [660, 0, 340, 255] }], needles: [{ at: [-.397, .803, .7205], tilt: 0, r: .035, of: 'mph', from: -135, to: 135, color: '#ff4a3d' }] },
   };
   // motorcycles. clutch: the rider pulls it to shift up (the others have a quickshifter). dash: {at, w, h, tilt, u}

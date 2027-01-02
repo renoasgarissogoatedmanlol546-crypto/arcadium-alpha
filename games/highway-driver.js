@@ -6,7 +6,7 @@ window.HighwayDriver = (() => {
   const { clamp, lerp } = GameKit, { sin, cos, abs, min, max, sqrt, hypot, PI, acos } = Math, RAD = PI / 180, soft = t => t * t * (3 - 2 * t);
   // 1 back of the glove, 2 second color, 3 palm, 4 seams, 5 sleeve, 6 its stripe. pat: 1 two stripes, 2 checks
   const GLOVES = {
-    black: { name: 'Black', c: ['#16171a', '#2c2f36', '#0c0c0e', '#8a8f98', '#1a1c21', '#3a3e47'] }, red: { name: 'Red', c: ['#a30f17', '#15161a', '#111113', '#f0d9d9', '#1b1c20', '#a30f17'] }, white: { name: 'White', c: ['#c9ccd1', '#8d929b', '#2a2b2f', '#5f646d', '#bfc2c8', '#8d929b'] },
+    black: { name: 'Black', c: ['#1b1c20', '#3d424c', '#111114', '#9aa0aa', '#1e2127', '#434853'] }, red: { name: 'Red', c: ['#a30f17', '#15161a', '#111113', '#f0d9d9', '#1b1c20', '#a30f17'] }, white: { name: 'White', c: ['#c9ccd1', '#8d929b', '#2a2b2f', '#5f646d', '#bfc2c8', '#8d929b'] },
     stripe: { name: 'Racing stripes', c: ['#123f8c', '#c4c7cd', '#121316', '#c4c7cd', '#123f8c', '#c4c7cd'], pat: 1 }, check: { name: 'Checkered', c: ['#17181b', '#c4c7cd', '#101012', '#ffb01f', '#17181b', '#ffb01f'], pat: 2 }, track: { name: 'Track', c: ['#e07a10', '#14161b', '#121214', '#fff0d8', '#14161b', '#e07a10'], pat: 1 },
   };
   const colors = id => { const g = GLOVES[id] || GLOVES.black, l = g.c.map(HighwayShapes.linear); return { pal: [[1, 1, 1], ...l, [1, 1, 1], [1, 1, 1], [1, 1, 1]], pat: g.pat || 0 }; };
@@ -21,8 +21,8 @@ window.HighwayDriver = (() => {
     // the thumb comes from the other side
     const low = c[0] - r - h.radii[0][2], dirs = [[-.62, -.52, -.42], [-.5, (low + .030) * 20, -.66], [-.18, (low + .045) * 8, -.95]]; for (let b = 0; b < 3; b++) out[b] = new T.Quaternion().setFromUnitVectors(rest(0, b + 1).sub(rest(0, b)).normalize(), v(dirs[b]).normalize()); return out;
   }
-  // all fingers bent by these amounts (radians, 0: at rest), the thumb by th
-  const bent = (h, a, th = 0) => { const T = THREE, out = []; for (let f = 0; f < 5; f++) for (let b = 0; b < 3; b++) { const k = f ? a.slice(0, b + 1).reduce((p, q) => p + q, 0) : th * (b + 1) / 2; out.push(new T.Quaternion().setFromAxisAngle(new T.Vector3(...h.axes[f]), -k)); } return out; };
+  // all fingers bent by these amounts (radians, 0: a hand that hangs loose; the model itself lies nearly flat), the thumb by th
+  const FLAT = [.22, .49, .3], bent = (h, a, th = 0) => { const T = THREE, out = []; for (let f = 0; f < 5; f++) for (let b = 0; b < 3; b++) { const k = f ? a.slice(0, b + 1).reduce((p, q, i) => p + q + FLAT[i], 0) : th * (b + 1) / 2; out.push(new T.Quaternion().setFromAxisAngle(new T.Vector3(...h.axes[f]), -k)); } return out; };
   const mixed = (a, b, t, list = null) => a.map((q, i) => !list || list.includes(i) ? q.clone().slerp(b[i], t) : q.clone());
 
   /* ---------- one arm ---------- */
@@ -56,7 +56,7 @@ window.HighwayDriver = (() => {
     to.Q.setFromRotationMatrix(new T.Matrix4().makeBasis(t, y, z)); to.W.set(0, -w.c[0], -w.c[1]).applyQuaternion(to.Q).add(new T.Vector3(w.at[0] * side, w.at[1], w.at[2])).addScaledVector(rho, w.R).addScaledVector(a, (w.off || 0) + press); return to;
   }
   // where a rod lies in the palm: it rests on the skin below the knuckles
-  const palm = r => [-.0095 - r + .0015, -.079];
+  const palm = r => [-.0150 - r, -.0845];
 
   /* ---------- legs: thigh, shin and shoe follow the foot ---------- */
   function leg(mat, add, side) {
