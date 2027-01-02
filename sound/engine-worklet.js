@@ -21,9 +21,9 @@ class Ring {
 
 registerProcessor('engine', class extends AudioWorkletProcessor {
   static get parameterDescriptors() { return ['rpm', 'load', 'speed', 'skid', 'wet', 'gain'].map(name => ({ name, defaultValue: 0, minValue: 0, maxValue: name == 'rpm' ? 20000 : 1.5, automationRate: 'k-rate' })); }
-  constructor(o) { super(); this.set(o.processorOptions); this.port.onmessage = e => { const m = e.data; if (m.fire) this.set(m); else if (m.bang) { this.bang = Math.max(this.bang, m.bang); this.pop = Math.max(this.pop, m.bang * 1.4); } else if (m.shift) this.clunk = m.shift; else if (m.key) { this.key = m.key; this.flare = 0; } }; }
+  constructor(o) { super(); this.set(o.processorOptions); this.port.onmessage = e => { const m = e.data; if (m.fire) this.set(m); else if (m.shift) this.clunk = m.shift; else if (m.key) { this.key = m.key; this.flare = 0; } }; }
   set(p) {
-    this.p = p; this.key = this.flare = this.bang = this.thud = this.clunk = this.beat = this.limit = this.crank = 0; this.crack = new Ring(2300, .7); this.turn = 0; this.rpm = 0; this.load = 0; this.was = 0; this.boost = 0; this.valve = 0; this.pop = 0; this.popAt = 0; this.over = 0; this.sway = 0; this.sway2 = 0; this.gust = 0; this.quiet = 0; this.spin = 0; this.whine = 0;
+    this.p = p; this.key = this.flare = this.clunk = this.beat = this.limit = this.crank = 0; this.turn = 0; this.rpm = 0; this.load = 0; this.was = 0; this.boost = 0; this.valve = 0; this.sway = 0; this.sway2 = 0; this.gust = 0; this.quiet = 0; this.spin = 0; this.whine = 0;
     this.cyl = p.fire.map((at, i) => ({ at: at / 720, bank: p.bank ? p.bank[i] : 0, ph: 0, amp: 1, slip: 0, own: 1 + (Math.random() - .5) * p.rough })); // own: no two cylinders are built exactly alike
     this.banks = [0, 1].slice(0, p.bank ? 2 : 1).map(b => ({ head: new Pipe(p.pipe[0] * (1 + b * .07), .62, .5), tail: new Pipe(p.pipe[1] * (1 + b * .045), .5, .32), x: 0 }));
     this.body = p.body.map(([f, q, gain]) => ({ r: new Ring(f, q), gain })); this.intake = new Ring(p.intake, 1.6); this.tick = new Ring(3600, 1.2); this.hiss = new Ring(5200, .8);
@@ -32,7 +32,7 @@ registerProcessor('engine', class extends AudioWorkletProcessor {
   process(_, [out, road], q) {
     const L = out[0], R = out[1] || L, A = road[0], B = road[1] || A, wet = q.wet[0], p = this.p, gain = q.gain[0], sr = sampleRate;
     if (gain < .0005) { if (++this.quiet > 40) { for (const c of [L, R, A, B]) c.fill(0); return true; } } else this.quiet = 0; // costs nothing while the game is paused
-    const revs0 = this.rpm / p.red, rand = () => Math.random() * 2 - 1, block = L.length / sr;
+    const rand = () => Math.random() * 2 - 1, block = L.length / sr;
     this.sway += (rand() * 1.6 - this.sway) * block * 2.2; this.sway2 += (rand() * 5 - this.sway2) * block * 9; this.gust += (rand() * 5 - this.gust) * block * 1.4;
     const idle = clamp(1 - (q.rpm[0] - p.idle) / (p.idle * 1.2), 0, 1), hunt = 1 + this.sway * .02 + this.sway2 * (.0025 + idle * p.lope), load = q.load[0], speed = q.speed[0], skid = q.skid[0];
     // the key: the starter motor turns the engine slowly, then it catches and races for a moment
@@ -40,7 +40,7 @@ registerProcessor('engine', class extends AudioWorkletProcessor {
     // the limiter: at the red line the spark is cut again and again
     const over = load > .5 && q.rpm[0] > p.red * 1.005; this.limit = over ? (this.limit + block * 15) % 1 : 0; const spark = start ? .04 : this.limit > .55 ? 1 - p.limit * .85 : 1;
     const goal = start ? 240 * (1 + .25 * Math.sin(this.crank * TAU)) : q.rpm[0] * hunt * (1 + this.flare * .9);
-    if (this.was > .5 && load < .25 && this.rpm > p.red * .45) { this.over = p.pops ? .5 + revs0 : 0; this.valve = this.boost; } this.was = load; this.over -= block; // throttle shut at high revs: crackles, and the turbo lets go
+    if (this.was > .5 && load < .25 && this.rpm > p.red * .45) this.valve = this.boost; this.was = load; // throttle shut at high revs: the turbo lets go
     this.boost += ((p.turbo || p.blow ? load * clamp(this.rpm / p.red * 1.5 - .3, 0, 1) : 0) - this.boost) * block * (load > .5 ? 2.6 : 7);
     this.windL.tune(260 + speed * 900 + this.gust * 90); this.windR.tune(280 + speed * 860 - this.gust * 80); this.screech.forEach((r, i) => r.tune([980, 1430, 2250][i] * (1 + this.sway * .05 + this.sway2 * .012)));
     const revs = clamp(this.rpm / p.red, 0, 1.1), open = (.3 + load * .7) * spark, bite = p.bite * (.35 + load * .65) * (.5 + revs * .5), trim = p.level * (.45 + .55 * Math.min(1, revs * 2.4)), sharp = .0065 + .014 * (1 - revs);
@@ -53,12 +53,10 @@ registerProcessor('engine', class extends AudioWorkletProcessor {
         if (ph < .3) { const u = ph / sharp, puff = u < 16 ? PUFF[u * 64 | 0] : 0, rest = REST[ph * 3413.3 | 0] * (u < 1 ? u : 1); this.banks[c.bank].x += (puff * (1 + n * bite) + rest * (.3 + n * bite * .35)) * c.amp * this.load; if (ph < .012) clack += 1; }
         else if (ph > .5 && ph < .75) { const k = (ph - .5) * 4; suck += 4 * k * (1 - k); }
       }
-      if (this.over > 0 && --this.popAt < 0) { this.popAt = sr * (.018 + Math.random() * .11); this.pop = Math.max(this.pop, Math.random() < .75 ? .25 + Math.random() * .6 : 0); } if (this.pop > .001) { this.banks[0].x += this.pop * (1 + rand() * 1.4); this.pop *= 1 - 260 / sr; }
       let x = 0; for (const b of this.banks) x += b.tail.run(b.head.run(b.x)); x /= Math.sqrt(this.cyl.length) * .8;
       this.hp = .9965 * (this.hp + x - this.hx); const flow = this.hp + (x - this.hx) * p.edge; this.hx = x; let v = flow * p.raw; for (const b of this.body) v += b.r.run(flow) * b.gain; // the pipes' own fixed notes
       const drive = 1.1 + this.load * p.grit; v = Math.tanh(v * drive) / Math.sqrt(drive); this.soft += (v - this.soft) * Math.min(1, p.open * (.7 + this.load * .7)); v = this.soft * trim;
       v += this.intake.run((suck * .5 + n * suck) * this.load) * p.breath * (.3 + revs * .9) + this.tick.run(rand() * (clack + .05)) * p.tick * (.35 + revs * .65);
-      if (this.bang > .002) { this.thud += (n - this.thud) * .05; v += Math.tanh((this.crack.run(n) * 1.5 + this.thud * 9) * this.bang) * .75; this.bang *= 1 - 26 / sr; } // the bang itself: a crack and a push of air
       if (this.clunk > .002) { this.beat += 74 / sr; v += (Math.sin(this.beat * TAU) * .22 + this.tick.low * .2) * this.clunk * (1 - .5 * revs); this.clunk *= 1 - 34 / sr; } else this.beat = 0; // the gear falls into place
       if (start) { this.crank += 5.2 / sr; this.spin += 610 / sr; this.spin -= Math.floor(this.spin); v += (this.spin - .5 + n * .35) * (.11 + .07 * Math.sin(this.crank * TAU)); }
       if (p.blow) { this.spin += this.rpm / 60 * 11 / sr; this.spin -= Math.floor(this.spin); const a = this.spin * TAU; v += (Math.sin(a) + .45 * Math.sin(a * 2 + n * .3)) * (.006 + load * .05) * revs * p.blow; if (this.valve > .01) { v += this.hiss.low * 1.7 * this.valve * (Math.sin(this.valve * 60) > 0 ? 1 : .15); this.hiss.run(rand()); this.valve *= 1 - 7 / sr; } } // tied to the revs; let go, it flutters
